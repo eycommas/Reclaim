@@ -57,7 +57,7 @@ is opened again. The service then comes back the next time Reclaim starts.
 - New name, new icon, and its own package name, `com.reclaimapp`.
 - Turkish translation.
 - No premium tier: longer usage history and every other extra are always available.
-- **Hide parts of apps**, ported from [Curbox](https://github.com/curbox-app/curbox-android)'s UI hider: covers the Instagram feed or Explore grid, the YouTube feed and more, with its script engine for your own rules. Reclaim only listens to screen changes while an app with an enabled rule is in front, and runs rules at most every 250 ms.
+- **Hide parts of apps**, ported from [Curbox](https://github.com/curbox-app/curbox-android)'s UI hider: covers the Instagram feed or Explore grid, the YouTube feed and more, with its script engine and element picker for your own rules. It is switched on per group, as a step under "What happens", and runs only while that group counts. Reclaim only listens to screen changes while an app with an enabled rule is in front, and runs rules at most every 250 ms.
 - Color palettes (Reclaim, Sunset, Forest, Grape, Midnight, Graphite, or Auto from the wallpaper), a pure black dark theme, and six matching launcher icons.
 - Shipped as an optimized release build (R8, resource shrinking), so it starts and scrolls faster and the APK is smaller.
 - The About screen links to this repository. The donation, premium, contact and issue links that

@@ -1,21 +1,10 @@
 ## What's new in this build
 
-**Hide parts of apps (from Curbox).** A new screen under Settings → Hide parts of apps covers parts of other apps while they are in front, and leaves the rest of the app working. It is Curbox's UI hider, ported with its script engine and its ready-made rules:
+**"Hide parts of apps" is now a group step.** Open a group and switch on **Hide parts of apps** under "What happens". The UI hider's rules then run for that group's apps, and only while the group counts. A rule runs for an app only if both are true: a group that covers the app has the step on, and the rule itself is on in the UI hider settings. The global switch on the UI hider screen is gone; the groups are the switch now. The UI hider settings are also reachable from **Feature settings** at the bottom of a group's steps.
 
-- Instagram: hide the home feed, keep Following
-- Instagram: hide the Explore grid, keep search
-- YouTube: hide the feed, keep search results; or hide everything but the video
-- X: hide For You, keep Following
-- Snapchat: hide stories
-- Pinterest: hide the home feed
-
-Any rule can be copied and adjusted, and you can write your own for any app.
-
-Tuned for battery compared to Curbox: Reclaim only listens to screen changes while an app with an enabled rule is in front, and a rule runs at most every 250 ms (Curbox: 80 ms), with fewer retries after a screen change. A pause stops it as well.
-
-Apps change their layouts with updates, so a rule can stop working until it is adjusted. Credit and thanks to Curbox (https://github.com/curbox-app/curbox-android), GPL-3.0.
+**Element picker (from Curbox).** On the UI hider screen, start the element picker: a "Show panel" button appears at the edge of the screen. Go to the app you want to look at, open the panel there and tap an element; walk the tree with Up and Deeper, see its details with Info, and Copy its selector. The rule editor then offers to insert a ready-to-use snippet that hides the picked element. While the panel is collapsed, touches go to the app as usual.
 
 **Notes**
 
-- Installs over Reclaim 3.5.x; your settings stay.
-- This is a large new piece of code that has not been tested on a phone yet. If something misbehaves, switch the feature off at the top of its screen.
+- Installs over Reclaim 3.6.0; your rules stay. If you used the UI hider in 3.6.0, switch the step on in the group that holds your apps (for example Instagram), otherwise nothing is hidden.
+- Not tested on a phone yet.

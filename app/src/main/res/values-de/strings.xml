@@ -1153,7 +1153,7 @@
     <string name="appearance_appIcon_subtitle">Dein Launcher übernimmt das neue Symbol nach ein paar Sekunden. Manche entfernen es dabei vom Startbildschirm, dann füge es aus der App-Übersicht wieder hinzu.</string>
     <string name="uiHider_title">Teile von Apps ausblenden</string>
     <string name="uiHider_tile_subtitle">Feeds und Tabs in Apps verdecken, etwa den Instagram-Feed oder Entdecken</string>
-    <string name="uiHider_description">Verdeckt Teile anderer Apps, solange sie im Vordergrund sind: einen Feed, einen Tab, eine Reihe Vorschläge. Der Rest der App funktioniert weiter. Regeln lesen den Bildschirm der App, während er sich ändert; das kostet etwas Akku, solange die App offen ist, sonst nichts. Apps ändern ihr Layout mit Updates, dann kann eine Regel aufhören zu funktionieren, bis sie angepasst ist.</string>
+    <string name="uiHider_description">Verdeckt Teile von Apps, solange sie im Vordergrund sind: einen Feed, einen Tab, eine Reihe Vorschläge. Der Rest der App funktioniert weiter. Eine Regel läuft nur, wenn sie hier an ist und eine Gruppe, die ihre App umfasst, „Teile von Apps ausblenden“ an hat, und nur solange diese Gruppe gilt. Regeln lesen den Bildschirm der App, während er sich ändert; das kostet etwas Akku, solange die App offen ist, sonst nichts. Apps ändern ihr Layout mit Updates, dann kann eine Regel aufhören zu funktionieren, bis sie angepasst ist.</string>
     <string name="uiHider_active">Teile von Apps ausblenden</string>
     <string name="uiHider_active_subtitle">Läuft, solange Reclaim läuft; eine Pause hält es auch an</string>
     <string name="uiHider_presets">Fertige Regeln</string>
@@ -1174,4 +1174,26 @@
     <string name="uiHider_preset_xForYou">X: „Für dich“ ausblenden, „Folge ich“ behalten</string>
     <string name="uiHider_preset_snapStories">Snapchat: Storys ausblenden</string>
     <string name="uiHider_preset_pinterestFeed">Pinterest: Startseite ausblenden</string>
+    <string name="uiHider_howToTurnOn">Pro Gruppe eingeschaltet</string>
+    <string name="uiHider_howToTurnOn_subtitle">Öffne eine Gruppe und schalte unter „Was passiert“ „Teile von Apps ausblenden“ ein. Die Regeln auf diesem Bildschirm laufen dann für die Apps dieser Gruppe.</string>
+    <string name="uiHider_step">Teile von Apps ausblenden</string>
+    <string name="uiHider_step_on">Mit den Regeln, die für diese Apps an sind</string>
+    <string name="uiHider_step_off">Verdeckt Feeds und Tabs in den Apps</string>
+    <string name="uiHider_featureSettings_subtitle">Welche Feeds und Tabs verdeckt werden, eigene Regeln, die Elementauswahl</string>
+    <string name="uiHider_picker_start">Elementauswahl</string>
+    <string name="uiHider_picker_start_subtitle">Finde die ID eines Teils einer App, um eine Regel dafür zu schreiben</string>
+    <string name="uiHider_picker_needsService">Starte zuerst Reclaim: Die Auswahl läuft in seiner Bedienungshilfe.</string>
+    <string name="uiHider_picker_started">Die Auswahl ist der Knopf „Panel zeigen“ am Bildschirmrand. Geh zur App, öffne dort das Panel und tippe auf ein Element.</string>
+    <string name="uiHider_picker_lastPicked">Ausgewählt: %s</string>
+    <string name="uiHider_picker_insert">Einfügen</string>
+    <string name="uiHider_picker_copied">Kopiert. Auch im Regeleditor zum Einfügen bereit.</string>
+    <string name="uiHider_picker_hint">Tippe auf ein Element, um es anzusehen</string>
+    <string name="uiHider_picker_up">Hoch</string>
+    <string name="uiHider_picker_deeper">Tiefer</string>
+    <string name="uiHider_picker_move">Verschieben</string>
+    <string name="uiHider_picker_info">Info</string>
+    <string name="uiHider_picker_copy">Kopieren</string>
+    <string name="uiHider_picker_hide">Ausblenden</string>
+    <string name="uiHider_picker_show">Panel zeigen</string>
+    <string name="uiHider_picker_close">Schließen</string>
 </resources>

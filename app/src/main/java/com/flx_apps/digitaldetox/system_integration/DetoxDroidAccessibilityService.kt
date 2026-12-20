@@ -871,6 +871,7 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
         UsageStatsTracker.shutdown()
         ForceStopRecovery.recordRunning(this, false)
         runCatching { uiHider.shutdown() }
+        runCatching { com.flx_apps.digitaldetox.uihider.NodePicker.stop() }
 
         mainHandler.removeCallbacks(settleForegroundApp)
         mainHandler.removeCallbacks(judgeFocusedApp)

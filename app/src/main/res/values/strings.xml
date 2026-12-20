@@ -1192,7 +1192,7 @@
     <string name="appearance_appIcon_subtitle">Your launcher picks up the new icon within a few seconds. Some launchers drop it from the home screen, then add it again from the app drawer.</string>
     <string name="uiHider_title">Hide parts of apps</string>
     <string name="uiHider_tile_subtitle">Cover feeds and tabs inside apps, like the Instagram feed or Explore</string>
-    <string name="uiHider_description">Covers parts of other apps while they are in front: a feed, a tab, a row of suggestions. The rest of the app keeps working. Rules read the app\'s screen as it changes, which costs a little battery while that app is open and nothing otherwise. Apps change their layouts with updates, so a rule can stop working until it is updated.</string>
+    <string name="uiHider_description">Covers parts of apps while they are in front: a feed, a tab, a row of suggestions. The rest of the app keeps working. A rule runs only when it is on here and a group that covers its app has \"Hide parts of apps\" on, and only while that group counts. Rules read the app\'s screen as it changes, which costs a little battery while that app is open and nothing otherwise. Apps change their layouts with updates, so a rule can stop working until it is adjusted.</string>
     <string name="uiHider_active">Hide parts of apps</string>
     <string name="uiHider_active_subtitle">Runs while Reclaim runs; a pause stops it too</string>
     <string name="uiHider_presets">Ready-made rules</string>
@@ -1213,4 +1213,26 @@
     <string name="uiHider_preset_xForYou">X: hide For You, keep Following</string>
     <string name="uiHider_preset_snapStories">Snapchat: hide stories</string>
     <string name="uiHider_preset_pinterestFeed">Pinterest: hide the home feed</string>
+    <string name="uiHider_howToTurnOn">Switched on per group</string>
+    <string name="uiHider_howToTurnOn_subtitle">Open a group, and under \"What happens\" switch on \"Hide parts of apps\". The rules on this screen then run for that group\'s apps.</string>
+    <string name="uiHider_step">Hide parts of apps</string>
+    <string name="uiHider_step_on">With the rules switched on for these apps</string>
+    <string name="uiHider_step_off">Covers feeds and tabs inside the apps</string>
+    <string name="uiHider_featureSettings_subtitle">Which feeds and tabs are covered, your own rules, the element picker</string>
+    <string name="uiHider_picker_start">Element picker</string>
+    <string name="uiHider_picker_start_subtitle">Find the id of a part of any app, to write a rule for it</string>
+    <string name="uiHider_picker_needsService">Start Reclaim first: the picker runs inside its accessibility service.</string>
+    <string name="uiHider_picker_started">The picker is the \"Show panel\" button at the edge of the screen. Go to the app, open the panel there and tap an element.</string>
+    <string name="uiHider_picker_lastPicked">Picked: %s</string>
+    <string name="uiHider_picker_insert">Insert</string>
+    <string name="uiHider_picker_copied">Copied. Also ready to insert in the rule editor.</string>
+    <string name="uiHider_picker_hint">Tap any element on screen to look at it</string>
+    <string name="uiHider_picker_up">Up</string>
+    <string name="uiHider_picker_deeper">Deeper</string>
+    <string name="uiHider_picker_move">Move</string>
+    <string name="uiHider_picker_info">Info</string>
+    <string name="uiHider_picker_copy">Copy</string>
+    <string name="uiHider_picker_hide">Hide</string>
+    <string name="uiHider_picker_show">Show panel</string>
+    <string name="uiHider_picker_close">Close</string>
 </resources>

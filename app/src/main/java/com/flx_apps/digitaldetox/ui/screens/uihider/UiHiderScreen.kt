@@ -15,6 +15,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.AdsClick
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -35,7 +37,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import android.widget.Toast
+import com.flx_apps.digitaldetox.system_integration.DetoxDroidAccessibilityService
+import com.flx_apps.digitaldetox.uihider.NodePicker
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
@@ -72,6 +78,9 @@ private fun UiHiderScript.title(): String = when (id) {
 fun UiHiderScreen(navViewModel: NavViewModel = NavViewModel.navViewModel()) {
     val config by UiHiderSettings.config.collectAsState()
     var editing by remember { mutableStateOf<UiHiderScript?>(null) }
+    val context = LocalContext.current
+    val needsService = stringResource(R.string.uiHider_picker_needsService)
+    val pickerStarted = stringResource(R.string.uiHider_picker_started)
 
     Scaffold(
         topBar = {
@@ -98,12 +107,23 @@ fun UiHiderScreen(navViewModel: NavViewModel = NavViewModel.navViewModel()) {
                 )
                 SettingsGroup {
                     ListItem(
-                        headlineContent = { Text(stringResource(R.string.uiHider_active)) },
-                        supportingContent = { Text(stringResource(R.string.uiHider_active_subtitle)) },
-                        trailingContent = {
-                            Switch(checked = config.isActive, onCheckedChange = UiHiderSettings::setActive)
-                        },
-                        modifier = Modifier.clickable { UiHiderSettings.setActive(!config.isActive) }
+                        headlineContent = { Text(stringResource(R.string.uiHider_howToTurnOn)) },
+                        supportingContent = { Text(stringResource(R.string.uiHider_howToTurnOn_subtitle)) },
+                        leadingContent = { Icon(Icons.Default.Info, null) },
+                    )
+                    ListItem(
+                        headlineContent = { Text(stringResource(R.string.uiHider_picker_start)) },
+                        supportingContent = { Text(stringResource(R.string.uiHider_picker_start_subtitle)) },
+                        leadingContent = { Icon(Icons.Default.AdsClick, null) },
+                        modifier = Modifier.clickable {
+                            val service = DetoxDroidAccessibilityService.instance
+                            if (service == null) {
+                                Toast.makeText(context, needsService, Toast.LENGTH_LONG).show()
+                            } else {
+                                NodePicker.start(service)
+                                Toast.makeText(context, pickerStarted, Toast.LENGTH_LONG).show()
+                            }
+                        }
                     )
                 }
                 SectionHeader(stringResource(R.string.uiHider_presets))
@@ -189,6 +209,25 @@ fun UiHiderScreen(navViewModel: NavViewModel = NavViewModel.navViewModel()) {
     }
 }
 
+/**
+ * A few lines that hide the view the picker selected: `id:`, `desc:` and `path:` selectors map to
+ * the arguments of `find()` of the same names.
+ */
+private fun snippetFor(selector: String): String {
+    val (kind, value) = selector.split(":", limit = 2).let { (it.getOrNull(0) ?: "") to (it.getOrNull(1) ?: "") }
+    val arg = when (kind) {
+        "id" -> "id"
+        "desc" -> "desc"
+        "text" -> "text"
+        else -> "path"
+    }
+    val escaped = value.replace("\\", "\\\\").replace("\"", "\\\"")
+    return """
+        picked = find($arg="$escaped")
+        if picked != null and picked.visible { hide(picked) }
+    """.trimIndent()
+}
+
 private val NEW_SCRIPT_TEMPLATE = """
     # Runs while the app is in front. Find views, then cover them:
     # feed = find(id="com.example.app:id/feed")
@@ -208,6 +247,7 @@ private fun ScriptEditor(
     var source by remember(script.id) { mutableStateOf(script.source) }
     var error by remember(script.id) { mutableStateOf<String?>(null) }
     val needsPackage = stringResource(R.string.uiHider_editor_needsPackage)
+    val picked by NodePicker.lastSelector.collectAsState()
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -226,6 +266,21 @@ private fun ScriptEditor(
                     placeholder = { Text("com.instagram.android") },
                     singleLine = true, modifier = Modifier.fillMaxWidth()
                 )
+                picked?.let { selector ->
+                    Spacer(Modifier.height(8.dp))
+                    androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            stringResource(R.string.uiHider_picker_lastPicked, selector),
+                            style = MaterialTheme.typography.bodySmall,
+                            fontFamily = FontFamily.Monospace,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(onClick = {
+                            source = source.trimEnd() + "\n\n" + snippetFor(selector) + "\n"
+                            error = null
+                        }) { Text(stringResource(R.string.uiHider_picker_insert)) }
+                    }
+                }
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(
                     value = source, onValueChange = { source = it; error = null },

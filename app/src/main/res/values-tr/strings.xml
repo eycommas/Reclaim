@@ -1060,7 +1060,7 @@
     <string name="appearance_appIcon_subtitle">Başlatıcın yeni simgeyi birkaç saniye içinde alır. Bazı başlatıcılar simgeyi ana ekrandan kaldırır; o zaman uygulama çekmecesinden yeniden ekle.</string>
     <string name="uiHider_title">Uygulama bölümlerini gizle</string>
     <string name="uiHider_tile_subtitle">Instagram akışı ya da Keşfet gibi uygulama içi bölümleri kapat</string>
-    <string name="uiHider_description">Diğer uygulamalar öndeyken onların bazı bölümlerini kapatır: bir akış, bir sekme, bir öneri satırı. Uygulamanın geri kalanı çalışmaya devam eder. Kurallar uygulamanın ekranını değiştikçe okur; bu, o uygulama açıkken biraz pil harcar, diğer zamanlarda hiç harcamaz. Uygulamalar güncellemelerle düzenlerini değiştirir, bu yüzden bir kural güncellenene kadar çalışmayı bırakabilir.</string>
+    <string name="uiHider_description">Uygulamalar öndeyken onların bazı bölümlerini kapatır: bir akış, bir sekme, bir öneri satırı. Uygulamanın geri kalanı çalışmaya devam eder. Bir kural yalnızca burada açıksa ve uygulamasını kapsayan bir grupta \"Uygulama bölümlerini gizle\" açıksa çalışır, o da yalnızca grup geçerliyken. Kurallar uygulamanın ekranını değiştikçe okur; bu, o uygulama açıkken biraz pil harcar, diğer zamanlarda hiç harcamaz. Uygulamalar güncellemelerle düzenlerini değiştirir, bu yüzden bir kural düzeltilene kadar çalışmayı bırakabilir.</string>
     <string name="uiHider_active">Uygulama bölümlerini gizle</string>
     <string name="uiHider_active_subtitle">Reclaim çalışırken çalışır; duraklatma onu da durdurur</string>
     <string name="uiHider_presets">Hazır kurallar</string>
@@ -1081,4 +1081,26 @@
     <string name="uiHider_preset_xForYou">X: Sana Özel\'i gizle, Takip Edilenler kalsın</string>
     <string name="uiHider_preset_snapStories">Snapchat: hikâyeleri gizle</string>
     <string name="uiHider_preset_pinterestFeed">Pinterest: ana akışı gizle</string>
+    <string name="uiHider_howToTurnOn">Grup bazında açılır</string>
+    <string name="uiHider_howToTurnOn_subtitle">Bir grubu aç ve \"Ne olur\" altında \"Uygulama bölümlerini gizle\"yi aç. Bu ekrandaki kurallar o grubun uygulamaları için çalışır.</string>
+    <string name="uiHider_step">Uygulama bölümlerini gizle</string>
+    <string name="uiHider_step_on">Bu uygulamalar için açık kurallarla</string>
+    <string name="uiHider_step_off">Uygulamaların içindeki akışları ve sekmeleri kapatır</string>
+    <string name="uiHider_featureSettings_subtitle">Hangi akışların ve sekmelerin kapanacağı, kendi kuralların, öğe seçici</string>
+    <string name="uiHider_picker_start">Öğe seçici</string>
+    <string name="uiHider_picker_start_subtitle">Herhangi bir uygulamadaki bir bölümün kimliğini bul, ona kural yaz</string>
+    <string name="uiHider_picker_needsService">Önce Reclaim\'i başlat: seçici onun erişilebilirlik hizmeti içinde çalışır.</string>
+    <string name="uiHider_picker_started">Seçici, ekranın kenarındaki \"Paneli göster\" düğmesi. Uygulamaya git, paneli orada aç ve bir öğeye dokun.</string>
+    <string name="uiHider_picker_lastPicked">Seçilen: %s</string>
+    <string name="uiHider_picker_insert">Ekle</string>
+    <string name="uiHider_picker_copied">Kopyalandı. Kural düzenleyicide eklemeye de hazır.</string>
+    <string name="uiHider_picker_hint">İncelemek için ekrandaki herhangi bir öğeye dokun</string>
+    <string name="uiHider_picker_up">Yukarı</string>
+    <string name="uiHider_picker_deeper">Derine</string>
+    <string name="uiHider_picker_move">Taşı</string>
+    <string name="uiHider_picker_info">Bilgi</string>
+    <string name="uiHider_picker_copy">Kopyala</string>
+    <string name="uiHider_picker_hide">Gizle</string>
+    <string name="uiHider_picker_show">Paneli göster</string>
+    <string name="uiHider_picker_close">Kapat</string>
 </resources>

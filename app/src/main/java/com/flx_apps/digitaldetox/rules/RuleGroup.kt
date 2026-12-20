@@ -135,6 +135,13 @@ class RuleGroup internal constructor(val id: GroupId) :
     /** Whether the apps are kept out of reach once the budget is used, or always without one. */
     var locks: Boolean by DataStoreProperty(booleanPreferencesKey("${id}_locks"), false)
 
+    /**
+     * Whether the UI hider's rules run for the group's apps while the group counts: a rule for an
+     * app runs only when a group with this on covers the app, see [com.flx_apps.digitaldetox.uihider.UiHiderEngine].
+     * Not a [Step]: it holds for the whole schedule, whatever is left of the budget.
+     */
+    var hidesParts: Boolean by DataStoreProperty(booleanPreferencesKey("${id}_hidesParts"), false)
+
     /** The [brakeMode] the user picked, blank while they have not. */
     private var brakeModePicked: String by DataStoreProperty(stringPreferencesKey("${id}_brakeMode"), "")
 

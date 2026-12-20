@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.AlertDialog
@@ -843,6 +844,7 @@ private fun StepsCard(
                 onClick = { if (hasValue) onPickingChange(step) },
             )
         }
+        HidePartsRow(group = group, enabled = !locked)
         HorizontalDivider(
             color = MaterialTheme.colorScheme.outlineVariant,
             modifier = Modifier.padding(top = 8.dp)
@@ -850,8 +852,13 @@ private fun StepsCard(
         HowItWorksRow(onClick = { showingHowItWorks = true })
     }
     if (showingHowItWorks) {
+        val navViewModel = NavViewModel.navViewModel()
         StepFeaturesSheet(
             onOpen = { showingHowItWorks = false; onOpenFeature(it) },
+            onOpenUiHider = {
+                showingHowItWorks = false
+                navViewModel.openRoute(NavigationRoutes.UiHider)
+            },
             onDismiss = { showingHowItWorks = false }
         )
     }
@@ -1042,7 +1049,11 @@ private fun HowItWorksRow(onClick: () -> Unit) {
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun StepFeaturesSheet(onOpen: (Feature) -> Unit, onDismiss: () -> Unit) {
+private fun StepFeaturesSheet(
+    onOpen: (Feature) -> Unit,
+    onOpenUiHider: () -> Unit,
+    onDismiss: () -> Unit,
+) {
     val features = remember { Step.entries.map { it.feature }.distinct() }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -1068,6 +1079,8 @@ private fun StepFeaturesSheet(onOpen: (Feature) -> Unit, onDismiss: () -> Unit) 
                 if (index > 0) Spacer(modifier = Modifier.height(8.dp))
                 StepFeatureTile(feature = feature, onClick = { onOpen(feature) })
             }
+            Spacer(modifier = Modifier.height(8.dp))
+            UiHiderFeatureTile(onClick = onOpenUiHider)
         }
     }
 }
@@ -1113,6 +1126,118 @@ private fun StepFeatureTile(feature: Feature, onClick: () -> Unit) {
                 Text(text = stringResource(id = feature.texts.title), style = MaterialTheme.typography.bodyLarge)
                 Text(
                     text = stringResource(id = featureSettingsSummary(feature)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant
+                )
+            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = colors.onSurfaceVariant
+            )
+        }
+    }
+}
+
+/**
+ * "Hide parts of apps", under the steps: not a [Step], it holds for the whole schedule. Its rules
+ * live in the UI hider's settings; this switch decides whether they run for this group's apps.
+ */
+@Composable
+private fun HidePartsRow(group: RuleGroup, enabled: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    val navViewModel = NavViewModel.navViewModel()
+    var on by remember(group.id) { mutableStateOf(group.hidesParts) }
+    val title = stringResource(id = R.string.uiHider_step)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .alpha(if (enabled) 1f else 0.5f)
+            .clickable(enabled = enabled) { navViewModel.openRoute(NavigationRoutes.UiHider) }
+            .padding(horizontal = 20.dp, vertical = 10.dp)
+    ) {
+        val tone = brandTone(R.color.teal_700)
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(40.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(if (on) tone.container else colors.surfaceContainerHighest)
+        ) {
+            Icon(
+                imageVector = Icons.Default.VisibilityOff,
+                contentDescription = null,
+                tint = if (on) tone.content else colors.onSurfaceVariant,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = 14.dp)
+        ) {
+            Text(text = title, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                text = stringResource(
+                    id = if (on) R.string.uiHider_step_on else R.string.uiHider_step_off
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = if (on && enabled) colors.primary else colors.onSurfaceVariant,
+                textDecoration = if (on && enabled) TextDecoration.Underline else null
+            )
+        }
+        Switch(
+            checked = on,
+            onCheckedChange = {
+                on = it
+                group.hidesParts = it
+            },
+            enabled = enabled,
+            modifier = Modifier.semantics { contentDescription = title }
+        )
+    }
+}
+
+/** The UI hider on the feature sheet, next to the features behind the steps. */
+@Composable
+private fun UiHiderFeatureTile(onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val tone = brandTone(R.color.teal_700)
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = colors.surfaceContainerHigh,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(start = 14.dp, end = 10.dp, top = 14.dp, bottom = 14.dp)
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(tone.container)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.VisibilityOff,
+                    contentDescription = null,
+                    tint = tone.content,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 14.dp)
+            ) {
+                Text(text = stringResource(id = R.string.uiHider_title), style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    text = stringResource(id = R.string.uiHider_featureSettings_subtitle),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant
                 )

@@ -6,6 +6,8 @@ import android.accessibilityservice.AccessibilityService
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
 import com.flx_apps.digitaldetox.features.PauseButtonFeature
+import com.flx_apps.digitaldetox.rules.RuleGroup
+import com.flx_apps.digitaldetox.rules.RuleGroups
 import com.flx_apps.digitaldetox.uihider.script.Budget
 import com.flx_apps.digitaldetox.uihider.script.Interpreter
 import com.flx_apps.digitaldetox.uihider.script.Parser
@@ -25,6 +27,10 @@ import java.io.File
  * Curbox's UI hider, run by Reclaim's accessibility service. Each script is bound to an app and
  * runs only while that app is in front: it reads the app's view tree and covers parts of the
  * screen, or presses back or home.
+ *
+ * A rule runs for an app only while a group that covers the app and has "hide parts of apps"
+ * switched on counts ([RuleGroup.hidesParts]), and only if the rule itself is on in the UI hider's
+ * settings.
  *
  * Two changes from Curbox, both for battery: the service asks for window content events only while
  * an app with an enabled script is in front ([wantsContentEvents]), and a script runs at most every
@@ -60,7 +66,13 @@ class UiHiderEngine {
 
     /** Whether window content events are worth asking for while [packageName] is in front. */
     fun wantsContentEvents(packageName: String?): Boolean =
-        active && packageName != null && !scriptsByPackage[packageName].isNullOrEmpty()
+        active && packageName != null && !scriptsByPackage[packageName].isNullOrEmpty() &&
+                coveredByGroup(packageName)
+
+    /** Whether a group that counts right now hides parts of [packageName]. */
+    private fun coveredByGroup(packageName: String): Boolean = runCatching {
+        RuleGroups.active().any { it.hidesParts && it.appliesTo(packageName) }
+    }.getOrDefault(false)
 
     fun setup(service: AccessibilityService) {
         this.service = service
@@ -91,7 +103,8 @@ class UiHiderEngine {
 
     private fun recompile(config: UiHiderConfig) {
         val map = HashMap<String, MutableList<CompiledScript>>()
-        if (config.isActive) {
+        // the groups are the switch now ([RuleGroup.hidesParts]); config.isActive is not used
+        run {
             for (script in config.allScripts()) {
                 if (!script.isEnabled || script.packageName.isBlank() || script.source.isBlank()) continue
                 try {
@@ -103,7 +116,7 @@ class UiHiderEngine {
             }
         }
         scriptsByPackage = map
-        active = config.isActive && map.isNotEmpty()
+        active = map.isNotEmpty()
         if (!active) {
             settleRetryJob?.cancel()
             clearOverlays()
@@ -135,6 +148,11 @@ class UiHiderEngine {
         val isWindowChange = event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
         if (!isWindowChange && now - lastRunAt < MIN_RUN_INTERVAL_MS) return
         lastRunAt = now
+        // looked at after the throttle: no group covering the app right now, nothing covered
+        if (!coveredByGroup(pkg)) {
+            if (lastCommands.isNotEmpty()) clearOverlays()
+            return
+        }
         val context = EventContext(
             type = eventTypeName(event.eventType),
             packageName = pkg,
@@ -194,7 +212,7 @@ class UiHiderEngine {
         settleRetryJob = scope?.launch {
             for (delayMs in SETTLE_RETRY_DELAYS_MS) {
                 delay(delayMs)
-                if (!active || PauseButtonFeature.isPausing()) return@launch
+                if (!active || PauseButtonFeature.isPausing() || !coveredByGroup(pkg)) return@launch
                 val scripts = scriptsByPackage[pkg] ?: return@launch
                 runScripts(pkg, scripts, event)
             }
