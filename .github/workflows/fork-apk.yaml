@@ -1,4 +1,4 @@
-name: Fork APK
+name: LUCIDroid APK
 
 on:
   push:
@@ -26,8 +26,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           APK=$(ls app/build/outputs/apk/foss/debug/*.apk | head -1)
-          cp "$APK" DetoxDroid-hide.apk
+          cp "$APK" LUCIDroid.apk
           TAG="build-${GITHUB_RUN_NUMBER}"
-          gh release create "$TAG" DetoxDroid-hide.apk \
-            --title "DetoxDroid + Shizuku hide (build ${GITHUB_RUN_NUMBER})" \
+          gh release create "$TAG" LUCIDroid.apk \
+            --title "LUCIDroid (build ${GITHUB_RUN_NUMBER})" \
             --notes "Commit ${GITHUB_SHA}" --latest

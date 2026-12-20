@@ -1,126 +1,90 @@
-# DetoxDroid
-
-![GitHub Repo stars](https://img.shields.io/github/stars/flxapps/DetoxDroid)
-[![GitHub release](https://img.shields.io/github/release/flxapps/DetoxDroid.svg)](https://github.com/flxapps/DetoxDroid/releases/) [![GitHub license](https://img.shields.io/github/license/flxapps/DetoxDroid.svg)](https://github.com/flxapps/DetoxDroid/blob/master/LICENSE) [![Maintenance](https://img.shields.io/badge/Maintained%3F-yes-green.svg)](https://github.com/flxapps/DetoxDroid/graphs/commit-activity) [![Ko-Fi](https://img.shields.io/static/v1?label=Buy%20me%20a%20coffee&message=3%20EUR&color=red)](https://ko-fi.com/flxapps/3) [![LiberaPay](https://img.shields.io/liberapay/receives/DetoxDroid)](https://liberapay.com/DetoxDroid) 
-
-## Make digital detox your default
-
-<img src="/fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="12%" /><img src="/fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="12%" /><img src="/fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="12%" /><img src="/fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="12%" /><img src="/fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="12%" /><img src="/fastlane/metadata/android/en-US/images/phoneScreenshots/6.png" width="12%" /><img src="/fastlane/metadata/android/en-US/images/phoneScreenshots/7.png" width="12%" /><img src="/fastlane/metadata/android/en-US/images/phoneScreenshots/8.png" width="12%" />
-
-[![Try it in your browser](https://img.shields.io/badge/Try%20it-in%20your%20browser-7F32C9?style=for-the-badge)](https://detoxdroid.com/)
-
-## What DetoxDroid does
-
-Most digital detox apps are opt-in: you start a timer, then try not to break it.
-
-DetoxDroid is the opposite. It makes a calmer phone your default state:
-- fewer colors
-- fewer notifications
-- fewer distracting apps
-
-You can still take intentional pauses when you need them.
-
-## Features
-
-1. **Make Apps Boring**  
-   Grayscale, dimmed and blurred. The apps you list lose their color, and on Android 12+ they go
-   blurry as well. This works the minute you install the app. Real grayscale is an upgrade, see
-   [Installation](#installation).
-2. **Do Not Disturb by default**  
-   Stays on for as long as DetoxDroid runs.
-3. **Break Doom Scrolling**  
-   Detects long scrolling sessions, interrupts them, and keeps that feed locked for a cooldown.
-4. **Disable Apps**  
-   Let an app make you wait a few seconds before it opens, block it behind a warning screen, or
-   deactivate it outright, launcher icon and notifications included. With a daily time budget,
-   every open costs the wait until the budget is gone, then the app locks.
-5. **Pause Button**  
-   Pause from Quick Settings, the assistant, or a long-pressed hardware button. Auto-resumes, with a
-   minimum gap between pauses.
-6. **Emergency Brake**  
-   For the moment you notice you're slipping. For a set time, each group does what you picked for
-   it (locked, gray, or as usual, so your messenger keeps working), apps in no group turn gray, and
-   the ways out close: no pause, settings locked, ending early takes a ten-minute wait. Pull it
-   from the app, the break screen, a Quick Settings tile, a home screen icon, or from an
-   automation app with
-   `am start -a com.flx_apps.digitaldetox.ACTION_PULL_BRAKE`. It can also pull itself after a few
-   doom scrolling breaks in a row.
-7. **Commitment Password**  
-   Lock selected settings behind a passphrase.
-8. **Minimal Launcher Widget**  
-   A text-only launcher for the apps you actually meant to open. Light or dark text, straight on
-   the wallpaper or on a card. If you want, it shows how long you've used each app today and dims
-   the ones Disable Apps is blocking right now.
-9. **Screen Time Widget**  
-   Today's screen time, unlocks and how far you scrolled, and whether you're above or below a
-   usual day at this hour. Pull it bigger and it adds your most used apps and what's left of your
-   budgets; tap one to get to its details. You pick what it shows. It also fits the lock screen's
-   widget area on phones that have one, and the ongoing notification shows the same total. Light,
-   dark or with the system, and as see-through as you want it. When DetoxDroid is off, it says so.
-
-## Installation
-
-Install the APK from [Releases](https://github.com/flxapps/DetoxDroid/releases/) and grant the
-accessibility service when the app asks. That is the whole setup, and every feature runs: where the
-system color filter is out of reach, DetoxDroid draws its own screen filter that washes the color
-out of distracting apps and blurs them (Android 12+, and the system drops the blur while battery
-saver is on).
-
-### Optional: real grayscale
-
-Android only lets an app touch the system color filter if it holds `WRITE_SECURE_SETTINGS`, and
-there is no permission dialog for it. Grant it once and the overlay is replaced by actual grayscale,
-plus Extra Dim, which takes the screen below its normal minimum brightness. Grayscale, Extra Dim and
-the screen filter are separate switches, so you can also run the overlay on top of the real thing.
-
-Three ways to grant it:
-
-**Shizuku, no computer involved.** The app ships a step-by-step wizard for this. It takes about five
-minutes, and Shizuku has to be restarted after every reboot (the permission itself stays).
-
-**Root.** One tap inside the app.
-
-**From a computer:**
-
-1. [Enable developer mode and USB debugging](https://www.youtube.com/watch?v=0usgePpr8_Y):
-    1. Go to Android Settings → About Phone
-    2. Tap Build Number repeatedly until developer mode is enabled
-    3. Open Android Settings → Developer Options and enable USB debugging  
-       (Some devices also require **USB debugging (Security Settings)** for `pm` commands. Some Xiaomi devices require a Mi account sign-in.)
-    4. Connect your phone to your computer
-2. [Download, unzip, and run the installation script](https://downgit.github.io/#/home?url=https://github.com/flxapps/DetoxDroid/tree/master/install) for your OS
-    - If you are on Windows, you should be able to run `install_windows.bat` by simply double-clicking the file.
-    - On Mac/Linux, run `bash install_<os-name>.sh`
-    - If your phone asks to allow USB debugging for your computer, tap **Allow**
-3. Optionally, disable USB debugging again.
-
-If the script does not work, or you would rather see what it does, there are
-[manual installation steps](https://github.com/flxapps/DetoxDroid/wiki/Manual-Installation) in the
-wiki.
-
-## Support
-If DetoxDroid helps you, you can support development:
-- [Submit feature suggestions and bug reports](https://github.com/flxapps/DetoxDroid/issues/new)
-- [Buy me a coffee via Ko-Fi](https://ko-fi.com/flxapps)
-- [Become a patron on LiberaPay](https://liberapay.com/DetoxDroid/donate)
-- [Donate via PayPal](https://www.paypal.com/donate/?cmd=_s-xclick&hosted_button_id=K6T2HPXE7HQBG)
-- Send Bitcoin to `bc1qj4r8srgx4arf3qxrmqqnsqnkc3rwdspx5ewvg7`
-
-## Troubleshooting
-
-### “App was denied access” on Pixel / Android 12+
-
-On some Pixel and Android 12+ devices, you may see this dialog when DetoxDroid cannot access usage data:
-
-<p float="left">
-  <img src="https://github.com/user-attachments/assets/81c0d990-4b8e-40dd-9466-ac10c4833606" width="200" />
-  <img src="https://github.com/user-attachments/assets/2b8fb76b-def0-4a80-a77b-b0b6af0a374d" width="200" />
+<p align="center">
+  <img src="docs/lucidroid-icon.png" width="128" alt="LUCIDroid" />
 </p>
 
-Fix:
+<h1 align="center">LUCIDroid</h1>
 
-1. Open **Settings** → **Apps** → **DetoxDroid**.  
-2. Tap the overflow menu (⋮) and select **Allow restricted settings**.  
-3. Grant the permission.  
+<p align="center">
+  Telefonunu sen kullan, o seni kullanmasın.<br/>
+  <a href="https://github.com/eycommas/DetoxDroid/releases/latest">Son sürümü indir</a>
+</p>
 
-After this, DetoxDroid should read usage data normally.
+LUCIDroid, açık kaynaklı dijital detoks uygulaması
+[DetoxDroid](https://github.com/flxapps/DetoxDroid)'in bir fork'u. Uygulamaların dikkat çeken,
+manipülatif özelliklerini söker ve sakin bir telefonu varsayılan hâle getirir: daha az renk, daha
+az bildirim, daha az dikkat dağıtan uygulama. Bir zamanlayıcı başlatıp onu bozmamaya çalışmak yerine
+detoks hep açıktır. İhtiyacın olduğunda bilinçli olarak duraklatırsın, süre bitince kendiliğinden
+geri döner.
+
+## DetoxDroid'den farkı
+
+**Shizuku ile uygulama gizleme.** DetoxDroid kilitlenen bir uygulamayı ya engelleme ekranının
+arkasına koyar, ya Shizuku ile askıya alıp başlatıcıda griye çevirir, ya da device owner yetkisiyle
+tamamen gizler. Device owner için telefondaki bütün hesapları silmek ve bilgisayardan adb komutu
+vermek gerekir. LUCIDroid dördüncü bir mod ekler: **Hide (Shizuku)**. Kilit devreye girdiğinde
+uygulama `pm disable-user` ile başlatıcıdan tamamen kaybolur. Duraklattığında, kural bittiğinde ya
+da modu değiştirdiğinde `pm enable` ile verileri olduğu gibi geri gelir. Hesap silmek, bilgisayar
+ya da device owner gerekmez, Shizuku yeterli.
+
+Güvenlik için:
+
+- Gizlenen uygulamaların listesi komut çalışmadan önce kaydedilir. Shizuku o anda kapalıysa geri
+  açma her 15 dakikada bir yeniden denenir.
+- Başlatıcılar, kullanılan klavye, varsayılan telefon ve SMS uygulaması, Ayarlar, Sistem Arayüzü ve
+  Shizuku hiçbir zaman gizlenmez. Bunlar giderse telefondan geri dönüş yolu kalmaz.
+- Senin elle devre dışı bıraktığın uygulamalara dokunulmaz, geri açılırken de açılmazlar.
+- Shizuku çalışmıyorsa (örneğin yeniden başlatmadan sonra) kilit, engelleme ekranına geçer.
+- Bir sorun çıkarsa uygulama her zaman elle geri açılabilir: `pm enable <paket.adı>`.
+
+Gizlenen bir uygulama geri geldiğinde ana ekrandaki yeri ve widget'ları sıfırlanabilir. Bu,
+`disable-user` yönteminin doğasından gelir (Amarok ve Hail'de de aynıdır).
+
+## Özellikler
+
+1. **Uygulamaları sıkıcı yap:** Seçtiğin uygulamalar gri, karartılmış ve bulanık görünür. İstisna
+   koyduğun uygulamalar renkli kalır.
+2. **Varsayılan Rahatsız Etmeyin:** LUCIDroid çalıştığı sürece açık kalır.
+3. **Sonsuz kaydırmayı kır:** Uzun kaydırma oturumlarını fark eder, böler ve o akışı bir süre kilitler.
+4. **Uygulamaları kilitle:** Açılmadan önce bekletme, engelleme ekranı, askıya alma, Shizuku ile
+   gizleme ya da device owner ile gizleme. Günlük süre bütçesi ve zamanlama ile.
+5. **Duraklatma düğmesi:** Hızlı Ayarlar, asistan ya da donanım tuşundan. Kendiliğinden devam eder,
+   iki duraklatma arasında en az bir süre bırakır.
+6. **Acil fren:** Kaydığını fark ettiğin an için. Belirli bir süre boyunca çıkış yollarını kapatır.
+7. **Taahhüt şifresi:** Seçili ayarları bir parolanın arkasına kilitler.
+8. **Minimal başlatıcı ve ekran süresi widget'ları**
+
+## Kurulum
+
+1. [Releases](https://github.com/eycommas/DetoxDroid/releases/latest) sayfasından son APK'yı indir.
+2. Telefonunda resmi DetoxDroid kuruluysa önce ayarlarını dışa aktar, kilit modunu "Engelle"ye
+   çevir (askıya alınmış uygulamalar serbest kalsın), sonra kaldır. İki uygulama aynı paket adını
+   kullanır ama farklı anahtarlarla imzalanmıştır, yan yana kurulamazlar.
+3. APK'yı kur, istendiğinde erişilebilirlik hizmetine izin ver.
+4. Gerçek gri ekran ve Shizuku ile gizleme için uygulamanın içindeki Shizuku kurulum sihirbazını
+   izle. Bilgisayar gerekmez, kablosuz hata ayıklama yeterli. Shizuku her yeniden başlatmadan sonra
+   tekrar başlatılmalıdır.
+
+Sonraki sürümler aynı anahtarla imzalanır ve üzerine kurulur. APK'yı yalnızca bu deponun Releases
+sayfasından indir: imza anahtarı depoda açıkça durduğu için başka bir yerden gelen "güncelleme"ye
+güvenme.
+
+## Derleme
+
+Depoya `master` dalına yapılan her push, GitHub Actions ile `fossDebug` APK'sını derler ve yeni bir
+release olarak yayımlar. Yerel olarak:
+
+```
+./gradlew assembleFossDebug
+```
+
+## Lisans ve teşekkür
+
+LUCIDroid, [flxapps](https://github.com/flxapps) tarafından geliştirilen
+[DetoxDroid](https://github.com/flxapps/DetoxDroid) üzerine kuruludur ve aynı
+[GPL-3.0](LICENSE) lisansıyla dağıtılır. Uygulamanın neredeyse tamamı onun emeğidir. DetoxDroid
+işine yarıyorsa orijinal projeyi [desteklemeyi](https://ko-fi.com/flxapps) düşün. Shizuku ile
+gizleme yöntemi [Amarok](https://github.com/deltazefiro/Amarok-Hider) ve
+[Hail](https://github.com/aistra0528/Hail)'den esinlenmiştir.
+
+Bu fork'taki hatalar için orijinal projeye değil, bu depoya
+[issue](https://github.com/eycommas/DetoxDroid/issues) aç.
