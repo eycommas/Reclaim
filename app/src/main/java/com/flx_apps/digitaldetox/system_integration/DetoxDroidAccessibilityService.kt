@@ -39,6 +39,7 @@ import com.flx_apps.digitaldetox.rules.RuleGroups
 import com.flx_apps.digitaldetox.rules.Rules
 import com.flx_apps.digitaldetox.ui.screens.device_admin_revoked.DeviceAdminRevokedWarningActivity
 import com.flx_apps.digitaldetox.ui.screens.usage_stats.UsageStatsSettings
+import com.flx_apps.digitaldetox.uihider.UiHiderEngine
 import com.flx_apps.digitaldetox.util.AccessibilityEventUtil
 import com.flx_apps.digitaldetox.util.toHrMinString
 import com.flx_apps.digitaldetox.websites.BrowserAddressBars
@@ -154,6 +155,9 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
      * Decides which app is in front, so that the features downstream all read one answer instead
      * of interpreting raw window events for themselves.
      */
+    /** Curbox's UI hider, see [UiHiderEngine]. */
+    private val uiHider = UiHiderEngine()
+
     private val foregroundAppMonitor by lazy {
         ForegroundAppMonitor(
             packageName,
@@ -417,6 +421,7 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() {
         Timber.i("DetoxDroidAccessibilityService: onServiceConnected")
         super.onServiceConnected()
+        runCatching { uiHider.setup(this) }.onFailure { Timber.w(it, "UiHider setup failed") }
 
         updateKeyEventFiltering()
         updateForegroundNotification()
@@ -437,9 +442,15 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
      * occurs. It forwards the event to the [FeaturesProvider.activeFeatures] for processing.
      */
     override fun onAccessibilityEvent(accessibilityEvent: AccessibilityEvent) {
+        // the UI hider looks at every event first; it returns at once for apps without a script
+        runCatching { uiHider.onEvent(accessibilityEvent) }
+            .onFailure { Timber.w(it, "UiHider failed on an event") }
         if (accessibilityEvent.eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) {
-            // only asked for while a browser is in front, see updateWebsiteEvents
-            websiteMonitor.onContentChanged(accessibilityEvent.packageName)
+            // only asked for while a browser, or an app with a UI hider script, is in front, see
+            // updateWebsiteEvents
+            if (websiteMonitor.browserPackage != null) {
+                websiteMonitor.onContentChanged(accessibilityEvent.packageName)
+            }
             return
         }
         if (accessibilityEvent.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED) {
@@ -785,7 +796,10 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
      * are by far the busiest event type, and nothing else here needs them. Not declared in the
      * service XML for that reason: if this fails, websites go unrecognised and nothing else changes.
      */
-    private fun updateWebsiteEvents(needed: Boolean) {
+    private fun updateWebsiteEvents(websitesNeedThem: Boolean) {
+        // the UI hider reads the screen of an app it has a script for as it changes
+        val needed = websitesNeedThem ||
+                uiHider.wantsContentEvents(foregroundAppMonitor.currentPackage)
         val info = serviceInfo ?: return
         val contentChanged = AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
         if ((info.eventTypes and contentChanged != 0) == needed) return
@@ -856,6 +870,7 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
 
         UsageStatsTracker.shutdown()
         ForceStopRecovery.recordRunning(this, false)
+        runCatching { uiHider.shutdown() }
 
         mainHandler.removeCallbacks(settleForegroundApp)
         mainHandler.removeCallbacks(judgeFocusedApp)

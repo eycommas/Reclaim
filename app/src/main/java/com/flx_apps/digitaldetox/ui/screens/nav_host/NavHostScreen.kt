@@ -104,6 +104,9 @@ fun NavHostScreen(navViewModel: NavViewModel = viewModel(viewModelStoreOwner = L
             is NavigationRoutes.About -> AboutScreen()
 
             is NavigationRoutes.LogViewer -> LogViewerScreen()
+
+            is NavigationRoutes.UiHider ->
+                com.flx_apps.digitaldetox.ui.screens.uihider.UiHiderScreen()
         }
     }
 }

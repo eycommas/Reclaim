@@ -1,11 +1,21 @@
 ## What's new in this build
 
-**Reclaim no longer turns gray itself.** Since the package name changed to `com.reclaimapp`, Reclaim took its own screens for overlays and ignored them, so when you opened it from a gray app it stayed gray. It now recognises its own screens again and always shows in color, as intended.
+**Hide parts of apps (from Curbox).** A new screen under Settings → Hide parts of apps covers parts of other apps while they are in front, and leaves the rest of the app working. It is Curbox's UI hider, ported with its script engine and its ready-made rules:
 
-**The icon inside the app follows your pick.** The About screen, the setup and the break / block screens show the launcher icon you chose under Settings → App icon.
+- Instagram: hide the home feed, keep Following
+- Instagram: hide the Explore grid, keep search
+- YouTube: hide the feed, keep search results; or hide everything but the video
+- X: hide For You, keep Following
+- Snapchat: hide stories
+- Pinterest: hide the home feed
 
-**Sharper icons.** Launcher icons are now rendered at twice the previous resolution (864 px layers, WebP), and the in-app icons at 512 px. Colors and palettes are unchanged.
+Any rule can be copied and adjusted, and you can write your own for any app.
+
+Tuned for battery compared to Curbox: Reclaim only listens to screen changes while an app with an enabled rule is in front, and a rule runs at most every 250 ms (Curbox: 80 ms), with fewer retries after a screen change. A pause stops it as well.
+
+Apps change their layouts with updates, so a rule can stop working until it is adjusted. Credit and thanks to Curbox (https://github.com/curbox-app/curbox-android), GPL-3.0.
 
 **Notes**
 
-- Installs over Reclaim 3.5.0; your settings stay.
+- Installs over Reclaim 3.5.x; your settings stay.
+- This is a large new piece of code that has not been tested on a phone yet. If something misbehaves, switch the feature off at the top of its screen.

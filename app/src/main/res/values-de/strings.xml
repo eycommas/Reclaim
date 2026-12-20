@@ -1151,4 +1151,27 @@
     <string name="appearance_pureBlack_subtitle">Echtes Schwarz hinter dem dunklen Design. Schont OLED-Bildschirme und nachts die Augen.</string>
     <string name="appearance_appIcon">App-Symbol</string>
     <string name="appearance_appIcon_subtitle">Dein Launcher übernimmt das neue Symbol nach ein paar Sekunden. Manche entfernen es dabei vom Startbildschirm, dann füge es aus der App-Übersicht wieder hinzu.</string>
+    <string name="uiHider_title">Teile von Apps ausblenden</string>
+    <string name="uiHider_tile_subtitle">Feeds und Tabs in Apps verdecken, etwa den Instagram-Feed oder Entdecken</string>
+    <string name="uiHider_description">Verdeckt Teile anderer Apps, solange sie im Vordergrund sind: einen Feed, einen Tab, eine Reihe Vorschläge. Der Rest der App funktioniert weiter. Regeln lesen den Bildschirm der App, während er sich ändert; das kostet etwas Akku, solange die App offen ist, sonst nichts. Apps ändern ihr Layout mit Updates, dann kann eine Regel aufhören zu funktionieren, bis sie angepasst ist.</string>
+    <string name="uiHider_active">Teile von Apps ausblenden</string>
+    <string name="uiHider_active_subtitle">Läuft, solange Reclaim läuft; eine Pause hält es auch an</string>
+    <string name="uiHider_presets">Fertige Regeln</string>
+    <string name="uiHider_yourScripts">Deine Regeln</string>
+    <string name="uiHider_yourScripts_empty">Noch keine. Kopiere eine fertige Regel, um sie anzupassen, oder schreib deine eigene.</string>
+    <string name="uiHider_newScript">Neue Regel</string>
+    <string name="uiHider_copyPreset">Als neue Regel kopieren</string>
+    <string name="uiHider_editor_edit">Regel bearbeiten</string>
+    <string name="uiHider_editor_name">Name</string>
+    <string name="uiHider_editor_package">App-Paket</string>
+    <string name="uiHider_editor_script">Skript</string>
+    <string name="uiHider_editor_needsPackage">Gib das Paket der App an, für die diese Regel gilt.</string>
+    <string name="uiHider_credit">Der UI-Hider und seine fertigen Regeln stammen aus Curbox (github.com/curbox-app/curbox-android), GPL-3.0.</string>
+    <string name="uiHider_preset_igFeed">Instagram: Startseite ausblenden, „Folge ich“ behalten</string>
+    <string name="uiHider_preset_igExplore">Instagram: Entdecken-Raster ausblenden, Suche behalten</string>
+    <string name="uiHider_preset_ytWatch">YouTube: alles außer dem Video ausblenden</string>
+    <string name="uiHider_preset_ytFeed">YouTube: Feed ausblenden, Suchergebnisse behalten</string>
+    <string name="uiHider_preset_xForYou">X: „Für dich“ ausblenden, „Folge ich“ behalten</string>
+    <string name="uiHider_preset_snapStories">Snapchat: Storys ausblenden</string>
+    <string name="uiHider_preset_pinterestFeed">Pinterest: Startseite ausblenden</string>
 </resources>

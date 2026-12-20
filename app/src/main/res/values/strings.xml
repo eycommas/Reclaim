@@ -1190,4 +1190,27 @@
     <string name="appearance_pureBlack_subtitle">True black behind the dark theme. Easier on OLED screens and on your eyes at night.</string>
     <string name="appearance_appIcon">App icon</string>
     <string name="appearance_appIcon_subtitle">Your launcher picks up the new icon within a few seconds. Some launchers drop it from the home screen, then add it again from the app drawer.</string>
+    <string name="uiHider_title">Hide parts of apps</string>
+    <string name="uiHider_tile_subtitle">Cover feeds and tabs inside apps, like the Instagram feed or Explore</string>
+    <string name="uiHider_description">Covers parts of other apps while they are in front: a feed, a tab, a row of suggestions. The rest of the app keeps working. Rules read the app\'s screen as it changes, which costs a little battery while that app is open and nothing otherwise. Apps change their layouts with updates, so a rule can stop working until it is updated.</string>
+    <string name="uiHider_active">Hide parts of apps</string>
+    <string name="uiHider_active_subtitle">Runs while Reclaim runs; a pause stops it too</string>
+    <string name="uiHider_presets">Ready-made rules</string>
+    <string name="uiHider_yourScripts">Your rules</string>
+    <string name="uiHider_yourScripts_empty">None yet. Copy a ready-made rule to adjust it, or write your own.</string>
+    <string name="uiHider_newScript">New rule</string>
+    <string name="uiHider_copyPreset">Copy as a new rule</string>
+    <string name="uiHider_editor_edit">Edit rule</string>
+    <string name="uiHider_editor_name">Name</string>
+    <string name="uiHider_editor_package">App package</string>
+    <string name="uiHider_editor_script">Script</string>
+    <string name="uiHider_editor_needsPackage">Enter the package of the app this rule is for.</string>
+    <string name="uiHider_credit">The UI hider and its ready-made rules come from Curbox (github.com/curbox-app/curbox-android), GPL-3.0.</string>
+    <string name="uiHider_preset_igFeed">Instagram: hide the home feed, keep Following</string>
+    <string name="uiHider_preset_igExplore">Instagram: hide the Explore grid, keep search</string>
+    <string name="uiHider_preset_ytWatch">YouTube: hide everything but the video</string>
+    <string name="uiHider_preset_ytFeed">YouTube: hide the feed, keep search results</string>
+    <string name="uiHider_preset_xForYou">X: hide For You, keep Following</string>
+    <string name="uiHider_preset_snapStories">Snapchat: hide stories</string>
+    <string name="uiHider_preset_pinterestFeed">Pinterest: hide the home feed</string>
 </resources>

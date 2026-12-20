@@ -75,4 +75,8 @@ sealed class NavigationRoutes : Parcelable {
 
     @Parcelize
     data object LogViewer : NavigationRoutes()
+
+    /** Curbox's UI hider: covering parts of other apps' screens. */
+    @Parcelize
+    data object UiHider : NavigationRoutes()
 }

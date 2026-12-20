@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Terminal
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -170,6 +171,12 @@ fun AboutScreen(navViewModel: NavViewModel = NavViewModel.navViewModel()) {
                     PaletteTile()
                     PureBlackTile()
                     AppIconTile()
+                    LinkTile(
+                        icon = Icons.Default.VisibilityOff,
+                        title = stringResource(id = R.string.uiHider_title),
+                        subtitle = stringResource(id = R.string.uiHider_tile_subtitle),
+                        onClick = { navViewModel.openRoute(NavigationRoutes.UiHider) }
+                    )
                     SwitchTile(
                         icon = if (keepAliveLocked) Icons.Default.Lock else Icons.Default.Notifications,
                         title = keepAliveTitle,

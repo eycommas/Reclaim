@@ -57,6 +57,7 @@ is opened again. The service then comes back the next time Reclaim starts.
 - New name, new icon, and its own package name, `com.reclaimapp`.
 - Turkish translation.
 - No premium tier: longer usage history and every other extra are always available.
+- **Hide parts of apps**, ported from [Curbox](https://github.com/curbox-app/curbox-android)'s UI hider: covers the Instagram feed or Explore grid, the YouTube feed and more, with its script engine for your own rules. Reclaim only listens to screen changes while an app with an enabled rule is in front, and runs rules at most every 250 ms.
 - Color palettes (Reclaim, Sunset, Forest, Grape, Midnight, Graphite, or Auto from the wallpaper), a pure black dark theme, and six matching launcher icons.
 - Shipped as an optimized release build (R8, resource shrinking), so it starts and scrolls faster and the APK is smaller.
 - The About screen links to this repository. The donation, premium, contact and issue links that
@@ -109,7 +110,9 @@ repository, so an "update" from anywhere else can't be trusted.
 Reclaim is built on [DetoxDroid](https://github.com/flxapps/DetoxDroid) by
 [flxapps](https://github.com/flxapps) and is distributed under the same [GPL-3.0](LICENSE) license.
 The features, the design and nearly all of the code are theirs. If Reclaim is useful to you,
-consider [supporting the original project](https://ko-fi.com/flxapps). The Shizuku hiding approach
+consider [supporting the original project](https://ko-fi.com/flxapps). "Hide parts of apps" is the UI hider of
+[Curbox](https://github.com/curbox-app/curbox-android) by its contributors (GPL-3.0-or-later),
+used here under GPL-3.0; the ported files keep their credit. The Shizuku hiding approach
 follows [Amarok](https://github.com/deltazefiro/Amarok-Hider) and
 [Hail](https://github.com/aistra0528/Hail).
 

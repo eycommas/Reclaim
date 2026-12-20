@@ -1058,4 +1058,27 @@
     <string name="appearance_pureBlack_subtitle">Koyu temanın arkasında gerçek siyah. OLED ekranlarda ve gece gözlerin için daha rahat.</string>
     <string name="appearance_appIcon">Uygulama simgesi</string>
     <string name="appearance_appIcon_subtitle">Başlatıcın yeni simgeyi birkaç saniye içinde alır. Bazı başlatıcılar simgeyi ana ekrandan kaldırır; o zaman uygulama çekmecesinden yeniden ekle.</string>
+    <string name="uiHider_title">Uygulama bölümlerini gizle</string>
+    <string name="uiHider_tile_subtitle">Instagram akışı ya da Keşfet gibi uygulama içi bölümleri kapat</string>
+    <string name="uiHider_description">Diğer uygulamalar öndeyken onların bazı bölümlerini kapatır: bir akış, bir sekme, bir öneri satırı. Uygulamanın geri kalanı çalışmaya devam eder. Kurallar uygulamanın ekranını değiştikçe okur; bu, o uygulama açıkken biraz pil harcar, diğer zamanlarda hiç harcamaz. Uygulamalar güncellemelerle düzenlerini değiştirir, bu yüzden bir kural güncellenene kadar çalışmayı bırakabilir.</string>
+    <string name="uiHider_active">Uygulama bölümlerini gizle</string>
+    <string name="uiHider_active_subtitle">Reclaim çalışırken çalışır; duraklatma onu da durdurur</string>
+    <string name="uiHider_presets">Hazır kurallar</string>
+    <string name="uiHider_yourScripts">Kendi kuralların</string>
+    <string name="uiHider_yourScripts_empty">Henüz yok. Düzenlemek için hazır bir kuralı kopyala ya da kendin yaz.</string>
+    <string name="uiHider_newScript">Yeni kural</string>
+    <string name="uiHider_copyPreset">Yeni kural olarak kopyala</string>
+    <string name="uiHider_editor_edit">Kuralı düzenle</string>
+    <string name="uiHider_editor_name">Ad</string>
+    <string name="uiHider_editor_package">Uygulama paketi</string>
+    <string name="uiHider_editor_script">Betik</string>
+    <string name="uiHider_editor_needsPackage">Bu kuralın hangi uygulama için olduğunu, paket adını yazarak belirt.</string>
+    <string name="uiHider_credit">Arayüz gizleyici ve hazır kuralları Curbox\'tan alınmıştır (github.com/curbox-app/curbox-android), GPL-3.0.</string>
+    <string name="uiHider_preset_igFeed">Instagram: ana akışı gizle, Takip Edilenler kalsın</string>
+    <string name="uiHider_preset_igExplore">Instagram: Keşfet ızgarasını gizle, arama kalsın</string>
+    <string name="uiHider_preset_ytWatch">YouTube: videodan başka her şeyi gizle</string>
+    <string name="uiHider_preset_ytFeed">YouTube: akışı gizle, arama sonuçları kalsın</string>
+    <string name="uiHider_preset_xForYou">X: Sana Özel\'i gizle, Takip Edilenler kalsın</string>
+    <string name="uiHider_preset_snapStories">Snapchat: hikâyeleri gizle</string>
+    <string name="uiHider_preset_pinterestFeed">Pinterest: ana akışı gizle</string>
 </resources>
