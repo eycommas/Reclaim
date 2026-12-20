@@ -1,90 +1,98 @@
 <p align="center">
-  <img src="docs/lucidroid-icon.png" width="128" alt="LUCIDroid" />
+  <img src="docs/reclaim-icon.png" width="128" alt="Reclaim" />
 </p>
 
-<h1 align="center">LUCIDroid</h1>
+<h1 align="center">Reclaim</h1>
 
 <p align="center">
-  Telefonunu sen kullan, o seni kullanmasın.<br/>
-  <a href="https://github.com/eycommas/DetoxDroid/releases/latest">Son sürümü indir</a>
+  Use your phone instead of letting it use you.<br/>
+  <a href="https://github.com/eycommas/DetoxDroid/releases/latest">Download the latest release</a>
 </p>
 
-LUCIDroid, açık kaynaklı dijital detoks uygulaması
-[DetoxDroid](https://github.com/flxapps/DetoxDroid)'in bir fork'u. Uygulamaların dikkat çeken,
-manipülatif özelliklerini söker ve sakin bir telefonu varsayılan hâle getirir: daha az renk, daha
-az bildirim, daha az dikkat dağıtan uygulama. Bir zamanlayıcı başlatıp onu bozmamaya çalışmak yerine
-detoks hep açıktır. İhtiyacın olduğunda bilinçli olarak duraklatırsın, süre bitince kendiliğinden
-geri döner.
+Reclaim is a fork of [DetoxDroid](https://github.com/flxapps/DetoxDroid) by
+[flxapps](https://github.com/flxapps), an open source digital detox app for Android. Nearly
+everything Reclaim does is DetoxDroid's work: it strips the attention-grabbing parts out of other
+apps and makes a calm phone your default state. Fewer colors, fewer notifications, fewer
+distracting apps. Instead of starting a timer and trying not to break it, the detox is always on.
+You pause it deliberately when you need to, and it comes back on its own.
 
-## DetoxDroid'den farkı
+## What Reclaim changes
 
-**Shizuku ile uygulama gizleme.** DetoxDroid kilitlenen bir uygulamayı ya engelleme ekranının
-arkasına koyar, ya Shizuku ile askıya alıp başlatıcıda griye çevirir, ya da device owner yetkisiyle
-tamamen gizler. Device owner için telefondaki bütün hesapları silmek ve bilgisayardan adb komutu
-vermek gerekir. LUCIDroid dördüncü bir mod ekler: **Hide (Shizuku)**. Kilit devreye girdiğinde
-uygulama `pm disable-user` ile başlatıcıdan tamamen kaybolur. Duraklattığında, kural bittiğinde ya
-da modu değiştirdiğinde `pm enable` ile verileri olduğu gibi geri gelir. Hesap silmek, bilgisayar
-ya da device owner gerekmez, Shizuku yeterli.
+**Hide apps over Shizuku.** DetoxDroid keeps a locked app away in one of three ways: a block screen,
+suspending it over Shizuku (it stays in the launcher, greyed out), or hiding it with device owner.
+Device owner means removing every account from the phone and running an adb command from a
+computer, which is out of reach for most people. Reclaim adds a fourth mode, **Hide (Shizuku)**.
+When a lock takes hold, the app disappears from the launcher through `pm disable-user`. When you
+pause, the rule ends, or you switch modes, it comes back through `pm enable` with its data intact.
+No accounts to remove, no computer, no device owner: Shizuku is enough.
 
-Güvenlik için:
+Safeguards:
 
-- Gizlenen uygulamaların listesi komut çalışmadan önce kaydedilir. Shizuku o anda kapalıysa geri
-  açma her 15 dakikada bir yeniden denenir.
-- Başlatıcılar, kullanılan klavye, varsayılan telefon ve SMS uygulaması, Ayarlar, Sistem Arayüzü ve
-  Shizuku hiçbir zaman gizlenmez. Bunlar giderse telefondan geri dönüş yolu kalmaz.
-- Senin elle devre dışı bıraktığın uygulamalara dokunulmaz, geri açılırken de açılmazlar.
-- Shizuku çalışmıyorsa (örneğin yeniden başlatmadan sonra) kilit, engelleme ekranına geçer.
-- Bir sorun çıkarsa uygulama her zaman elle geri açılabilir: `pm enable <paket.adı>`.
+- The list of hidden apps is saved before the command runs. If Shizuku is down when an app should
+  come back, Reclaim retries every 15 minutes.
+- Launchers, the active keyboard, the default phone and SMS apps, Settings, System UI and Shizuku
+  are never hidden. Losing any of them would leave no way back on the phone itself.
+- Apps you disabled yourself are never touched, and are not re-enabled when Reclaim releases its own.
+- If Shizuku isn't running (for example after a reboot), the lock falls back to the block screen.
+- Any app can always be brought back by hand with `pm enable <package.name>`.
 
-Gizlenen bir uygulama geri geldiğinde ana ekrandaki yeri ve widget'ları sıfırlanabilir. Bu,
-`disable-user` yönteminin doğasından gelir (Amarok ve Hail'de de aynıdır).
+A hidden app may lose its home screen position and widgets when it comes back. That is how
+`disable-user` works; Amarok and Hail behave the same way.
 
-## Özellikler
+**Other changes**
 
-1. **Uygulamaları sıkıcı yap:** Seçtiğin uygulamalar gri, karartılmış ve bulanık görünür. İstisna
-   koyduğun uygulamalar renkli kalır.
-2. **Varsayılan Rahatsız Etmeyin:** LUCIDroid çalıştığı sürece açık kalır.
-3. **Sonsuz kaydırmayı kır:** Uzun kaydırma oturumlarını fark eder, böler ve o akışı bir süre kilitler.
-4. **Uygulamaları kilitle:** Açılmadan önce bekletme, engelleme ekranı, askıya alma, Shizuku ile
-   gizleme ya da device owner ile gizleme. Günlük süre bütçesi ve zamanlama ile.
-5. **Duraklatma düğmesi:** Hızlı Ayarlar, asistan ya da donanım tuşundan. Kendiliğinden devam eder,
-   iki duraklatma arasında en az bir süre bırakır.
-6. **Acil fren:** Kaydığını fark ettiğin an için. Belirli bir süre boyunca çıkış yollarını kapatır.
-7. **Taahhüt şifresi:** Seçili ayarları bir parolanın arkasına kilitler.
-8. **Minimal başlatıcı ve ekran süresi widget'ları**
+- New name, new icon, and its own package name, `com.reclaimapp`.
+- The About screen links to this repository. The donation, premium, contact and issue links that
+  pointed at the original project are gone, so nobody bothers its author about this fork.
+- Every push to `master` builds an APK with GitHub Actions and publishes it as a release, signed
+  with the same key each time so updates install over each other.
 
-## Kurulum
+## Features
 
-1. [Releases](https://github.com/eycommas/DetoxDroid/releases/latest) sayfasından son APK'yı indir.
-2. Telefonunda resmi DetoxDroid kuruluysa önce ayarlarını dışa aktar, kilit modunu "Engelle"ye
-   çevir (askıya alınmış uygulamalar serbest kalsın), sonra kaldır. İki uygulama aynı paket adını
-   kullanır ama farklı anahtarlarla imzalanmıştır, yan yana kurulamazlar.
-3. APK'yı kur, istendiğinde erişilebilirlik hizmetine izin ver.
-4. Gerçek gri ekran ve Shizuku ile gizleme için uygulamanın içindeki Shizuku kurulum sihirbazını
-   izle. Bilgisayar gerekmez, kablosuz hata ayıklama yeterli. Shizuku her yeniden başlatmadan sonra
-   tekrar başlatılmalıdır.
+1. **Make apps boring.** The apps you pick go gray, dimmed and blurred. Apps you exempt keep their
+   color.
+2. **Do Not Disturb by default.** On for as long as Reclaim runs.
+3. **Break doom scrolling.** Notices long scrolling sessions, interrupts them and locks that feed
+   for a cooldown.
+4. **Lock apps.** A wait before opening, a block screen, suspension, hiding over Shizuku or hiding
+   with device owner. With daily time budgets and schedules.
+5. **Pause button.** From Quick Settings, the assistant or a hardware button. Resumes on its own,
+   with a minimum gap between pauses.
+6. **Emergency brake.** For the moment you notice you're slipping: closes the ways out for a set
+   time.
+7. **Commitment password.** Locks chosen settings behind a passphrase.
+8. **Minimal launcher and screen time widgets.**
 
-Sonraki sürümler aynı anahtarla imzalanır ve üzerine kurulur. APK'yı yalnızca bu deponun Releases
-sayfasından indir: imza anahtarı depoda açıkça durduğu için başka bir yerden gelen "güncelleme"ye
-güvenme.
+## Installation
 
-## Derleme
+1. Download the APK from [Releases](https://github.com/eycommas/DetoxDroid/releases/latest).
+2. Install it and allow the accessibility service when asked.
+3. For real grayscale and for hiding apps, follow the Shizuku setup wizard inside the app. No
+   computer is needed, wireless debugging is enough. Shizuku has to be started again after every
+   reboot.
 
-Depoya `master` dalına yapılan her push, GitHub Actions ile `fossDebug` APK'sını derler ve yeni bir
-release olarak yayımlar. Yerel olarak:
+Reclaim has its own package name, so it can be installed next to DetoxDroid. Don't run both at
+once: two accessibility services enforcing different rules will fight each other. If you're moving
+over from DetoxDroid, export your settings there, set its lock mode to "Block" so suspended apps are
+released, uninstall it, and import the settings file in Reclaim.
+
+Only download Reclaim from this repository's Releases page. The signing key is checked into the
+repository, so an "update" from anywhere else can't be trusted.
+
+## Building
 
 ```
 ./gradlew assembleFossDebug
 ```
 
-## Lisans ve teşekkür
+## License and credits
 
-LUCIDroid, [flxapps](https://github.com/flxapps) tarafından geliştirilen
-[DetoxDroid](https://github.com/flxapps/DetoxDroid) üzerine kuruludur ve aynı
-[GPL-3.0](LICENSE) lisansıyla dağıtılır. Uygulamanın neredeyse tamamı onun emeğidir. DetoxDroid
-işine yarıyorsa orijinal projeyi [desteklemeyi](https://ko-fi.com/flxapps) düşün. Shizuku ile
-gizleme yöntemi [Amarok](https://github.com/deltazefiro/Amarok-Hider) ve
-[Hail](https://github.com/aistra0528/Hail)'den esinlenmiştir.
+Reclaim is built on [DetoxDroid](https://github.com/flxapps/DetoxDroid) by
+[flxapps](https://github.com/flxapps) and is distributed under the same [GPL-3.0](LICENSE) license.
+The features, the design and nearly all of the code are theirs. If Reclaim is useful to you,
+consider [supporting the original project](https://ko-fi.com/flxapps). The Shizuku hiding approach
+follows [Amarok](https://github.com/deltazefiro/Amarok-Hider) and
+[Hail](https://github.com/aistra0528/Hail).
 
-Bu fork'taki hatalar için orijinal projeye değil, bu depoya
-[issue](https://github.com/eycommas/DetoxDroid/issues) aç.
+Please report problems with Reclaim [here](https://github.com/eycommas/DetoxDroid/issues), not to
+the original project.

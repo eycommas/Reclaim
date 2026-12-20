@@ -9,6 +9,6 @@
         <intent
             android:action="com.flx_apps.digitaldetox.ACTION_PULL_BRAKE"
             android:targetClass="com.flx_apps.digitaldetox.system_integration.PullBrakeActivity"
-            android:targetPackage="com.flx_apps.digitaldetox" />
+            android:targetPackage="com.reclaimapp" />
     </shortcut>
 </shortcuts>

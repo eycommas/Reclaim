@@ -16,7 +16,7 @@ class AccessibilityEventUtil {
                     AccessibilityEvent.obtain(eventType)
                 }.apply {
                     if (packageName == null) {
-                        packageName = "com.flx_apps.digitaldetox"
+                        packageName = com.flx_apps.digitaldetox.BuildConfig.APPLICATION_ID
                     }
                     this.isFullScreen = isFullScreen
                 }

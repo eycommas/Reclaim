@@ -13,7 +13,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.flx_apps.digitaldetox"
+        applicationId = "com.reclaimapp"
         minSdk = 26
         targetSdk = 36
         versionCode = 30200

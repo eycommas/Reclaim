@@ -68,10 +68,10 @@ echo "Installing Detox Droid on your device"
 platform-tools/adb install -r -t "$APK_FILE"
 
 echo "Granting Permissions"
-platform-tools/adb shell pm grant com.flx_apps.digitaldetox android.permission.WRITE_SECURE_SETTINGS
-platform-tools/adb shell "dpm set-device-owner com.flx_apps.digitaldetox/.system_integration.DetoxDroidDeviceAdminReceiver"
+platform-tools/adb shell pm grant com.reclaimapp android.permission.WRITE_SECURE_SETTINGS
+platform-tools/adb shell "dpm set-device-owner com.reclaimapp/com.flx_apps.digitaldetox.system_integration.DetoxDroidDeviceAdminReceiver"
 
 echo "Starting App"
-platform-tools/adb shell monkey -p com.flx_apps.digitaldetox 1
+platform-tools/adb shell monkey -p com.reclaimapp 1
 
 echo "Done."
