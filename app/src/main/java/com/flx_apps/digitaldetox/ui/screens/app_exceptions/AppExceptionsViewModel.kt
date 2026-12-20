@@ -10,7 +10,6 @@ import com.flx_apps.digitaldetox.data.repository.ApplicationInfoData
 import com.flx_apps.digitaldetox.data.repository.ApplicationInfoRepository
 import com.flx_apps.digitaldetox.feature_types.AppExceptionListType
 import com.flx_apps.digitaldetox.feature_types.SupportsAppExceptionsFeature
-import com.flx_apps.digitaldetox.premium.PremiumSheetController
 import com.flx_apps.digitaldetox.rules.RuleGroups
 import com.flx_apps.digitaldetox.rules.RuleOwners
 import com.flx_apps.digitaldetox.ui.screens.feature.FeatureViewModelFactory
@@ -307,11 +306,6 @@ class AppExceptionsViewModel @Inject constructor(
         _appExceptionItems = _appExceptionItems.toMutableList().also { it[index] = toggled }
         updateSelectionCounts()
         RuleOwners.onChanged(ownerId)
-        if (toggled.isException &&
-            appExceptionsFeature.appExceptions.size >= POWER_USE_APP_EXCEPTIONS_THRESHOLD
-        ) {
-            PremiumSheetController.notifyPowerUse()
-        }
         filterApps()
     }
 

@@ -1,7 +1,5 @@
 package com.flx_apps.digitaldetox.premium
 
-import androidx.datastore.preferences.core.booleanPreferencesKey
-import com.flx_apps.digitaldetox.data.DataStoreProperty
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -17,11 +15,11 @@ import kotlinx.coroutines.flow.asStateFlow
  * and does not emit changes, we keep an in-memory [MutableStateFlow] in sync for Compose.
  */
 object PremiumManager {
-    private var persistedUnlocked: Boolean by DataStoreProperty(
-        booleanPreferencesKey("premium_unlocked"), false
-    )
-
-    private val _isPremiumUnlocked = MutableStateFlow(persistedUnlocked)
+    /**
+     * Reclaim has no premium: everything is unlocked, always. The upstream author offers the extras
+     * for free anyway ("unlock without donating"), so the fork drops the gate and the sheet.
+     */
+    private val _isPremiumUnlocked = MutableStateFlow(true)
 
     /** Observable unlock state for the UI. */
     val isPremiumUnlocked: StateFlow<Boolean> = _isPremiumUnlocked.asStateFlow()
@@ -38,9 +36,8 @@ object PremiumManager {
     /** Re-locks premium (e.g. a user-initiated reset). */
     fun relock() = setUnlocked(false)
 
+    @Suppress("UNUSED_PARAMETER")
     private fun setUnlocked(value: Boolean) {
-        if (_isPremiumUnlocked.value == value) return
-        persistedUnlocked = value
-        _isPremiumUnlocked.value = value
+        // always unlocked, see above
     }
 }
