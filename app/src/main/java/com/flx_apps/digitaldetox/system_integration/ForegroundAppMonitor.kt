@@ -53,6 +53,11 @@ sealed interface ForegroundDecision {
 class ForegroundAppMonitor(
     private val ownPackageName: String,
     private val settleWindowMs: Long = DEFAULT_SETTLE_WINDOW_MS,
+    /**
+     * The package DetoxDroid's classes live in. Not [ownPackageName] once the app is published
+     * under an application id of its own, as Reclaim is (com.reclaimapp vs com.flx_apps...).
+     */
+    private val ownCodePackage: String = ownPackageName,
 ) {
     companion object {
         /**
@@ -265,5 +270,5 @@ class ForegroundAppMonitor(
      * overlay reports the class of whatever view it attached, which does not.
      */
     private fun isOwnOverlayWindow(signal: WindowSignal) =
-        signal.packageName == ownPackageName && !signal.className.startsWith("$ownPackageName.")
+        signal.packageName == ownPackageName && !signal.className.startsWith("$ownCodePackage.")
 }

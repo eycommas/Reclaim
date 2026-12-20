@@ -154,7 +154,12 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
      * Decides which app is in front, so that the features downstream all read one answer instead
      * of interpreting raw window events for themselves.
      */
-    private val foregroundAppMonitor by lazy { ForegroundAppMonitor(packageName) }
+    private val foregroundAppMonitor by lazy {
+        ForegroundAppMonitor(
+            packageName,
+            ownCodePackage = com.flx_apps.digitaldetox.DetoxDroidApplication::class.java.`package`!!.name
+        )
+    }
 
     private val mainHandler = Handler(Looper.getMainLooper())
 

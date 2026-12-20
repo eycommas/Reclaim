@@ -121,7 +121,7 @@ fun InterventionScreen(
             actions()
             Spacer(modifier = Modifier.weight(1f))
             Image(
-                painter = painterResource(id = R.drawable.ic_launcher_foreground_cropped),
+                painter = com.flx_apps.digitaldetox.ui.theme.appIconPainter(),
                 contentDescription = null,
                 // the drawable carries a 15% transparent safe-zone margin on every side (its
                 // artwork is wrapped in a scale(0.7) group); shifting it down by exactly that

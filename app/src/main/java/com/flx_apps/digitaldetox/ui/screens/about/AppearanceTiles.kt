@@ -1,6 +1,5 @@
 package com.flx_apps.digitaldetox.ui.screens.about
 
-import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -45,6 +44,7 @@ import com.flx_apps.digitaldetox.R
 import com.flx_apps.digitaldetox.ui.theme.AppearanceSettings
 import com.flx_apps.digitaldetox.ui.theme.AppearanceSettings.AppIcon
 import com.flx_apps.digitaldetox.ui.theme.AppearanceSettings.ColorPalette
+import com.flx_apps.digitaldetox.ui.theme.previewRes
 
 /** The colors of each palette's swatch: the icon's gradient, light to dark corner. */
 private val ColorPalette.swatch: List<Color>
@@ -79,17 +79,6 @@ private val AppIcon.labelRes: Int
         AppIcon.GRAPE -> R.string.appearance_palette_grape
         AppIcon.MIDNIGHT -> R.string.appearance_palette_midnight
         AppIcon.GRAPHITE -> R.string.appearance_palette_graphite
-    }
-
-@get:DrawableRes
-private val AppIcon.previewRes: Int
-    get() = when (this) {
-        AppIcon.RECLAIM -> R.drawable.icon_preview_reclaim
-        AppIcon.SUNSET -> R.drawable.icon_preview_sunset
-        AppIcon.FOREST -> R.drawable.icon_preview_forest
-        AppIcon.GRAPE -> R.drawable.icon_preview_grape
-        AppIcon.MIDNIGHT -> R.drawable.icon_preview_midnight
-        AppIcon.GRAPHITE -> R.drawable.icon_preview_graphite
     }
 
 /** One choice in a row: a picture with a ring when picked, its name below. */

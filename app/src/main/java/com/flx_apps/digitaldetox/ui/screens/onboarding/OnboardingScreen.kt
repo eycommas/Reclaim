@@ -252,7 +252,7 @@ private fun WelcomeStep() {
         verticalArrangement = Arrangement.Center
     ) {
         Image(
-            painter = painterResource(id = R.drawable.ic_launcher_foreground_cropped),
+            painter = com.flx_apps.digitaldetox.ui.theme.appIconPainter(),
             contentDescription = null,
             modifier = Modifier.size(96.dp)
         )
