@@ -1,9 +1,9 @@
 // Ported from Curbox (https://github.com/curbox-app/curbox-android), GPL-3.0-or-later.
-// Copyright the Curbox contributors. Modified for Reclaim.
+// Copyright the Curbox contributors. Modified for Reclaim: org.json instead of Gson.
 package com.flx_apps.digitaldetox.uihider
 
-import com.google.gson.Gson
-import com.google.gson.reflect.TypeToken
+import org.json.JSONArray
+import org.json.JSONObject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -23,7 +23,6 @@ import java.io.File
  */
 class ScriptStore(private val file: File) {
 
-    private val gson = Gson()
     private val lock = Any()
     private val data: HashMap<String, HashMap<String, Any?>> = load()
 
@@ -33,8 +32,15 @@ class ScriptStore(private val file: File) {
     private fun load(): HashMap<String, HashMap<String, Any?>> {
         if (!file.exists()) return HashMap()
         return try {
-            val type = object : TypeToken<HashMap<String, HashMap<String, Any?>>>() {}.type
-            gson.fromJson(file.readText(), type) ?: HashMap()
+            val root = JSONObject(file.readText())
+            val out = HashMap<String, HashMap<String, Any?>>()
+            for (scriptId in root.keys()) {
+                val entries = root.getJSONObject(scriptId)
+                val map = HashMap<String, Any?>()
+                for (key in entries.keys()) map[key] = fromJson(entries.get(key))
+                out[scriptId] = map
+            }
+            out
         } catch (_: Exception) {
             HashMap()
         }
@@ -64,7 +70,13 @@ class ScriptStore(private val file: File) {
     }
 
     fun flushNow() {
-        val json = synchronized(lock) { gson.toJson(data) }
+        val json = synchronized(lock) {
+            JSONObject().apply {
+                data.forEach { (scriptId, entries) ->
+                    put(scriptId, JSONObject().apply { entries.forEach { (k, v) -> put(k, toJson(v)) } })
+                }
+            }.toString()
+        }
         try {
             file.parentFile?.mkdirs()
             file.writeText(json)
@@ -76,5 +88,19 @@ class ScriptStore(private val file: File) {
         flushJob?.cancel()
         flushNow()
         scope.cancel()
+    }
+
+    /** Script values out of JSON: numbers come back as Double, as the script language uses them. */
+    private fun fromJson(v: Any?): Any? = when (v) {
+        null, JSONObject.NULL -> null
+        is JSONArray -> (0 until v.length()).map { fromJson(v.get(it)) }
+        is Number -> v.toDouble()
+        else -> v
+    }
+
+    private fun toJson(v: Any?): Any = when (v) {
+        null -> JSONObject.NULL
+        is List<*> -> JSONArray().apply { v.forEach { put(toJson(it)) } }
+        else -> v
     }
 }
