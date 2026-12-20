@@ -6,7 +6,7 @@
 
 <p align="center">
   Use your phone instead of letting it use you.<br/>
-  <a href="https://github.com/eycommas/DetoxDroid/releases/latest">Download the latest release</a>
+  <a href="https://github.com/eycommas/Reclaim/releases/latest">Download the latest release</a>
 </p>
 
 Reclaim is a fork of [DetoxDroid](https://github.com/flxapps/DetoxDroid) by
@@ -79,7 +79,7 @@ is opened again. The service then comes back the next time Reclaim starts.
 
 ## Installation
 
-1. Download the APK from [Releases](https://github.com/eycommas/DetoxDroid/releases/latest).
+1. Download the APK from [Releases](https://github.com/eycommas/Reclaim/releases/latest).
 2. Install it and allow the accessibility service when asked.
 3. For real grayscale and for hiding apps, follow the Shizuku setup wizard inside the app. No
    computer is needed, wireless debugging is enough. Shizuku has to be started again after every
@@ -108,5 +108,5 @@ consider [supporting the original project](https://ko-fi.com/flxapps). The Shizu
 follows [Amarok](https://github.com/deltazefiro/Amarok-Hider) and
 [Hail](https://github.com/aistra0528/Hail).
 
-Please report problems with Reclaim [here](https://github.com/eycommas/DetoxDroid/issues), not to
+Please report problems with Reclaim [here](https://github.com/eycommas/Reclaim/issues), not to
 the original project.
