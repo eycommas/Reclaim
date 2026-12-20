@@ -167,6 +167,9 @@ fun AboutScreen(navViewModel: NavViewModel = NavViewModel.navViewModel()) {
                 SectionHeader(settingsSection)
                 SettingsGroup {
                     ThemeTile()
+                    PaletteTile()
+                    PureBlackTile()
+                    AppIconTile()
                     SwitchTile(
                         icon = if (keepAliveLocked) Icons.Default.Lock else Icons.Default.Notifications,
                         title = keepAliveTitle,

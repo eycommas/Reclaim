@@ -10,6 +10,8 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
+import androidx.compose.material3.ColorScheme
+import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -27,6 +29,24 @@ private val DarkColorScheme = darkColorScheme(
 
 private val LightColorScheme = lightColorScheme(
     primary = Purple40, secondary = PurpleGrey40, tertiary = Pink40
+)
+
+/**
+ * The dark scheme on true black: the background and the lowest surfaces turn off the pixels of an
+ * OLED screen, the containers above them step up in small, neutral greys so cards still stand out.
+ */
+private fun ColorScheme.pureBlack(): ColorScheme = copy(
+    background = ComposeColor.Black,
+    surface = ComposeColor.Black,
+    surfaceDim = ComposeColor.Black,
+    surfaceContainerLowest = ComposeColor.Black,
+    surfaceContainerLow = ComposeColor(0xFF0B0B0B),
+    surfaceContainer = ComposeColor(0xFF121212),
+    surfaceContainerHigh = ComposeColor(0xFF1A1A1A),
+    surfaceContainerHighest = ComposeColor(0xFF222222),
+    surfaceBright = ComposeColor(0xFF2A2A2A),
+    surfaceVariant = ComposeColor(0xFF1C1C1C),
+    inverseOnSurface = ComposeColor.Black,
 )
 
 /** Cards come out a little rounder than Material's defaults, closer to the grouped lists. */
@@ -62,15 +82,30 @@ fun DetoxDroidTheme(
     content: @Composable () -> Unit
 ) {
     if (syncSystemBars) SystemBarsFollowTheme(darkTheme)
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
+    val palette by AppearanceSettings.palette.collectAsState()
+    val pureBlack by AppearanceSettings.pureBlack.collectAsState()
+    val context = LocalContext.current
+    val base = when (palette) {
+        AppearanceSettings.ColorPalette.AUTO ->
+            if (dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            } else {
+                if (darkTheme) ReclaimSchemes.reclaimDark else ReclaimSchemes.reclaimLight
+            }
+        AppearanceSettings.ColorPalette.RECLAIM ->
+            if (darkTheme) ReclaimSchemes.reclaimDark else ReclaimSchemes.reclaimLight
+        AppearanceSettings.ColorPalette.SUNSET ->
+            if (darkTheme) ReclaimSchemes.sunsetDark else ReclaimSchemes.sunsetLight
+        AppearanceSettings.ColorPalette.FOREST ->
+            if (darkTheme) ReclaimSchemes.forestDark else ReclaimSchemes.forestLight
+        AppearanceSettings.ColorPalette.GRAPE ->
+            if (darkTheme) ReclaimSchemes.grapeDark else ReclaimSchemes.grapeLight
+        AppearanceSettings.ColorPalette.MIDNIGHT ->
+            if (darkTheme) ReclaimSchemes.midnightDark else ReclaimSchemes.midnightLight
+        AppearanceSettings.ColorPalette.GRAPHITE ->
+            if (darkTheme) ReclaimSchemes.graphiteDark else ReclaimSchemes.graphiteLight
     }
+    val colorScheme = if (darkTheme && pureBlack) base.pureBlack() else base
 
     MaterialTheme(
         colorScheme = colorScheme,

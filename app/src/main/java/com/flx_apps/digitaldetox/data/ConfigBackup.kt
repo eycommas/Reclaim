@@ -77,6 +77,8 @@ object ConfigBackup {
         "DisableAppsFeature_hiddenApps",
         // a moment on this phone's own clock
         "PauseButtonFeature_lastPauseEndsAt",
+        // the launcher icon is a component state of this phone, which a settings file cannot carry
+        "appearance_appIcon",
     )
 
     /** Key prefixes of state that belongs to this phone, see the class docs. */

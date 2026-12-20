@@ -1046,4 +1046,16 @@
     <string name="about_forceAccessibility">Erişilebilirliği zorla aç</string>
     <string name="about_forceAccessibility_subtitle">Telefonun erişilebilirlik hizmetini kapattığında onu yeniden açar. Bunun için gereken izni almak üzere Shizuku\'yu bir kez kullanır.</string>
     <string name="about_forceAccessibility_needsShizuku">Önce Shizuku\'yu başlat, sonra tekrar dene.</string>
+    <string name="appearance_palette">Renkler</string>
+    <string name="appearance_palette_auto">Otomatik</string>
+    <string name="appearance_palette_reclaim">Reclaim</string>
+    <string name="appearance_palette_sunset">Gün batımı</string>
+    <string name="appearance_palette_forest">Orman</string>
+    <string name="appearance_palette_grape">Üzüm</string>
+    <string name="appearance_palette_midnight">Gece</string>
+    <string name="appearance_palette_graphite">Grafit</string>
+    <string name="appearance_pureBlack">Saf siyah</string>
+    <string name="appearance_pureBlack_subtitle">Koyu temanın arkasında gerçek siyah. OLED ekranlarda ve gece gözlerin için daha rahat.</string>
+    <string name="appearance_appIcon">Uygulama simgesi</string>
+    <string name="appearance_appIcon_subtitle">Başlatıcın yeni simgeyi birkaç saniye içinde alır. Bazı başlatıcılar simgeyi ana ekrandan kaldırır; o zaman uygulama çekmecesinden yeniden ekle.</string>
 </resources>

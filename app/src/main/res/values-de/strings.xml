@@ -1140,4 +1140,15 @@
     <string name="about_forceAccessibility">Bedienungshilfe erzwingen</string>
     <string name="about_forceAccessibility_subtitle">Schaltet die Bedienungshilfe wieder ein, wenn dein Handy sie abschaltet. Braucht einmal Shizuku für die Berechtigung.</string>
     <string name="about_forceAccessibility_needsShizuku">Starte zuerst Shizuku und versuche es dann erneut.</string>
+    <string name="appearance_palette">Farben</string>
+    <string name="appearance_palette_auto">Auto</string>
+    <string name="appearance_palette_sunset">Sonnenuntergang</string>
+    <string name="appearance_palette_forest">Wald</string>
+    <string name="appearance_palette_grape">Traube</string>
+    <string name="appearance_palette_midnight">Mitternacht</string>
+    <string name="appearance_palette_graphite">Graphit</string>
+    <string name="appearance_pureBlack">Reines Schwarz</string>
+    <string name="appearance_pureBlack_subtitle">Echtes Schwarz hinter dem dunklen Design. Schont OLED-Bildschirme und nachts die Augen.</string>
+    <string name="appearance_appIcon">App-Symbol</string>
+    <string name="appearance_appIcon_subtitle">Dein Launcher übernimmt das neue Symbol nach ein paar Sekunden. Manche entfernen es dabei vom Startbildschirm, dann füge es aus der App-Übersicht wieder hinzu.</string>
 </resources>

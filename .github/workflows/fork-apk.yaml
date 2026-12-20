@@ -26,8 +26,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           APK=$(ls app/build/outputs/apk/foss/release/*.apk | head -1)
-          cp "$APK" Reclaim.apk
           VERSION=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          cp "$APK" "Reclaim-${VERSION}.apk"
           TAG="v${VERSION}-build-${GITHUB_RUN_NUMBER}"
           {
             cat RELEASE_NOTES.md
@@ -35,6 +35,6 @@ jobs:
             echo "---"
             echo "Commit: ${GITHUB_SHA}"
           } > notes.md
-          gh release create "$TAG" Reclaim.apk \
+          gh release create "$TAG" "Reclaim-${VERSION}.apk" \
             --title "Reclaim ${VERSION} (build ${GITHUB_RUN_NUMBER})" \
             --notes-file notes.md --latest

@@ -57,6 +57,7 @@ is opened again. The service then comes back the next time Reclaim starts.
 - New name, new icon, and its own package name, `com.reclaimapp`.
 - Turkish translation.
 - No premium tier: longer usage history and every other extra are always available.
+- Color palettes (Reclaim, Sunset, Forest, Grape, Midnight, Graphite, or Auto from the wallpaper), a pure black dark theme, and six matching launcher icons.
 - Shipped as an optimized release build (R8, resource shrinking), so it starts and scrolls faster and the APK is smaller.
 - The About screen links to this repository. The donation, premium, contact and issue links that
   pointed at the original project are gone, so nobody bothers its author about this fork.

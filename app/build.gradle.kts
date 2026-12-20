@@ -16,8 +16,8 @@ android {
         applicationId = "com.reclaimapp"
         minSdk = 26
         targetSdk = 36
-        versionCode = 30401
-        versionName = "3.4.1"
+        versionCode = 30500
+        versionName = "3.5.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
