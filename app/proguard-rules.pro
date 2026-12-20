@@ -40,3 +40,6 @@
 # libsu's root shell is created reflectively
 -keep class com.topjohnwu.superuser.** { *; }
 -dontwarn com.topjohnwu.superuser.**
+# Tink (through androidx.security-crypto) refers to compile-only annotations
+-dontwarn com.google.errorprone.annotations.**
+-dontwarn javax.annotation.**
