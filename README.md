@@ -55,10 +55,13 @@ is opened again. The service then comes back the next time Reclaim starts.
 **Other changes**
 
 - New name, new icon, and its own package name, `com.reclaimapp`.
+- Turkish translation.
+- Shipped as an optimized release build (R8, resource shrinking), so it starts and scrolls faster and the APK is smaller.
 - The About screen links to this repository. The donation, premium, contact and issue links that
   pointed at the original project are gone, so nobody bothers its author about this fork.
-- Every push to `master` builds an APK with GitHub Actions and publishes it as a release, signed
-  with the same key each time so updates install over each other.
+- Every push to `master` builds an APK with GitHub Actions and publishes it as a release, with
+  the notes from `RELEASE_NOTES.md`, signed with the same key each time so updates install over
+  each other.
 
 ## Features
 
@@ -96,7 +99,7 @@ repository, so an "update" from anywhere else can't be trusted.
 ## Building
 
 ```
-./gradlew assembleFossDebug
+./gradlew assembleFossRelease
 ```
 
 ## License and credits

@@ -25,3 +25,18 @@
 -keepclassmembers class * {
     @rikka.shizuku.** <methods>;
 }
+# --- Reclaim -------------------------------------------------------------------------------------
+# Shrink and optimize, but keep every name: settings, enum values and component names are stored
+# and looked up by name (DataStore enums, the accessibility component, settings files).
+-dontobfuscate
+-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod,SourceFile,LineNumberTable
+-keepclassmembers enum * {
+    public static **[] values();
+    public static ** valueOf(java.lang.String);
+}
+-keepclassmembers class * implements android.os.Parcelable {
+    public static final ** CREATOR;
+}
+# libsu's root shell is created reflectively
+-keep class com.topjohnwu.superuser.** { *; }
+-dontwarn com.topjohnwu.superuser.**

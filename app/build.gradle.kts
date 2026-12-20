@@ -16,8 +16,8 @@ android {
         applicationId = "com.reclaimapp"
         minSdk = 26
         targetSdk = 36
-        versionCode = 30300
-        versionName = "3.3.0"
+        versionCode = 30400
+        versionName = "3.4.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -44,7 +44,11 @@ android {
             if (forkKeystore.exists()) signingConfig = signingConfigs.getByName("fork")
         }
         release {
-            isMinifyEnabled = false
+            // shrunk and optimized, not renamed (see proguard-rules.pro): Reclaim ships release
+            // builds, which also lets Android apply the Compose libraries' baseline profiles
+            isMinifyEnabled = true
+            isShrinkResources = true
+            if (forkKeystore.exists()) signingConfig = signingConfigs.getByName("fork")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
             )
