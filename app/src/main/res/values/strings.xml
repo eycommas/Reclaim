@@ -1175,4 +1175,7 @@
     <string name="debugLog_newest">Go to the newest entries</string>
     <string name="debugLog_hint">Tap an entry to expand it, hold it to copy it, and tap its tag to see only that tag.</string>
     <!-- endregion -->
+    <string name="about_forceAccessibility">Force enable accessibility</string>
+    <string name="about_forceAccessibility_subtitle">Switches the accessibility service back on whenever your phone turns it off. Uses Shizuku once to get the permission for it.</string>
+    <string name="about_forceAccessibility_needsShizuku">Start Shizuku first, then try again.</string>
 </resources>

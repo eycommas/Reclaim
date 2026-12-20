@@ -39,6 +39,19 @@ Safeguards:
 A hidden app may lose its home screen position and widgets when it comes back. That is how
 `disable-user` works; Amarok and Hail behave the same way.
 
+**Force enable accessibility.** Some phones switch accessibility services off on their own: battery
+managers, security apps, or the system after a crash. DetoxDroid already repairs a force stop and a
+service that is listed but not running, but a service taken off the list cleanly looks to it like
+you switching it off. Reclaim adds a switch under Settings, **Force enable accessibility**, that
+remembers whether you started or stopped the service yourself and puts it back on whenever
+something else turns it off. It reacts immediately while the app is alive, and the background check
+catches the rest every 15 minutes. Switching it on uses Shizuku once to grant
+`WRITE_SECURE_SETTINGS`; after that the repair works without Shizuku, across reboots. Stopping
+Reclaim from its own home screen always wins.
+
+One thing no app can get around: when the phone force-stops an app, nothing of it may run until it
+is opened again. The service then comes back the next time Reclaim starts.
+
 **Other changes**
 
 - New name, new icon, and its own package name, `com.reclaimapp`.
@@ -60,8 +73,9 @@ A hidden app may lose its home screen position and widgets when it comes back. T
    with a minimum gap between pauses.
 6. **Emergency brake.** For the moment you notice you're slipping: closes the ways out for a set
    time.
-7. **Commitment password.** Locks chosen settings behind a passphrase.
-8. **Minimal launcher and screen time widgets.**
+7. **Force enable accessibility.** Keeps the accessibility service on when your phone turns it off.
+8. **Commitment password.** Locks chosen settings behind a passphrase.
+9. **Minimal launcher and screen time widgets.**
 
 ## Installation
 

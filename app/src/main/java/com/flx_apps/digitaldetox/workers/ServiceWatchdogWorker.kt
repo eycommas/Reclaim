@@ -15,6 +15,7 @@ import com.flx_apps.digitaldetox.R
 import com.flx_apps.digitaldetox.features.DisableAppsFeature
 import com.flx_apps.digitaldetox.features.FeaturesProvider
 import com.flx_apps.digitaldetox.features.GrayscaleAppsFeature
+import com.flx_apps.digitaldetox.system_integration.AccessibilityGuard
 import com.flx_apps.digitaldetox.system_integration.AccessibilityServiceController
 import com.flx_apps.digitaldetox.system_integration.DetoxDroidAccessibilityService
 import com.flx_apps.digitaldetox.util.NotificationHelper
@@ -37,6 +38,9 @@ class ServiceWatchdogWorker @AssistedInject constructor(
 ) : CoroutineWorker(appContext, workerParams) {
 
     override suspend fun doWork(): Result {
+        // "force enable" first, so a service taken off the list counts as one that should run
+        runCatching { AccessibilityGuard.ensure(appContext) }
+            .onFailure { Timber.w(it, "ServiceWatchdogWorker: AccessibilityGuard failed") }
         val shouldRun = AccessibilityServiceController.isEnabledInSettings(appContext)
         val isBound = DetoxDroidAccessibilityService.instance != null
 

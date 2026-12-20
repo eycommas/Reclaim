@@ -86,6 +86,7 @@ fun ForceStoppedCard() {
             ) {
                 TextButton(onClick = {
                     ForceStopRecovery.recordRunning(context, false)
+                    com.flx_apps.digitaldetox.system_integration.AccessibilityGuard.setWantsRunning(context, false)
                     visible = false
                 }) {
                     Text(stringResource(id = R.string.reliability_forceStopped_dismiss))

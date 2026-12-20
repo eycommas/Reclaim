@@ -13,6 +13,7 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
+import com.flx_apps.digitaldetox.system_integration.AccessibilityGuard
 import com.flx_apps.digitaldetox.system_integration.AppHider
 import com.flx_apps.digitaldetox.system_integration.AppSuspender
 import com.flx_apps.digitaldetox.util.RulesClock
@@ -40,7 +41,8 @@ object ServiceReliabilityScheduler {
         // the check is also what hands suspended apps back once Shizuku is up again, so it stays
         // for as long as any are left, DetoxDroid switched off or not
         if (!AccessibilityServiceController.isEnabledInSettings(context) &&
-            !AppSuspender.hasSuspendedApps && !AppHider.hasHeldApps
+            !AppSuspender.hasSuspendedApps && !AppHider.hasHeldApps &&
+            !(AccessibilityGuard.isEnabled(context) && AccessibilityGuard.wantsRunning(context))
         ) {
             workManager.cancelUniqueWork(ServiceWatchdogWorker.WORK_NAME)
             return

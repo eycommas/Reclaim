@@ -17,6 +17,7 @@ import com.flx_apps.digitaldetox.ui.theme.AppearanceSettings
 import com.flx_apps.digitaldetox.features.GrayscaleAppsFeature
 import com.flx_apps.digitaldetox.rules.RuleGroupsMigration
 import com.flx_apps.digitaldetox.premium.PremiumSupport
+import com.flx_apps.digitaldetox.system_integration.AccessibilityGuard
 import com.flx_apps.digitaldetox.system_integration.AccessibilityServiceController
 import com.flx_apps.digitaldetox.system_integration.ForceStopRecovery
 import com.flx_apps.digitaldetox.system_integration.ScreenTimeSurfaces
@@ -106,6 +107,9 @@ class DetoxDroidApplication : Application(), Configuration.Provider {
         scheduleUsageStatsSnapshot()
         // before anything reads the secure setting as "DetoxDroid is off"
         ForceStopRecovery.onAppStart(this)
+        // "force enable": back on the list if something other than the user took it off
+        AccessibilityGuard.ensure(this)
+        AccessibilityGuard.startWatching(this)
         // the rules the features used to carry become groups, before anything reads either
         RuleGroupsMigration.runIfNeeded(this)
         ServiceReliabilityScheduler.schedule(this)

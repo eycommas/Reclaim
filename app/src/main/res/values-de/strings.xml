@@ -1137,4 +1137,7 @@
     <string name="debugLog_newest">Zu den neuesten Einträgen</string>
     <string name="debugLog_hint">Tipp auf einen Eintrag, um ihn aufzuklappen, halt ihn gedrückt, um ihn zu kopieren, und tipp auf sein Tag, um nur dieses Tag zu sehen.</string>
     <!-- endregion -->
+    <string name="about_forceAccessibility">Bedienungshilfe erzwingen</string>
+    <string name="about_forceAccessibility_subtitle">Schaltet die Bedienungshilfe wieder ein, wenn dein Handy sie abschaltet. Braucht einmal Shizuku für die Berechtigung.</string>
+    <string name="about_forceAccessibility_needsShizuku">Starte zuerst Shizuku und versuche es dann erneut.</string>
 </resources>

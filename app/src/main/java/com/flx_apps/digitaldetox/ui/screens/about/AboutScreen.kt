@@ -17,6 +17,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.RestartAlt
@@ -41,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -52,6 +54,7 @@ import com.flx_apps.digitaldetox.BuildConfig
 import com.flx_apps.digitaldetox.R
 import com.flx_apps.digitaldetox.features.CommitmentPasswordFeature
 import com.flx_apps.digitaldetox.features.EmergencyBrakeFeature
+import com.flx_apps.digitaldetox.system_integration.AccessibilityGuard
 import com.flx_apps.digitaldetox.system_integration.DetoxDroidAccessibilityService
 import com.flx_apps.digitaldetox.system_integration.ReliabilitySettings
 import com.flx_apps.digitaldetox.ui.screens.nav_host.NavViewModel
@@ -180,6 +183,7 @@ fun AboutScreen(navViewModel: NavViewModel = NavViewModel.navViewModel()) {
                             DetoxDroidAccessibilityService.instance?.updateForegroundNotification()
                         }
                     )
+                    ForceAccessibilityTile()
                     // the wizard rewrites the app lists and budgets of the very features the
                     // commitment password protects, so it is out of reach while they are locked
                     LinkTile(
@@ -324,6 +328,31 @@ private fun ThemeTile() {
                 onModeSelected = AppearanceSettings::setThemeMode,
                 modifier = Modifier.padding(top = 8.dp)
             )
+        }
+    )
+}
+
+/**
+ * "Force enable", see [AccessibilityGuard]: puts the accessibility service back whenever the phone
+ * switches it off. Needs Shizuku once, to grant the permission it works with.
+ */
+@Composable
+private fun ForceAccessibilityTile() {
+    val context = LocalContext.current
+    var enabled by remember { mutableStateOf(AccessibilityGuard.isEnabled(context)) }
+    val needsShizuku = stringResource(id = R.string.about_forceAccessibility_needsShizuku)
+    SwitchTile(
+        icon = Icons.Default.Shield,
+        title = stringResource(id = R.string.about_forceAccessibility),
+        subtitle = stringResource(id = R.string.about_forceAccessibility_subtitle),
+        checked = enabled,
+        onCheckedChange = { want ->
+            AccessibilityGuard.setEnabled(context, want) { on ->
+                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                    enabled = on
+                    if (want && !on) Toast.makeText(context, needsShizuku, Toast.LENGTH_LONG).show()
+                }
+            }
         }
     )
 }

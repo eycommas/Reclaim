@@ -4,7 +4,7 @@ import android.accessibilityservice.AccessibilityService
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
-import com.flx_apps.digitaldetox.DetoxDroidApplication
+import com.flx_apps.digitaldetox.BuildConfig
 import com.flx_apps.digitaldetox.ui.widgets.AccessibilityDisclosureSupport
 
 /**
@@ -17,10 +17,12 @@ import com.flx_apps.digitaldetox.ui.widgets.AccessibilityDisclosureSupport
  */
 object AccessibilityServiceController {
     /**
-     * The component name of the accessibility service, as used in the secure settings list.
+     * The component name of the accessibility service, as used in the secure settings list. The
+     * package part is the application id, which is not the Kotlin package since the app was
+     * published under its own id.
      */
     val AccessibilityServiceComponent =
-        DetoxDroidApplication::class.java.`package`!!.name + "/" + DetoxDroidAccessibilityService::class.java.name
+        BuildConfig.APPLICATION_ID + "/" + DetoxDroidAccessibilityService::class.java.name
 
     /**
      * The currently enabled accessibility services as a clean component list (the OS stores them
@@ -56,6 +58,8 @@ object AccessibilityServiceController {
      */
     fun activate(context: Context): Boolean {
         if (!AccessibilityDisclosureSupport.isAccepted && !isEnabledInSettings(context)) return false
+        // a start, whoever asked for it, is what AccessibilityGuard keeps up from now on
+        AccessibilityGuard.setWantsRunning(context, true)
         val services = enabledAccessibilityServices(context)
         Settings.Secure.putString(
             context.contentResolver,
@@ -85,6 +89,8 @@ object AccessibilityServiceController {
      * @see DetoxDroidAccessibilityService
      */
     fun deactivate(context: Context): Boolean {
+        // first, so the guard does not put back what the user is switching off
+        AccessibilityGuard.setWantsRunning(context, false)
         val service = DetoxDroidAccessibilityService.instance
         if (service != null) {
             service.disableSelf()
