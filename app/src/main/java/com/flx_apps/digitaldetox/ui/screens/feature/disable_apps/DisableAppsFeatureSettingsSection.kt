@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AcUnit
 import androidx.compose.material.icons.filled.Block
+import androidx.compose.material.icons.filled.HideSource
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarResult
@@ -46,7 +47,7 @@ fun DisableAppsFeatureSettingsSection() {
 }
 
 /**
- * The three ways of keeping a locked app away, one card each. A mode that still needs something
+ * The four ways of keeping a locked app away, one card each. A mode that still needs something
  * says so on its card, and picking it leads to that setup instead of quietly doing nothing.
  */
 @Composable
@@ -76,6 +77,14 @@ fun OperationModeCards(
                 .takeUnless { canSuspend },
         ),
         CardOption(
+            value = DisableAppsMode.HIDE,
+            icon = Icons.Default.HideSource,
+            title = stringResource(id = R.string.feature_disableApps_operationMode_hide),
+            description = stringResource(id = R.string.feature_disableApps_operationMode_hide_description),
+            note = stringResource(id = R.string.feature_disableApps_operationMode_suspend_requirement)
+                .takeUnless { canSuspend },
+        ),
+        CardOption(
             value = DisableAppsMode.DEACTIVATE,
             icon = Icons.Default.VisibilityOff,
             title = stringResource(id = R.string.feature_disableApps_operationMode_deactivate),
@@ -99,15 +108,16 @@ fun OperationModeCards(
                     ),
                 )
 
-                DisableAppsMode.SUSPEND -> NavigationRoutes.ShizukuSetup(ShizukuSetupGoal.SUSPEND)
+                DisableAppsMode.SUSPEND, DisableAppsMode.HIDE ->
+                    NavigationRoutes.ShizukuSetup(ShizukuSetupGoal.SUSPEND)
                 DisableAppsMode.BLOCK -> return@OptionCards
             }
             featureViewModel.showSnackbar(
                 message = context.getString(
-                    if (mode == DisableAppsMode.SUSPEND) {
-                        R.string.feature_disableApps_operationMode_suspend_needsShizuku
-                    } else {
-                        R.string.action_requestPermissions
+                    when (mode) {
+                        DisableAppsMode.SUSPEND -> R.string.feature_disableApps_operationMode_suspend_needsShizuku
+                        DisableAppsMode.HIDE -> R.string.feature_disableApps_operationMode_hide_needsShizuku
+                        else -> R.string.action_requestPermissions
                     }
                 ),
                 duration = SnackbarDuration.Short,

@@ -660,6 +660,9 @@
     <string name="feature_disableApps_operationMode_suspend_needsShizuku">Suspending apps needs Shizuku running.</string>
     <string name="feature_disableApps_operationMode_suspend_description">Grayed out in the launcher, won\'t start</string>
     <string name="feature_disableApps_operationMode_suspend_requirement">Needs Shizuku</string>
+    <string name="feature_disableApps_operationMode_hide">Hide (Shizuku)</string>
+    <string name="feature_disableApps_operationMode_hide_description">Vanishes from the launcher, no device owner needed</string>
+    <string name="feature_disableApps_operationMode_hide_needsShizuku">Hiding apps needs Shizuku running.</string>
     <string name="feature_disableApps_operationMode_deactivate">Deactivate</string>
     <string name="feature_disableApps_operationMode_deactivate_description">Gone from the launcher, notifications too</string>
     <string name="feature_disableApps_operationMode_deactivate_requirement">Needs device owner, which most phones can\'t give</string>

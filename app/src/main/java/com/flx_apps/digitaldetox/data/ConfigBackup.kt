@@ -83,6 +83,7 @@ object ConfigBackup {
     private val EXCLUDED_PREFIXES = listOf(
         "${CommitmentPasswordFeatureId}_",
         "AppSuspender_",
+        "AppHider_",
         "trustedClock_",
         "rulesClock_",
         "minimal_launcher_widget_",

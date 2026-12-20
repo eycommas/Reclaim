@@ -639,6 +639,9 @@
     <string name="feature_disableApps_operationMode_suspend_needsShizuku">Zum Einfrieren von Apps muss Shizuku laufen.</string>
     <string name="feature_disableApps_operationMode_suspend_description">Im Launcher ausgegraut, startet nicht</string>
     <string name="feature_disableApps_operationMode_suspend_requirement">Braucht Shizuku</string>
+    <string name="feature_disableApps_operationMode_hide">Verstecken (Shizuku)</string>
+    <string name="feature_disableApps_operationMode_hide_description">Verschwindet aus dem Launcher, ohne Device Owner</string>
+    <string name="feature_disableApps_operationMode_hide_needsShizuku">Zum Verstecken von Apps muss Shizuku laufen.</string>
     <string name="feature_disableApps_operationMode_deactivate">Deaktivieren</string>
     <string name="feature_disableApps_operationMode_deactivate_description">Weg aus dem Launcher, Benachrichtigungen auch</string>
     <string name="feature_disableApps_operationMode_deactivate_requirement">Braucht Device-Owner-Rechte, die die meisten Handys nicht hergeben</string>

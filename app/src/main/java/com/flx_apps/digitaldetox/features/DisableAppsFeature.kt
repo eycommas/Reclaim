@@ -26,10 +26,12 @@ import com.flx_apps.digitaldetox.feature_types.PausableFeature
 import com.flx_apps.digitaldetox.rules.BrakeMode
 import com.flx_apps.digitaldetox.rules.RuleGroups
 import com.flx_apps.digitaldetox.rules.Rules
+import com.flx_apps.digitaldetox.system_integration.AppHider
 import com.flx_apps.digitaldetox.system_integration.AppSuspender
 import com.flx_apps.digitaldetox.system_integration.DetoxDroidAccessibilityService
 import com.flx_apps.digitaldetox.system_integration.DetoxDroidDeviceAdminReceiver
 import com.flx_apps.digitaldetox.system_integration.OverlayService
+import com.flx_apps.digitaldetox.system_integration.ShellAppHolder
 import com.flx_apps.digitaldetox.ui.screens.feature.disable_apps.AppDisabledOverlayService
 import com.flx_apps.digitaldetox.ui.screens.feature.disable_apps.DisableAppsFeatureSettingsSection
 import com.flx_apps.digitaldetox.ui.screens.feature.disable_apps.WaitBeforeOpeningActivity
@@ -43,14 +45,16 @@ import timber.log.Timber
  * [BLOCK] draws a screen over it and needs the overlay permission, which anyone can grant.
  * [DEACTIVATE] hides it outright and needs device owner, which a phone with any account on it
  * cannot give, so for most people it is not an option at all. [SUSPEND] sits between the two: the
- * app is greyed out in the launcher and refuses to start, and all it needs is Shizuku.
+ * app is greyed out in the launcher and refuses to start, and all it needs is Shizuku. [HIDE] does
+ * what [DEACTIVATE] does, the app vanishes from the launcher, but over Shizuku instead of device
+ * owner, see [AppHider].
  * @see NeedsPermissionsFeature
  * @see android.Manifest.permission.SYSTEM_ALERT_WINDOW
  * @see android.Manifest.permission.BIND_DEVICE_ADMIN
  * @see AppSuspender
  */
 enum class DisableAppsMode {
-    DEACTIVATE, BLOCK, SUSPEND,
+    DEACTIVATE, BLOCK, SUSPEND, HIDE,
 }
 
 val DisableAppsFeatureId = Feature.createId(DisableAppsFeature::class.java)
@@ -256,6 +260,7 @@ object DisableAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
             setAppsDeactivated(context, lockableApps() + hiddenApps, false)
         }
         AppSuspender.releaseAll()
+        AppHider.releaseAll()
     }
 
     /**
@@ -265,15 +270,20 @@ object DisableAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
      * check calls it again, for the case where Shizuku was gone when it happened.
      */
     fun releaseSuspendedAppsIfEntitled() {
-        if (!AppSuspender.hasSuspendedApps) return
+        releaseIfEntitled(AppSuspender, DisableAppsMode.SUSPEND)
+        releaseIfEntitled(AppHider, DisableAppsMode.HIDE)
+    }
+
+    private fun releaseIfEntitled(holder: ShellAppHolder, mode: DisableAppsMode) {
+        if (!holder.hasHeldApps) return
         // enforcing, not just switched on: DetoxDroid switched off, paused or not running holds
         // nothing back, whatever the groups would lock
-        val stillLocked = if (isEnforcing() && operationMode == DisableAppsMode.SUSPEND) {
+        val stillLocked = if (isEnforcing() && operationMode == mode) {
             Rules.lockedApps()
         } else {
             emptySet()
         }
-        AppSuspender.releaseAllExcept(stillLocked)
+        holder.releaseAllExcept(stillLocked)
     }
 
     /**
@@ -298,6 +308,12 @@ object DisableAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
                 val locked = Rules.lockedApps()
                 AppSuspender.releaseAllExcept(locked)
                 AppSuspender.suspend(locked)
+            }
+
+            DisableAppsMode.HIDE -> {
+                val locked = Rules.lockedApps()
+                AppHider.releaseAllExcept(locked)
+                AppHider.hold(locked)
             }
 
             DisableAppsMode.DEACTIVATE -> {
@@ -373,6 +389,7 @@ object DisableAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
         val mode = when {
             Websites.isWebsite(packageName) -> DisableAppsMode.BLOCK
             operationMode == DisableAppsMode.SUSPEND && !AppSuspender.isAvailable -> DisableAppsMode.BLOCK
+            operationMode == DisableAppsMode.HIDE && !AppHider.isAvailable -> DisableAppsMode.BLOCK
             // hiding needs device owner, which a restored settings file or a cancelled uninstall
             // can leave the mode without
             operationMode == DisableAppsMode.DEACTIVATE &&
@@ -382,7 +399,7 @@ object DisableAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
         when (mode) {
             DisableAppsMode.BLOCK -> showBlockScreen(context, packageName)
             DisableAppsMode.DEACTIVATE -> syncHeldBackApps(context)
-            DisableAppsMode.SUSPEND -> {
+            DisableAppsMode.SUSPEND, DisableAppsMode.HIDE -> {
                 syncHeldBackApps(context)
                 // a block screen that cannot be drawn sends the user home, see onBlockScreenGone
                 showBlockScreen(context, packageName)

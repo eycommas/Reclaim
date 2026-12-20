@@ -25,7 +25,24 @@ android {
         }
     }
 
+    // A fixed key for the fork's CI builds, so each new APK installs over the last one. The
+    // stock debug key is made fresh on every CI runner.
+    val forkKeystore = file("fork-debug.keystore")
+    signingConfigs {
+        if (forkKeystore.exists()) {
+            create("fork") {
+                storeFile = forkKeystore
+                storePassword = "android"
+                keyAlias = "forkdebug"
+                keyPassword = "android"
+            }
+        }
+    }
+
     buildTypes {
+        getByName("debug") {
+            if (forkKeystore.exists()) signingConfig = signingConfigs.getByName("fork")
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(
