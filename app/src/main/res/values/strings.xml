@@ -1238,13 +1238,13 @@
     <string name="uiHider_picker_show">Show panel</string>
     <string name="uiHider_picker_close">Close</string>
     <string name="reels_title">Reels and short videos</string>
-    <string name="reels_featureSettings_subtitle">Counting, how reels are limited, what a lock does to apps with reels, the counter on screen</string>
+    <string name="reels_featureSettings_subtitle">Counting, this group\'s reel limit and what its lock does, the counter on screen</string>
     <string name="reels_description">Reclaim recognises reels and short videos in the apps below, counts each one once, and tracks the time you spend on them; you find the numbers in App usage. Turn on \"Limit reels\" in a group, and its apps\' reels close past the daily limit below, or at once if you block them; the rest of the app stays open. Recognising reels reads the app\'s screen while it is in front, which costs a little battery in those apps only. Apps change with updates, so recognition can miss a reel until it is adjusted.</string>
     <string name="reels_counting">Recognise and count reels</string>
     <string name="reels_counting_subtitle">%d today. The daily limit needs this.</string>
     <string name="reels_showCounter">Counter on screen</string>
     <string name="reels_showCounter_subtitle">Today\'s count, drawn over the reel while you watch</string>
-    <string name="reels_whenLocked">When a group locks an app with reels</string>
+    <string name="reels_whenLocked">When this group locks an app with reels</string>
     <string name="reels_whenLocked_wholeApp">Lock the whole app</string>
     <string name="reels_whenLocked_wholeApp_subtitle">Like any other app, with the lock mode set under Wait and lock</string>
     <string name="reels_whenLocked_onlyReels">Close only the reels</string>
@@ -1292,6 +1292,11 @@
     <string name="reels_counter_reset">Reset the counter\'s look</string>
     <string name="reels_stats_timeLine">%s watching</string>
     <string name="reels_stats_avgLine">%d a day on average</string>
+    <string name="reels_thisGroup">In %s</string>
+    <string name="reels_allGroups">For every group</string>
+    <string name="reels_counting_subtitle_group">%d today in this group\'s apps. Daily limits need this.</string>
+    <string name="reels_counting_subtitle_off">Daily limits need this.</string>
+    <string name="reels_limitSwitch_subtitle">Close the reels of this group\'s apps</string>
     <plurals name="reels_step_on">
         <item quantity="one">At most %d reel a day</item>
         <item quantity="other">At most %d reels a day</item>

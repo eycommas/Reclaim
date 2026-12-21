@@ -215,10 +215,11 @@ object Rules {
             .filter { Websites.isWebsite(it.entry) || it.group.canHoldBackApps }
             .map { it.group }
         val locking = holding.filter { it.locks }
-        // with "close only the reels", an app with reels stays open when its lock takes hold, and
-        // ReelsEngine closes its reels instead; a brake still locks it whole, above
-        if (locking.isNotEmpty() && !leavesLockToReels(subject)) {
-            locking.firstOrNull { !it.hasBudget || GroupBudgets.isExhausted(it) }?.let {
+        // with "close only the reels", an app with reels stays open when that group's lock takes
+        // hold, and ReelsEngine closes its reels instead; a brake still locks it whole, above
+        val lockingWhole = locking.filterNot { leavesLockToReels(it, subject) }
+        if (lockingWhole.isNotEmpty()) {
+            lockingWhole.firstOrNull { !it.hasBudget || GroupBudgets.isExhausted(it) }?.let {
                 return LockDecision.Locked(it)
             }
         }
@@ -264,19 +265,19 @@ object Rules {
             if (!holds && !brakes) return@forEach
             val apps = Websites.appsOf(group.appExceptions)
             // a brake locks whole apps; a lock leaves apps with reels to ReelsEngine, if so set
-            result += if (brakes) apps else apps.filterNot(::leavesLockToReels)
+            result += if (brakes) apps else apps.filterNot { leavesLockToReels(group, it) }
         }
         result.remove(ownPackage)
         return result
     }
 
     /**
-     * Whether the lock of [subject] is left to [com.flx_apps.digitaldetox.reels.ReelsEngine], which
-     * closes only its reels: an app with reels Reclaim recognises, with "close only the reels" on
-     * (which keeps reel recognition running, see [ReelsSettings.detecting]).
+     * Whether [group]'s lock on [subject] is left to [com.flx_apps.digitaldetox.reels.ReelsEngine],
+     * which closes only its reels: an app with reels Reclaim recognises, in a group with "close
+     * only the reels" on (which keeps reel recognition running, see [ReelsSettings.detecting]).
      */
-    private fun leavesLockToReels(subject: String): Boolean =
-        ReelsSettings.lockOnlyReels.value && ReelsSettings.isReelApp(subject)
+    private fun leavesLockToReels(group: RuleGroup, subject: String): Boolean =
+        group.lockOnlyReels && ReelsSettings.isReelApp(subject)
 
     /**
      * Whether [feature] has anything to do right now: a switched-on group uses one of its steps, or

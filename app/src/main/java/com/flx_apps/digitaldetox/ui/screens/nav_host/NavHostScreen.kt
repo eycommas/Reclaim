@@ -109,7 +109,7 @@ fun NavHostScreen(navViewModel: NavViewModel = viewModel(viewModelStoreOwner = L
                 com.flx_apps.digitaldetox.ui.screens.uihider.UiHiderScreen()
 
             is NavigationRoutes.Reels ->
-                com.flx_apps.digitaldetox.ui.screens.reels.ReelsSettingsScreen()
+                com.flx_apps.digitaldetox.ui.screens.reels.ReelsSettingsScreen(groupId = route.groupId)
         }
     }
 }

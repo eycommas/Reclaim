@@ -858,7 +858,11 @@ private fun StepsCard(
     }
     if (showingHowItWorks) {
         val navViewModel = NavViewModel.navViewModel()
+        val hasReels = remember(group.id, group.appExceptions) {
+            com.flx_apps.digitaldetox.reels.ReelsSettings.hasReelApps(context, group)
+        }
         StepFeaturesSheet(
+            showReels = hasReels,
             onOpen = { showingHowItWorks = false; onOpenFeature(it) },
             onOpenUiHider = {
                 showingHowItWorks = false
@@ -866,7 +870,7 @@ private fun StepsCard(
             },
             onOpenReels = {
                 showingHowItWorks = false
-                navViewModel.openRoute(NavigationRoutes.Reels)
+                navViewModel.openRoute(NavigationRoutes.Reels(group.id))
             },
             onDismiss = { showingHowItWorks = false }
         )
@@ -1059,6 +1063,7 @@ private fun HowItWorksRow(onClick: () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun StepFeaturesSheet(
+    showReels: Boolean,
     onOpen: (Feature) -> Unit,
     onOpenUiHider: () -> Unit,
     onOpenReels: () -> Unit,
@@ -1091,13 +1096,16 @@ private fun StepFeaturesSheet(
             }
             Spacer(modifier = Modifier.height(8.dp))
             UiHiderFeatureTile(onClick = onOpenUiHider)
-            Spacer(modifier = Modifier.height(8.dp))
-            ExtraFeatureTile(
-                icon = Icons.Default.SmartDisplay,
-                title = stringResource(id = R.string.reels_title),
-                subtitle = stringResource(id = R.string.reels_featureSettings_subtitle),
-                onClick = onOpenReels
-            )
+            // only for a group whose apps include one with reels, like "Limit reels" on the card
+            if (showReels) {
+                Spacer(modifier = Modifier.height(8.dp))
+                ExtraFeatureTile(
+                    icon = Icons.Default.SmartDisplay,
+                    title = stringResource(id = R.string.reels_title),
+                    subtitle = stringResource(id = R.string.reels_featureSettings_subtitle),
+                    onClick = onOpenReels
+                )
+            }
         }
     }
 }
@@ -1231,16 +1239,18 @@ private fun ReelsLimitRow(group: RuleGroup, enabled: Boolean) {
     if (!hasReels) return
     val colors = MaterialTheme.colorScheme
     val navViewModel = NavViewModel.navViewModel()
-    var on by remember(group.id) { mutableStateOf(group.limitsReels) }
-    val blockAll by com.flx_apps.digitaldetox.reels.ReelsSettings.blockAll.collectAsState()
-    val limit by com.flx_apps.digitaldetox.reels.ReelsSettings.dailyLimit.collectAsState()
+    val groupsChanged by com.flx_apps.digitaldetox.rules.RuleGroups.changes.collectAsState()
+    var on by remember(group.id, groupsChanged) { mutableStateOf(group.limitsReels) }
+    val counting by com.flx_apps.digitaldetox.reels.ReelsSettings.counting.collectAsState()
+    val blockAll = remember(group.id, groupsChanged) { group.reelsBlockAll }
+    val limit = remember(group.id, groupsChanged) { group.reelLimit }
     val title = stringResource(id = R.string.reels_step)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
             .alpha(if (enabled) 1f else 0.5f)
-            .clickable(enabled = enabled) { navViewModel.openRoute(NavigationRoutes.Reels) }
+            .clickable(enabled = enabled) { navViewModel.openRoute(NavigationRoutes.Reels(group.id)) }
             .padding(horizontal = 20.dp, vertical = 10.dp)
     ) {
         val tone = brandTone(R.color.orange)
@@ -1268,6 +1278,7 @@ private fun ReelsLimitRow(group: RuleGroup, enabled: Boolean) {
                 text = when {
                     !on -> stringResource(id = R.string.reels_step_off)
                     blockAll -> stringResource(id = R.string.reels_step_blockAll)
+                    !counting -> stringResource(id = R.string.reels_limit_needsCounting)
                     else -> pluralStringResource(R.plurals.reels_step_on, limit, limit)
                 },
                 style = MaterialTheme.typography.bodySmall,

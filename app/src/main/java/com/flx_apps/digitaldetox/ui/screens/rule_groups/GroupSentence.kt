@@ -104,14 +104,14 @@ object GroupSentence {
         val hasReels = com.flx_apps.digitaldetox.reels.ReelsSettings.hasReelApps(context, group)
         val reels = com.flx_apps.digitaldetox.reels.ReelsSettings
         if (group.limitsReels && hasReels) {
-            if (reels.blockAll.value) {
+            if (group.reelsBlockAll) {
                 add(context.getString(R.string.reels_sentence_blockAll))
             } else if (reels.counting.value) {
-                val limit = reels.dailyLimit.value
+                val limit = group.reelLimit
                 add(context.resources.getQuantityString(R.plurals.reels_sentence_limit, limit, limit))
             }
         }
-        if (group.locksHere && hasReels && reels.lockOnlyReels.value) {
+        if (group.locksHere && hasReels && group.lockOnlyReels) {
             add(context.getString(R.string.reels_sentence_lockOnlyReels))
         }
         if (group.hidesParts) add(context.getString(R.string.uiHider_sentence))

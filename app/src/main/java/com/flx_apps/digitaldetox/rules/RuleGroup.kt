@@ -1,6 +1,7 @@
 package com.flx_apps.digitaldetox.rules
 
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.flx_apps.digitaldetox.data.DataStoreProperty
@@ -143,11 +144,32 @@ class RuleGroup internal constructor(val id: GroupId) :
     var hidesParts: Boolean by DataStoreProperty(booleanPreferencesKey("${id}_hidesParts"), false)
 
     /**
-     * Whether the group holds back its apps' reels as the reels feature settings say: past a daily
-     * number, or every one ([com.flx_apps.digitaldetox.reels.ReelsSettings.blockAll]). The rest of
-     * the apps stays usable, see [com.flx_apps.digitaldetox.reels.ReelsEngine].
+     * Whether the group holds back its apps' reels: every one with [reelsBlockAll], else past
+     * [reelLimit] a day across its apps. The rest of the apps stays usable, see
+     * [com.flx_apps.digitaldetox.reels.ReelsEngine].
      */
     var limitsReels: Boolean by DataStoreProperty(booleanPreferencesKey("${id}_limitsReels"), false)
+
+    /** Whether [limitsReels] closes every reel, not only those past [reelLimit]. */
+    var reelsBlockAll: Boolean by DataStoreProperty(
+        booleanPreferencesKey("${id}_reelsBlockAll"),
+        com.flx_apps.digitaldetox.reels.ReelsSettings.legacyBlockAll
+    )
+
+    /** How many reels a day the group's apps may show together while [limitsReels] is on. */
+    var reelLimit: Int by DataStoreProperty(
+        intPreferencesKey("${id}_reelLimit"),
+        com.flx_apps.digitaldetox.reels.ReelsSettings.legacyDailyLimit
+    )
+
+    /**
+     * What the group's lock does to an app with reels: false locks it whole as any other app, true
+     * leaves it open and closes only its reels ([com.flx_apps.digitaldetox.rules.Rules.lockDecision]).
+     */
+    var lockOnlyReels: Boolean by DataStoreProperty(
+        booleanPreferencesKey("${id}_lockOnlyReels"),
+        com.flx_apps.digitaldetox.reels.ReelsSettings.legacyLockOnlyReels
+    )
 
     /** The [brakeMode] the user picked, blank while they have not. */
     private var brakeModePicked: String by DataStoreProperty(stringPreferencesKey("${id}_brakeMode"), "")

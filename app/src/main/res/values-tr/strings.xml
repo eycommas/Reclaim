@@ -1106,13 +1106,13 @@
     <string name="uiHider_picker_show">Paneli göster</string>
     <string name="uiHider_picker_close">Kapat</string>
     <string name="reels_title">Reels ve kısa videolar</string>
-    <string name="reels_featureSettings_subtitle">Sayma, reellerin nasıl sınırlanacağı, kilidin reels uygulamalarına ne yapacağı, ekrandaki sayaç</string>
+    <string name="reels_featureSettings_subtitle">Sayma, bu grubun reel sınırı ve kilidinin ne yapacağı, ekrandaki sayaç</string>
     <string name="reels_description">Reclaim aşağıdaki uygulamalarda reelleri ve kısa videoları tanır, her birini bir kez sayar ve onlarda geçirdiğin süreyi tutar; sayıları Uygulama kullanımı ekranında bulursun. Bir grupta \"Reelleri sınırla\" açıkken, o grubun uygulamalarındaki reeller aşağıdaki günlük sınır dolunca, engellemeyi seçtiysen hemen kapanır; uygulamanın geri kalanı açık kalır. Reelleri tanımak, uygulama öndeyken onun ekranını okur; bu yalnızca o uygulamalarda biraz pil harcar. Uygulamalar güncellemelerle değişir, bu yüzden tanıma düzeltilene kadar bir reeli kaçırabilir.</string>
     <string name="reels_counting">Reelleri tanı ve say</string>
     <string name="reels_counting_subtitle">Bugün %d. Günlük sınır bunu gerektirir.</string>
     <string name="reels_showCounter">Ekranda sayaç</string>
     <string name="reels_showCounter_subtitle">İzlerken bugünkü sayı reelin üzerinde görünür</string>
-    <string name="reels_whenLocked">Bir grup reels uygulamasını kilitlediğinde</string>
+    <string name="reels_whenLocked">Bu grup bir reels uygulamasını kilitlediğinde</string>
     <string name="reels_whenLocked_wholeApp">Uygulamanın tamamını kilitle</string>
     <string name="reels_whenLocked_wholeApp_subtitle">Diğer uygulamalar gibi, Bekle ve kilitle altındaki kilit moduyla</string>
     <string name="reels_whenLocked_onlyReels">Yalnızca reelleri kapat</string>
@@ -1160,6 +1160,11 @@
     <string name="reels_counter_reset">Sayacın görünümünü sıfırla</string>
     <string name="reels_stats_timeLine">%s izleme</string>
     <string name="reels_stats_avgLine">Günde ortalama %d</string>
+    <string name="reels_thisGroup">%s grubunda</string>
+    <string name="reels_allGroups">Tüm gruplar için</string>
+    <string name="reels_counting_subtitle_group">Bu grubun uygulamalarında bugün %d. Günlük sınır bunu gerektirir.</string>
+    <string name="reels_counting_subtitle_off">Günlük sınır bunu gerektirir.</string>
+    <string name="reels_limitSwitch_subtitle">Bu grubun uygulamalarındaki reelleri kapat</string>
     <plurals name="reels_step_on">
         <item quantity="one">Günde en fazla %d reel</item>
         <item quantity="other">Günde en fazla %d reel</item>

@@ -1199,13 +1199,13 @@
     <string name="uiHider_picker_show">Panel zeigen</string>
     <string name="uiHider_picker_close">Schließen</string>
     <string name="reels_title">Reels und Kurzvideos</string>
-    <string name="reels_featureSettings_subtitle">Zählen, wie Reels begrenzt werden, was eine Sperre mit Reels-Apps macht, der Zähler auf dem Bildschirm</string>
+    <string name="reels_featureSettings_subtitle">Zählen, das Reel-Limit dieser Gruppe und was ihre Sperre macht, der Zähler auf dem Bildschirm</string>
     <string name="reels_description">Reclaim erkennt Reels und Kurzvideos in den Apps unten, zählt jedes einmal und misst die Zeit, die du mit ihnen verbringst; die Zahlen findest du unter App-Nutzung. Ist in einer Gruppe \"Reels begrenzen\" an, schließen sich die Reels ihrer Apps nach dem Tageslimit unten, oder sofort, wenn du sie sperrst; der Rest der App bleibt offen. Das Erkennen liest den Bildschirm der App, solange sie vorne ist; das kostet nur in diesen Apps etwas Akku. Apps ändern sich mit Updates, dann kann die Erkennung ein Reel verpassen, bis sie angepasst ist.</string>
     <string name="reels_counting">Reels erkennen und zählen</string>
     <string name="reels_counting_subtitle">Heute %d. Das Tageslimit braucht das.</string>
     <string name="reels_showCounter">Zähler auf dem Bildschirm</string>
     <string name="reels_showCounter_subtitle">Die heutige Zahl über dem Reel, während du schaust</string>
-    <string name="reels_whenLocked">Wenn eine Gruppe eine App mit Reels sperrt</string>
+    <string name="reels_whenLocked">Wenn diese Gruppe eine App mit Reels sperrt</string>
     <string name="reels_whenLocked_wholeApp">Die ganze App sperren</string>
     <string name="reels_whenLocked_wholeApp_subtitle">Wie jede andere App, mit dem Sperrmodus unter Warten und sperren</string>
     <string name="reels_whenLocked_onlyReels">Nur die Reels schließen</string>
@@ -1253,6 +1253,11 @@
     <string name="reels_counter_reset">Aussehen des Zählers zurücksetzen</string>
     <string name="reels_stats_timeLine">%s geschaut</string>
     <string name="reels_stats_avgLine">%d am Tag im Schnitt</string>
+    <string name="reels_thisGroup">In %s</string>
+    <string name="reels_allGroups">Für alle Gruppen</string>
+    <string name="reels_counting_subtitle_group">Heute %d in den Apps dieser Gruppe. Tageslimits brauchen das.</string>
+    <string name="reels_counting_subtitle_off">Tageslimits brauchen das.</string>
+    <string name="reels_limitSwitch_subtitle">Die Reels der Apps dieser Gruppe schließen</string>
     <plurals name="reels_step_on">
         <item quantity="one">Höchstens %d Reel am Tag</item>
         <item quantity="other">Höchstens %d Reels am Tag</item>

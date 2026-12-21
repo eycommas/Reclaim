@@ -19,10 +19,10 @@ import java.util.concurrent.Executors
  * Reels in Reclaim: recognising a reel screen (Curbox's detectors, [ReelScriptRunner]), counting
  * reels ([ReelsCountTracker]) and the time spent on them, and closing reels a group holds back.
  *
- * A group with "Limit reels" on holds back the reels of an app it covers: every one with
- * [ReelsSettings.blockAll], else past [ReelsSettings.dailyLimit] reels a day across its apps
- * ([com.flx_apps.digitaldetox.rules.RuleGroup.limitsReels]). With [ReelsSettings.lockOnlyReels], a
- * group's lock does the same: the app itself stays open and only its reels close
+ * A group with "Limit reels" on holds back the reels of an app it covers, by its own choice: every
+ * one ([com.flx_apps.digitaldetox.rules.RuleGroup.reelsBlockAll]), else past its
+ * [com.flx_apps.digitaldetox.rules.RuleGroup.reelLimit] reels a day across its apps. With
+ * [com.flx_apps.digitaldetox.rules.RuleGroup.lockOnlyReels], a group's lock does the same: the app itself stays open and only its reels close
  * ([com.flx_apps.digitaldetox.rules.Rules.lockDecision] leaves such apps to this engine).
  *
  * Detection reads the app's view tree, which is too slow for the service's thread, so it runs on
@@ -234,21 +234,16 @@ class ReelsEngine {
         val groups = runCatching { RuleGroups.active() }.getOrDefault(emptyList()).filter { it.appliesTo(pkg) }
         if (groups.isEmpty()) return null
         val limiting = groups.filter { it.limitsReels }
-        if (limiting.isNotEmpty()) {
-            if (ReelsSettings.blockAll.value) return Reason.BLOCK
-            val limit = ReelsSettings.dailyLimit.value
-            val limitHit = ReelsSettings.counting.value && limiting.any { group ->
-                ReelsStore.countToday(ReelsSettings.reelAppsCoveredBy(group)) >= limit
-            }
-            if (limitHit) return Reason.LIMIT
+        if (limiting.any { it.reelsBlockAll }) return Reason.BLOCK
+        val limitHit = ReelsSettings.counting.value && limiting.any { group ->
+            ReelsStore.countToday(ReelsSettings.reelAppsCoveredBy(group)) >= group.reelLimit
         }
-        if (ReelsSettings.lockOnlyReels.value) {
-            val locked = groups.any { group ->
-                group.canHoldBackApps && group.locks &&
-                        (!group.hasBudget || GroupBudgets.isExhausted(group))
-            }
-            if (locked) return Reason.LOCK
+        if (limitHit) return Reason.LIMIT
+        val locked = groups.any { group ->
+            group.lockOnlyReels && group.canHoldBackApps && group.locks &&
+                    (!group.hasBudget || GroupBudgets.isExhausted(group))
         }
+        if (locked) return Reason.LOCK
         return null
     }
 
