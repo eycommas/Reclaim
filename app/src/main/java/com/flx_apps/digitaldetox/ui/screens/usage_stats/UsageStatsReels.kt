@@ -7,9 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,6 +20,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.flx_apps.digitaldetox.R
 import com.flx_apps.digitaldetox.reels.ReelsSettings
@@ -29,7 +28,7 @@ import com.flx_apps.digitaldetox.reels.ReelsStore
 import com.flx_apps.digitaldetox.util.formatDurationMsShort
 import java.time.LocalDate
 
-/** The days the screen shows, from [state]'s time frame. */
+/** The days the screen shows, from [this] state's time frame. */
 private fun UsageStatsUiState.reelDays(): Pair<LocalDate, LocalDate> {
     val today = LocalDate.now()
     return when (timeFrame) {
@@ -39,96 +38,97 @@ private fun UsageStatsUiState.reelDays(): Pair<LocalDate, LocalDate> {
     }
 }
 
-/**
- * Reels in the period: how many, how long, and in which app. Shown while reels are counted, or
- * when the period has counts from before counting was switched off.
- */
+/** Reels counted in the period of [state], per app; read once per period and refresh. */
 @Composable
-fun ReelsStatsCard(state: UsageStatsUiState) {
+fun rememberReelsInPeriod(state: UsageStatsUiState): Map<String, ReelsStore.Entry> {
     val context = LocalContext.current
-    val counting by ReelsSettings.counting.collectAsState()
     ReelsStore.init(context)
     val (start, end) = state.reelDays()
-    val perApp = remember(start, end, state.isRefreshing) { ReelsStore.range(start, end) }
+    return remember(start, end, state.isRefreshing) { ReelsStore.range(start, end) }
+}
+
+/** Whether the carousel has a reels page: while reels are counted, or the period has counts. */
+@Composable
+fun hasReelsPage(perApp: Map<String, ReelsStore.Entry>): Boolean {
+    val counting by ReelsSettings.counting.collectAsState()
+    return counting || perApp.values.any { it.count > 0 }
+}
+
+/** The reels page of the carousel: how many, how long, the daily average and the top apps. */
+@Composable
+fun ReelsCardContent(state: UsageStatsUiState, perApp: Map<String, ReelsStore.Entry>) {
+    val context = LocalContext.current
     val total = perApp.values.sumOf { it.count }
     val time = perApp.values.sumOf { it.timeMs }
-    if (!counting && total == 0) return
+    val subtitleStyle = MaterialTheme.typography.labelMedium.copy(
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
 
-    Card(
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Column(Modifier.padding(20.dp)) {
-            Text(stringResource(R.string.reels_stats_title), style = MaterialTheme.typography.titleMedium)
-            Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                Column {
-                    Text(
-                        total.toString(),
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        pluralStringResource(R.plurals.reels_stats_watched, total),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Column {
-                    Text(
-                        formatDurationMsShort(context, time),
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        stringResource(R.string.reels_stats_time),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                if (state.effectiveDays > 1 && total > 0) {
-                    Column {
-                        Text(
-                            (total / state.effectiveDays.coerceAtLeast(1)).toString(),
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Text(
-                            stringResource(R.string.usageStats_dailyAverage_short),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-            if (perApp.isEmpty()) {
-                Spacer(Modifier.height(8.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = total.toString(),
+                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(pluralStringResource(R.plurals.reels_stats_watched, total), style = subtitleStyle)
+        }
+        Spacer(Modifier.height(2.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Text(
+                stringResource(R.string.reels_stats_timeLine, formatDurationMsShort(context, time)),
+                style = subtitleStyle
+            )
+            if (state.effectiveDays > 1 && total > 0) {
                 Text(
-                    stringResource(R.string.reels_stats_empty),
+                    stringResource(
+                        R.string.reels_stats_avgLine,
+                        total / state.effectiveDays.coerceAtLeast(1)
+                    ),
+                    style = subtitleStyle
+                )
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        if (perApp.isEmpty()) {
+            Text(
+                stringResource(R.string.reels_stats_empty),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        perApp.entries.sortedByDescending { it.value.count }.take(4).forEach { (pkg, entry) ->
+            val label = remember(pkg) {
+                runCatching {
+                    val pm = context.packageManager
+                    pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
+                }.getOrDefault(pkg)
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
+            ) {
+                Text(
+                    label,
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    pluralStringResource(
+                        R.plurals.reels_stats_appLine, entry.count, entry.count,
+                        formatDurationMsShort(context, entry.timeMs)
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-            }
-            perApp.entries.sortedByDescending { it.value.count }.forEach { (pkg, entry) ->
-                val label = remember(pkg) {
-                    runCatching {
-                        val pm = context.packageManager
-                        pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
-                    }.getOrDefault(pkg)
-                }
-                Spacer(Modifier.height(10.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                    Text(
-                        pluralStringResource(R.plurals.reels_stats_appLine, entry.count, entry.count,
-                            formatDurationMsShort(context, entry.timeMs)),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
             }
         }
     }

@@ -1,7 +1,6 @@
 package com.flx_apps.digitaldetox.rules
 
 import androidx.datastore.preferences.core.booleanPreferencesKey
-import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.flx_apps.digitaldetox.data.DataStoreProperty
@@ -144,13 +143,11 @@ class RuleGroup internal constructor(val id: GroupId) :
     var hidesParts: Boolean by DataStoreProperty(booleanPreferencesKey("${id}_hidesParts"), false)
 
     /**
-     * Whether the group limits how many reels its apps may show a day; past [reelLimit], their reels
-     * are closed and the rest of the apps stays usable, see [com.flx_apps.digitaldetox.reels.ReelsEngine].
+     * Whether the group holds back its apps' reels as the reels feature settings say: past a daily
+     * number, or every one ([com.flx_apps.digitaldetox.reels.ReelsSettings.blockAll]). The rest of
+     * the apps stays usable, see [com.flx_apps.digitaldetox.reels.ReelsEngine].
      */
     var limitsReels: Boolean by DataStoreProperty(booleanPreferencesKey("${id}_limitsReels"), false)
-
-    /** How many reels a day the group's apps may show together, while [limitsReels] is on. */
-    var reelLimit: Int by DataStoreProperty(intPreferencesKey("${id}_reelLimit"), 20)
 
     /** The [brakeMode] the user picked, blank while they have not. */
     private var brakeModePicked: String by DataStoreProperty(stringPreferencesKey("${id}_brakeMode"), "")

@@ -103,10 +103,15 @@ object GroupSentence {
     private fun extras(context: Context, group: RuleGroup): List<String> = buildList {
         val hasReels = com.flx_apps.digitaldetox.reels.ReelsSettings.hasReelApps(context, group)
         val reels = com.flx_apps.digitaldetox.reels.ReelsSettings
-        if (group.limitsReels && hasReels && reels.counting.value) {
-            add(context.resources.getQuantityString(R.plurals.reels_sentence_limit, group.reelLimit, group.reelLimit))
+        if (group.limitsReels && hasReels) {
+            if (reels.blockAll.value) {
+                add(context.getString(R.string.reels_sentence_blockAll))
+            } else if (reels.counting.value) {
+                val limit = reels.dailyLimit.value
+                add(context.resources.getQuantityString(R.plurals.reels_sentence_limit, limit, limit))
+            }
         }
-        if (group.locksHere && hasReels && reels.lockOnlyReels.value && reels.counting.value) {
+        if (group.locksHere && hasReels && reels.lockOnlyReels.value) {
             add(context.getString(R.string.reels_sentence_lockOnlyReels))
         }
         if (group.hidesParts) add(context.getString(R.string.uiHider_sentence))

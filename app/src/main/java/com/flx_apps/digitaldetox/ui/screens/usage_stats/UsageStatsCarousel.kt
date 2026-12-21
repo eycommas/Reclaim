@@ -51,6 +51,7 @@ private enum class TrendsPage(val titleRes: Int?) {
     TIME_OF_DAY(R.string.usageStats_timeOfDay),
     WEEKDAY(R.string.usageStats_weekdayAverages),
     UNLOCKS(R.string.usageStats_screenUnlocks),
+    REELS(R.string.reels_stats_title),
     CATEGORIES(R.string.usageStats_appCategories),
     SCROLL_INTENSITY(R.string.usageStats_scrollIntensity)
 }
@@ -65,6 +66,8 @@ fun TrendsCarousel(
     val showWeekday = state.timeFrame == TimeFrame.LAST_30_DAYS ||
         state.timeFrame == TimeFrame.LAST_90_DAYS ||
         state.timeFrame == TimeFrame.CUSTOM
+    val reelsInPeriod = rememberReelsInPeriod(state)
+    val showReels = hasReelsPage(reelsInPeriod)
     val pages = buildList {
         add(TrendsPage.SUMMARY)
         if (hasPerspectiveContent(state)) add(TrendsPage.PERSPECTIVE)
@@ -72,6 +75,7 @@ fun TrendsCarousel(
         if (state.hourBuckets.sum() > 0) add(TrendsPage.TIME_OF_DAY)
         if (showWeekday) add(TrendsPage.WEEKDAY)
         if (state.unlockCount > 0) add(TrendsPage.UNLOCKS)
+        if (showReels) add(TrendsPage.REELS)
         if (state.categoryDistribution.isNotEmpty()) add(TrendsPage.CATEGORIES)
         if (state.topApps.any { it.scrollIntensityScore > 0f }) add(TrendsPage.SCROLL_INTENSITY)
     }
@@ -182,6 +186,8 @@ fun TrendsCarousel(
                             unlockDelta = state.unlockDelta,
                             unlockHourBuckets = state.unlockHourBuckets
                         )
+
+                        TrendsPage.REELS -> ReelsCardContent(state, reelsInPeriod)
 
                         TrendsPage.CATEGORIES -> CategoryDonutChart(state.categoryDistribution)
 

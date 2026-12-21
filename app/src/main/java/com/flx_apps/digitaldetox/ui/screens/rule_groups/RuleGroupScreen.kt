@@ -1219,7 +1219,8 @@ private fun HidePartsRow(group: RuleGroup, enabled: Boolean) {
 
 /**
  * "Limit reels", under the steps, shown only when the group covers an app whose reels Reclaim
- * recognises. Past the limit the reels of the group's apps close, the rest of the apps stays open.
+ * recognises. How it limits (a daily number or every reel) lives in the reels feature settings,
+ * which the row opens; this switch decides whether it holds for this group's apps.
  */
 @Composable
 private fun ReelsLimitRow(group: RuleGroup, enabled: Boolean) {
@@ -1229,16 +1230,17 @@ private fun ReelsLimitRow(group: RuleGroup, enabled: Boolean) {
     }
     if (!hasReels) return
     val colors = MaterialTheme.colorScheme
+    val navViewModel = NavViewModel.navViewModel()
     var on by remember(group.id) { mutableStateOf(group.limitsReels) }
-    var limit by remember(group.id) { mutableIntStateOf(group.reelLimit) }
-    var picking by remember { mutableStateOf(false) }
+    val blockAll by com.flx_apps.digitaldetox.reels.ReelsSettings.blockAll.collectAsState()
+    val limit by com.flx_apps.digitaldetox.reels.ReelsSettings.dailyLimit.collectAsState()
     val title = stringResource(id = R.string.reels_step)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
             .alpha(if (enabled) 1f else 0.5f)
-            .clickable(enabled = enabled && on) { picking = true }
+            .clickable(enabled = enabled) { navViewModel.openRoute(NavigationRoutes.Reels) }
             .padding(horizontal = 20.dp, vertical = 10.dp)
     ) {
         val tone = brandTone(R.color.orange)
@@ -1263,11 +1265,14 @@ private fun ReelsLimitRow(group: RuleGroup, enabled: Boolean) {
         ) {
             Text(text = title, style = MaterialTheme.typography.bodyLarge)
             Text(
-                text = if (on) pluralStringResource(R.plurals.reels_step_on, limit, limit)
-                else stringResource(id = R.string.reels_step_off),
+                text = when {
+                    !on -> stringResource(id = R.string.reels_step_off)
+                    blockAll -> stringResource(id = R.string.reels_step_blockAll)
+                    else -> pluralStringResource(R.plurals.reels_step_on, limit, limit)
+                },
                 style = MaterialTheme.typography.bodySmall,
-                color = if (on && enabled) colors.primary else colors.onSurfaceVariant,
-                textDecoration = if (on && enabled) TextDecoration.Underline else null
+                color = if (enabled) colors.primary else colors.onSurfaceVariant,
+                textDecoration = if (enabled) TextDecoration.Underline else null
             )
         }
         Switch(
@@ -1279,38 +1284,6 @@ private fun ReelsLimitRow(group: RuleGroup, enabled: Boolean) {
             },
             enabled = enabled,
             modifier = Modifier.semantics { contentDescription = title }
-        )
-    }
-    if (picking) {
-        var value by remember { mutableFloatStateOf(limit.toFloat()) }
-        AlertDialog(
-            onDismissRequest = { picking = false },
-            title = { Text(title) },
-            text = {
-                Column {
-                    Text(
-                        pluralStringResource(R.plurals.reels_step_on, value.toInt(), value.toInt()),
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                    Slider(
-                        value = value,
-                        onValueChange = { value = it },
-                        valueRange = 5f..200f,
-                        steps = 38
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    limit = value.toInt()
-                    group.reelLimit = limit
-                    com.flx_apps.digitaldetox.rules.RuleGroups.onChanged()
-                    picking = false
-                }) { Text(stringResource(R.string.action_save)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { picking = false }) { Text(stringResource(R.string.action_cancel)) }
-            }
         )
     }
 }

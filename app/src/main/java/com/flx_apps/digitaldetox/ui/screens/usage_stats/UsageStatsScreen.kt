@@ -254,8 +254,6 @@ fun UsageStatsScreen(
                     )
                 }
 
-                item { ReelsStatsCard(state = state) }
-
                 item {
                     Row(
                         modifier = Modifier.fillMaxWidth(),

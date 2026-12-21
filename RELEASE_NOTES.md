@@ -1,19 +1,18 @@
 ## What's new in this build
 
-**Reels and short videos (from Curbox).** Reclaim now recognises reels and short videos in Instagram, Instagram Lite, YouTube Shorts, TikTok, Facebook and Snapchat, counts each one once (ads and friends' stories do not count) and tracks the time spent on them. It uses Curbox's per-app detectors and counting logic.
+**Reel limits move to the feature settings.** Feature settings → Reels and short videos now has a **Limit reels** section with two choices:
 
-- **App usage** has a new card: reels watched, time on reels, a daily average and a line per app, for the period you pick.
-- **In a group** that covers an app with reels, a new row under "What happens": **Limit reels**, a number of reels a day for the group's apps together. Past it, reels close (Reclaim goes back) and the rest of the app stays usable.
-- **Feature settings → Reels and short videos**: switch counting on or off, show today's count on screen while watching, keep reels sent in Instagram messages open, and choose what a group's **lock** does to an app with reels: lock the whole app, or close only its reels.
-- Instagram's Home screen that opens on reels is only closed once you scroll to another reel, so opening the app is not watching reels.
-- The group sentence at the top now mentions the reel limit, a lock that closes only reels, and hidden parts of apps.
+- **Daily limit**: type the number of reels a day yourself (1 to 9999). It holds for every group with "Limit reels" on, counted across that group's apps.
+- **Block reels completely**: every reel closes, however few you have watched. This works even with counting off.
 
-Counts are kept in a small file of their own, not in the usage database, so nothing about the screen time history changes.
+In a group, **Limit reels** is now just the switch; tapping the line under it opens these settings. The group sentence says which one holds ("At most N reels a day" or "Their reels are closed").
 
-**Report an issue** is back on the About screen and opens this repository's issues.
+**Counter on screen, with Curbox's options.** Under the counter switch: drag it to any position, text size, text color, text opacity, background color and opacity, show it only every N reels (checkpoints), and reset.
+
+**Reels in App usage** is now a page of the swipeable cards at the top, right after Screen unlocks, instead of a separate card.
 
 **Notes**
 
-- Installs over Reclaim 3.7.x; your settings stay.
-- Recognition reads the app's screen while one of those apps is in front, which costs a little battery there and nothing elsewhere.
+- Installs over 3.8.0. A per-group reel number from 3.8.0 is not carried over; the daily limit starts at 20.
+- "Close only the reels" on a lock no longer needs counting.
 - Not tested on a phone yet.

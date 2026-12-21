@@ -19,15 +19,16 @@ import java.util.concurrent.Executors
  * Reels in Reclaim: recognising a reel screen (Curbox's detectors, [ReelScriptRunner]), counting
  * reels ([ReelsCountTracker]) and the time spent on them, and closing reels a group holds back.
  *
- * A group holds back the reels of an app it covers when its reel limit for the day is reached
- * ([com.flx_apps.digitaldetox.rules.RuleGroup.limitsReels]), or, with [ReelsSettings.lockOnlyReels],
- * when its lock takes hold: then the app itself stays open and only its reels close
+ * A group with "Limit reels" on holds back the reels of an app it covers: every one with
+ * [ReelsSettings.blockAll], else past [ReelsSettings.dailyLimit] reels a day across its apps
+ * ([com.flx_apps.digitaldetox.rules.RuleGroup.limitsReels]). With [ReelsSettings.lockOnlyReels], a
+ * group's lock does the same: the app itself stays open and only its reels close
  * ([com.flx_apps.digitaldetox.rules.Rules.lockDecision] leaves such apps to this engine).
  *
  * Detection reads the app's view tree, which is too slow for the service's thread, so it runs on
  * one background thread, always on the newest event: older ones still waiting are dropped. It only
- * runs for apps with reels while counting is on, and the service asks for window content events
- * only while such an app is in front ([wantsContentEvents]).
+ * runs for apps with reels while one of these needs it ([ReelsSettings.detecting]), and the service
+ * asks for window content events only while such an app is in front ([wantsContentEvents]).
  */
 class ReelsEngine {
     private var service: AccessibilityService? = null
@@ -82,7 +83,7 @@ class ReelsEngine {
         service = null
     }
 
-    private fun active(): Boolean = ReelsSettings.counting.value
+    private fun active(): Boolean = ReelsSettings.detecting
 
     /** Whether window content events are worth asking for while [packageName] is in front. */
     fun wantsContentEvents(packageName: String?): Boolean =
@@ -144,7 +145,9 @@ class ReelsEngine {
         val pkg = event.packageName?.toString() ?: return
         val detection = runner.detect(event)
         val comparator = detection?.comparator
-        counter.onDetection(pkg, event.eventType, comparator, detection?.position)
+        if (ReelsSettings.counting.value) {
+            counter.onDetection(pkg, event.eventType, comparator, detection?.position)
+        }
         main.post {
             if (comparator != null) enterReelScreen(pkg) else if (activePackage == pkg) leaveReelScreen()
             if (detection != null) maybeClose(pkg, detection)
@@ -159,7 +162,17 @@ class ReelsEngine {
             activePackage = pkg
             activeSince = SystemClock.elapsedRealtime()
         }
-        if (ReelsSettings.showCounter.value) overlay?.show(ReelsStore.countToday()) else overlay?.hide()
+        showCounter()
+    }
+
+    private fun showCounter() {
+        val config = ReelsSettings.counter.value
+        val count = ReelsStore.countToday()
+        if (ReelsSettings.counting.value && ReelsSettings.showCounter.value && config.shouldShowAtCount(count)) {
+            overlay?.show(count, config)
+        } else {
+            overlay?.hide()
+        }
     }
 
     private fun leaveReelScreen() {
@@ -174,7 +187,7 @@ class ReelsEngine {
         val now = SystemClock.elapsedRealtime()
         val delta = (now - activeSince).coerceIn(0L, MAX_FLUSH_MS)
         activeSince = now
-        if (delta >= MIN_RECORDED_MS) ReelsStore.addTime(pkg, delta)
+        if (delta >= MIN_RECORDED_MS && ReelsSettings.counting.value) ReelsStore.addTime(pkg, delta)
         if (!keepActive) activePackage = null
     }
 
@@ -184,7 +197,7 @@ class ReelsEngine {
     private fun onReelCounted(pkg: String) {
         ReelsStore.increment(pkg)
         main.post {
-            if (ReelsSettings.showCounter.value && activePackage == pkg) overlay?.show(ReelsStore.countToday())
+            if (activePackage == pkg) showCounter()
         }
     }
 
@@ -204,23 +217,31 @@ class ReelsEngine {
         Toast.makeText(
             service,
             service.getString(
-                if (reason == Reason.LIMIT) R.string.reels_closed_limit else R.string.reels_closed_lock
+                when (reason) {
+                    Reason.BLOCK -> R.string.reels_closed_block
+                    Reason.LIMIT -> R.string.reels_closed_limit
+                    Reason.LOCK -> R.string.reels_closed_lock
+                }
             ),
             Toast.LENGTH_SHORT
         ).show()
     }
 
-    private enum class Reason { LIMIT, LOCK }
+    private enum class Reason { BLOCK, LIMIT, LOCK }
 
     /** Why the reels of [pkg] are held back right now, or null when they are not. */
     private fun closingReason(service: AccessibilityService, pkg: String): Reason? {
         val groups = runCatching { RuleGroups.active() }.getOrDefault(emptyList()).filter { it.appliesTo(pkg) }
         if (groups.isEmpty()) return null
-        val limitHit = groups.any { group ->
-            group.limitsReels && group.reelLimit > 0 &&
-                    ReelsStore.countToday(ReelsSettings.reelAppsOf(service, group)) >= group.reelLimit
+        val limiting = groups.filter { it.limitsReels }
+        if (limiting.isNotEmpty()) {
+            if (ReelsSettings.blockAll.value) return Reason.BLOCK
+            val limit = ReelsSettings.dailyLimit.value
+            val limitHit = ReelsSettings.counting.value && limiting.any { group ->
+                ReelsStore.countToday(ReelsSettings.reelAppsOf(service, group)) >= limit
+            }
+            if (limitHit) return Reason.LIMIT
         }
-        if (limitHit) return Reason.LIMIT
         if (ReelsSettings.lockOnlyReels.value) {
             val locked = groups.any { group ->
                 group.canHoldBackApps && group.locks &&

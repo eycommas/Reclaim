@@ -273,11 +273,10 @@ object Rules {
     /**
      * Whether the lock of [subject] is left to [com.flx_apps.digitaldetox.reels.ReelsEngine], which
      * closes only its reels: an app with reels Reclaim recognises, with "close only the reels" on
-     * and reels being counted (without counting, nothing could close them).
+     * (which keeps reel recognition running, see [ReelsSettings.detecting]).
      */
     private fun leavesLockToReels(subject: String): Boolean =
-        ReelsSettings.lockOnlyReels.value && ReelsSettings.counting.value &&
-                ReelsSettings.isReelApp(subject)
+        ReelsSettings.lockOnlyReels.value && ReelsSettings.isReelApp(subject)
 
     /**
      * Whether [feature] has anything to do right now: a switched-on group uses one of its steps, or
