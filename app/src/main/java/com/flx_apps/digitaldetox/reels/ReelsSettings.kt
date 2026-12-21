@@ -89,6 +89,12 @@ object ReelsSettings {
 
     fun isReelApp(packageName: String): Boolean = packageName in ReelAppConfig.reelData
 
+    /**
+     * The apps with reels that [group] covers, installed or not: cheap, no system call, for summing
+     * counts on every reel event (an app that is not installed has no counts anyway).
+     */
+    fun reelAppsCoveredBy(group: RuleGroup): List<String> = supportedApps.filter { group.appliesTo(it) }
+
     /** The installed apps with reels that [group] covers. */
     fun reelAppsOf(context: Context, group: RuleGroup): List<String> {
         val pm = context.packageManager

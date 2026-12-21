@@ -238,7 +238,7 @@ class ReelsEngine {
             if (ReelsSettings.blockAll.value) return Reason.BLOCK
             val limit = ReelsSettings.dailyLimit.value
             val limitHit = ReelsSettings.counting.value && limiting.any { group ->
-                ReelsStore.countToday(ReelsSettings.reelAppsOf(service, group)) >= limit
+                ReelsStore.countToday(ReelsSettings.reelAppsCoveredBy(group)) >= limit
             }
             if (limitHit) return Reason.LIMIT
         }
