@@ -26,6 +26,9 @@ object ReelsStore {
     private var file: File? = null
     // date -> package -> [count, timeMs]
     private val days = HashMap<String, HashMap<String, LongArray>>()
+    // date -> reels counted in each hour of the day, all apps together; kept from 3.9.1 on
+    private val hours = HashMap<String, IntArray>()
+    private const val HOURS_KEY = "@hours"
     private val saver = Executors.newSingleThreadScheduledExecutor()
     private var saveScheduled = false
 
@@ -43,6 +46,10 @@ object ReelsStore {
                     val map = HashMap<String, LongArray>()
                     for (pkg in apps.keys()) {
                         val a = apps.getJSONArray(pkg)
+                        if (pkg == HOURS_KEY) {
+                            hours[date] = IntArray(24) { a.optInt(it) }
+                            continue
+                        }
                         map[pkg] = longArrayOf(a.optLong(0), a.optLong(1))
                     }
                     days[date] = map
@@ -53,7 +60,10 @@ object ReelsStore {
 
     private fun today(): String = LocalDate.now().toString()
 
-    fun increment(packageName: String) = change(packageName) { it[0]++ }
+    fun increment(packageName: String) = change(packageName) {
+        it[0]++
+        hours.getOrPut(today()) { IntArray(24) }[java.time.LocalTime.now().hour]++
+    }
 
     fun addTime(packageName: String, ms: Long) = change(packageName) { it[1] += ms }
 
@@ -90,6 +100,22 @@ object ReelsStore {
         out.mapValues { Entry(it.value[0].toInt(), it.value[1]) }
     }
 
+    /** Reels counted in each hour of [date], all apps together; zeros before hours were kept. */
+    fun hoursOf(date: LocalDate): IntArray = synchronized(lock) {
+        hours[date.toString()]?.copyOf() ?: IntArray(24)
+    }
+
+    /** Reels counted on each day from [start] to [end], both included, all apps together. */
+    fun countsByDay(start: LocalDate, end: LocalDate): List<Pair<LocalDate, Int>> = synchronized(lock) {
+        val out = ArrayList<Pair<LocalDate, Int>>()
+        var d = start
+        while (!d.isAfter(end)) {
+            out += d to (days[d.toString()]?.values?.sumOf { it[0].toInt() } ?: 0)
+            d = d.plusDays(1)
+        }
+        out
+    }
+
     private fun scheduleSave() {
         if (saveScheduled) return
         saveScheduled = true
@@ -107,10 +133,12 @@ object ReelsStore {
             target = file ?: return
             val cutoff = LocalDate.now().minusDays(KEEP_DAYS).toString()
             days.keys.filter { it < cutoff }.forEach { days.remove(it) }
+            hours.keys.filter { it < cutoff }.forEach { hours.remove(it) }
             json = JSONObject().apply {
                 days.forEach { (date, apps) ->
                     put(date, JSONObject().apply {
                         apps.forEach { (pkg, v) -> put(pkg, JSONArray().put(v[0]).put(v[1])) }
+                        hours[date]?.let { h -> put(HOURS_KEY, JSONArray().apply { h.forEach { put(it) } }) }
                     })
                 }
             }.toString()

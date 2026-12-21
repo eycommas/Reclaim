@@ -93,7 +93,9 @@ fun ReelsCardContent(state: UsageStatsUiState, perApp: Map<String, ReelsStore.En
                 )
             }
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(8.dp))
+        ReelsChart(state)
+        Spacer(Modifier.height(4.dp))
         if (perApp.isEmpty()) {
             Text(
                 stringResource(R.string.reels_stats_empty),
@@ -101,7 +103,7 @@ fun ReelsCardContent(state: UsageStatsUiState, perApp: Map<String, ReelsStore.En
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        perApp.entries.sortedByDescending { it.value.count }.take(4).forEach { (pkg, entry) ->
+        perApp.entries.sortedByDescending { it.value.count }.take(2).forEach { (pkg, entry) ->
             val label = remember(pkg) {
                 runCatching {
                     val pm = context.packageManager
@@ -112,7 +114,7 @@ fun ReelsCardContent(state: UsageStatsUiState, perApp: Map<String, ReelsStore.En
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                    .padding(horizontal = 8.dp, vertical = 2.dp)
             ) {
                 Text(
                     label,
@@ -131,5 +133,37 @@ fun ReelsCardContent(state: UsageStatsUiState, perApp: Map<String, ReelsStore.En
                 )
             }
         }
+    }
+}
+
+/**
+ * Reels as bars: by hour for a single day (hours are kept from 3.9.1 on, so earlier days show
+ * none), by day for longer periods.
+ */
+@Composable
+private fun ReelsChart(state: UsageStatsUiState) {
+    val context = LocalContext.current
+    val (start, end) = state.reelDays()
+    val modifier = Modifier
+        .fillMaxWidth()
+        .height(100.dp)
+        .padding(horizontal = 8.dp)
+    if (start == end) {
+        val hours = remember(start, state.isRefreshing) { ReelsStore.hoursOf(start) }
+        HourBucketsChart(
+            buckets = hours,
+            modifier = modifier,
+            tooltipTextFor = { hour, count -> context.getString(R.string.chart_tooltip_reels, hour, count) }
+        )
+    } else {
+        val byDay = remember(start, end, state.isRefreshing) { ReelsStore.countsByDay(start, end) }
+        val formatter = remember { java.time.format.DateTimeFormatter.ofPattern("d MMM", java.util.Locale.getDefault()) }
+        CountByDayChart(
+            counts = byDay,
+            modifier = modifier,
+            tooltipTextFor = { date, count ->
+                context.getString(R.string.chart_tooltip_reelsDay, date.format(formatter), count)
+            }
+        )
     }
 }

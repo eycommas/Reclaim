@@ -229,7 +229,7 @@ fun TimeOfDayBarChart(hourBuckets: IntArray) {
  * Shared by the app-opens and screen-unlocks cards.
  */
 @Composable
-private fun HourBucketsChart(
+internal fun HourBucketsChart(
     buckets: IntArray,
     modifier: Modifier,
     tooltipTextFor: (hour: Int, count: Int) -> String
@@ -763,6 +763,82 @@ fun ScrollIntensityChart(topApps: List<AppUsageStat>) {
             // below the tapped row, so the finger doesn't cover it
             val anchorY = (tappedIndex + 1) * rowHeight + tooltipLayout.size.height + 6.dp.toPx()
             drawTooltip(tooltipLayout, size.width / 2f, anchorY, tooltipBgColor)
+        }
+    }
+}
+
+/**
+ * Counts per day as bars, for the reels page: a label every few days on long ranges and a tooltip
+ * on the tapped bar. Like [ByDayBarChart], but for a plain count instead of screen time.
+ */
+@Composable
+fun CountByDayChart(
+    counts: List<Pair<LocalDate, Int>>,
+    modifier: Modifier,
+    tooltipTextFor: (date: LocalDate, count: Int) -> String
+) {
+    if (counts.isEmpty()) return
+    val textMeasurer = rememberTextMeasurer()
+    val labelStyle = MaterialTheme.typography.labelSmall.copy(
+        textAlign = TextAlign.Center,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+    val barColor = colorResource(id = R.color.blue)
+    val accentColor = MaterialTheme.colorScheme.primary
+    val tooltipStyle = MaterialTheme.typography.labelSmall.copy(
+        color = MaterialTheme.colorScheme.inverseOnSurface
+    )
+    val tooltipBgColor = MaterialTheme.colorScheme.inverseSurface
+    val labelStep = if (counts.size > 14) counts.size / 7 else 1
+    val dayFormatter = remember(counts.size) {
+        DateTimeFormatter.ofPattern(if (counts.size > 14) "d" else "E", Locale.getDefault())
+    }
+    var selectedIndex by remember(counts) { mutableIntStateOf(-1) }
+    val maxValue = (counts.maxOfOrNull { it.second } ?: 0).coerceAtLeast(1)
+
+    Canvas(
+        modifier = modifier.pointerInput(counts) {
+            detectTapGestures { tapOffset ->
+                val chartLeft = 8f
+                val chartWidth = size.width - chartLeft * 2
+                val index = barIndexAt(tapOffset.x, chartLeft, chartWidth / counts.size, counts.size)
+                selectedIndex = if (index == selectedIndex) -1 else index
+            }
+        }
+    ) {
+        val labelHeight = 20.dp.toPx()
+        val chartLeft = 8f
+        val chartBottom = size.height - labelHeight
+        val chartTop = 8f
+        val chartWidth = size.width - chartLeft * 2
+        val chartHeight = chartBottom - chartTop
+        val slotWidth = chartWidth / counts.size
+        val barWidth = (slotWidth * 0.7f).coerceAtMost(24.dp.toPx()).coerceAtLeast(1f)
+
+        for ((i, entry) in counts.withIndex()) {
+            val x = chartLeft + i * slotWidth + (slotWidth - barWidth) / 2f
+            val fraction = entry.second.toFloat() / maxValue
+            val barHeight = fraction * chartHeight
+            drawRoundRect(
+                color = if (i == selectedIndex) accentColor else barColor.copy(alpha = 0.3f + 0.7f * fraction),
+                topLeft = Offset(x, chartBottom - barHeight),
+                size = Size(barWidth, barHeight.coerceAtLeast(2f)),
+                cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx())
+            )
+            if (labelStep > 1 && i % labelStep != 0 && i != counts.size - 1) continue
+            val layout = textMeasurer.measure(entry.first.format(dayFormatter), style = labelStyle)
+            drawText(
+                textLayoutResult = layout,
+                topLeft = Offset(x + barWidth / 2 - layout.size.width / 2f, chartBottom + 2.dp.toPx())
+            )
+        }
+
+        if (selectedIndex in counts.indices) {
+            val (date, count) = counts[selectedIndex]
+            val layout = textMeasurer.measure(tooltipTextFor(date, count), style = tooltipStyle)
+            val x = chartLeft + selectedIndex * slotWidth + slotWidth / 2f
+            val barHeight = (count.toFloat() / maxValue) * chartHeight
+            drawTooltip(layout, x, chartBottom - barHeight, tooltipBgColor)
         }
     }
 }

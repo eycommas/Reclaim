@@ -820,6 +820,8 @@
     <string name="landmark_marathon">bir maraton</string>
     <string name="chart_tooltip_opens">%1$02d:00 · %2$d açılış</string>
     <string name="chart_tooltip_unlocks">%1$02d:00 · %2$d kilit açma</string>
+    <string name="chart_tooltip_reels">%1$02d:00 · %2$d reel</string>
+    <string name="chart_tooltip_reelsDay">%1$s · %2$d reel</string>
     <string name="chart_percent">%1$s %%%2$d</string>
     <string name="onboarding_action_getStarted">Başlayalım</string>
     <string name="onboarding_action_next">Devam</string>
