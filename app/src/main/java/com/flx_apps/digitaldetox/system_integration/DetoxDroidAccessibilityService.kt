@@ -158,6 +158,9 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
     /** Curbox's UI hider, see [UiHiderEngine]. */
     private val uiHider = UiHiderEngine()
 
+    /** Curbox's reel recognition and counting, and the groups' reel limits, see [ReelsEngine]. */
+    private val reels = com.flx_apps.digitaldetox.reels.ReelsEngine()
+
     private val foregroundAppMonitor by lazy {
         ForegroundAppMonitor(
             packageName,
@@ -422,6 +425,7 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
         Timber.i("DetoxDroidAccessibilityService: onServiceConnected")
         super.onServiceConnected()
         runCatching { uiHider.setup(this) }.onFailure { Timber.w(it, "UiHider setup failed") }
+        runCatching { reels.setup(this) }.onFailure { Timber.w(it, "Reels setup failed") }
 
         updateKeyEventFiltering()
         updateForegroundNotification()
@@ -445,6 +449,8 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
         // the UI hider looks at every event first; it returns at once for apps without a script
         runCatching { uiHider.onEvent(accessibilityEvent) }
             .onFailure { Timber.w(it, "UiHider failed on an event") }
+        runCatching { reels.onEvent(accessibilityEvent) }
+            .onFailure { Timber.w(it, "Reels failed on an event") }
         if (accessibilityEvent.eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) {
             // only asked for while a browser, or an app with a UI hider script, is in front, see
             // updateWebsiteEvents
@@ -799,7 +805,8 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
     private fun updateWebsiteEvents(websitesNeedThem: Boolean) {
         // the UI hider reads the screen of an app it has a script for as it changes
         val needed = websitesNeedThem ||
-                uiHider.wantsContentEvents(foregroundAppMonitor.currentPackage)
+                uiHider.wantsContentEvents(foregroundAppMonitor.currentPackage) ||
+                reels.wantsContentEvents(foregroundAppMonitor.currentPackage)
         val info = serviceInfo ?: return
         val contentChanged = AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
         if ((info.eventTypes and contentChanged != 0) == needed) return
@@ -871,6 +878,7 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
         UsageStatsTracker.shutdown()
         ForceStopRecovery.recordRunning(this, false)
         runCatching { uiHider.shutdown() }
+        runCatching { reels.shutdown() }
         runCatching { com.flx_apps.digitaldetox.uihider.NodePicker.stop() }
 
         mainHandler.removeCallbacks(settleForegroundApp)

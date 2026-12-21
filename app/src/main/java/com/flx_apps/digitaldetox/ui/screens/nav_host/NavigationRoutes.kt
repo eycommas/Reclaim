@@ -79,4 +79,8 @@ sealed class NavigationRoutes : Parcelable {
     /** Curbox's UI hider: covering parts of other apps' screens. */
     @Parcelize
     data object UiHider : NavigationRoutes()
+
+    /** The reels feature's settings: counting, the lock, direct messages, the counter. */
+    @Parcelize
+    data object Reels : NavigationRoutes()
 }

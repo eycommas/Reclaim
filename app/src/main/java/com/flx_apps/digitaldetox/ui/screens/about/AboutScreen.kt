@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Notifications
@@ -73,6 +74,7 @@ fun AboutScreen(navViewModel: NavViewModel = NavViewModel.navViewModel()) {
     val uriHandler = LocalUriHandler.current
     val activity = LocalActivity.current
     val websiteLink = stringResource(id = R.string.about_website_link)
+    val reportIssueLink = stringResource(id = R.string.about_reportIssue_link)
     val websiteTitle = stringResource(id = R.string.about_website)
     val websiteSubtitle = stringResource(id = R.string.about_website_subtitle)
     val onboardingTitle = stringResource(id = R.string.about_onboarding)
@@ -210,6 +212,12 @@ fun AboutScreen(navViewModel: NavViewModel = NavViewModel.navViewModel()) {
                         title = websiteTitle,
                         subtitle = websiteSubtitle,
                         onClick = { uriHandler.openUri(websiteLink) }
+                    )
+                    LinkTile(
+                        icon = Icons.Default.BugReport,
+                        title = stringResource(id = R.string.navigation_reportIssue),
+                        subtitle = stringResource(id = R.string.about_reportIssue_subtitle),
+                        onClick = { uriHandler.openUri(reportIssueLink) }
                     )
                     SwitchTile(
                         icon = Icons.Default.Terminal,

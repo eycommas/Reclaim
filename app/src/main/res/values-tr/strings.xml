@@ -1103,4 +1103,47 @@
     <string name="uiHider_picker_hide">Gizle</string>
     <string name="uiHider_picker_show">Paneli göster</string>
     <string name="uiHider_picker_close">Kapat</string>
+    <string name="reels_title">Reels ve kısa videolar</string>
+    <string name="reels_featureSettings_subtitle">Sayma, kilidin reels uygulamalarına yaptığı, ekrandaki sayaç</string>
+    <string name="reels_description">Reclaim aşağıdaki uygulamalarda reelleri ve kısa videoları tanır, her birini bir kez sayar ve onlarda geçirdiğin süreyi tutar; sayıları Uygulama kullanımı ekranında bulursun. Bir grupta, uygulamalarının günde kaç reel gösterebileceğini sınırlayabilirsin: sınır dolunca reeller kapanır, uygulamanın geri kalanı açık kalır. Reelleri tanımak, uygulama öndeyken onun ekranını okur; bu yalnızca o uygulamalarda biraz pil harcar. Uygulamalar güncellemelerle değişir, bu yüzden tanıma düzeltilene kadar bir reeli kaçırabilir.</string>
+    <string name="reels_counting">Reelleri tanı ve say</string>
+    <string name="reels_counting_subtitle">Bugün %d. Reel sınırları bunu gerektirir.</string>
+    <string name="reels_showCounter">Ekranda sayaç</string>
+    <string name="reels_showCounter_subtitle">İzlerken bugünkü sayı reelin üzerinde görünür</string>
+    <string name="reels_whenLocked">Bir grup reels uygulamasını kilitlediğinde</string>
+    <string name="reels_whenLocked_wholeApp">Uygulamanın tamamını kilitle</string>
+    <string name="reels_whenLocked_wholeApp_subtitle">Diğer uygulamalar gibi, Bekle ve kilitle altındaki kilit moduyla</string>
+    <string name="reels_whenLocked_onlyReels">Yalnızca reelleri kapat</string>
+    <string name="reels_whenLocked_onlyReels_subtitle">Mesajlar, profiller ve arama açık kalır; açtığın her reel yeniden kapanır</string>
+    <string name="reels_exceptions">İstisnalar</string>
+    <string name="reels_allowDm">Instagram mesajlarında gönderilen reeller</string>
+    <string name="reels_allowDm_subtitle">Sınır ya da kilit varken açık kalır, böylece bir arkadaşının reelini yine izleyebilirsin</string>
+    <string name="reels_supported">Tanınan uygulamalar</string>
+    <string name="reels_credit">Reel tanıma ve sayma Curbox\'tan alınmıştır (github.com/curbox-app/curbox-android), GPL-3.0.</string>
+    <string name="reels_step">Reelleri sınırla</string>
+    <string name="reels_step_off">Bu uygulamalar için günlük reel sayısı</string>
+    <string name="reels_closed_limit">Bugünkü reel sınırına ulaştın</string>
+    <string name="reels_closed_lock">Reeller şu an kilitli</string>
+    <string name="reels_sentence_lockOnlyReels">Kilitlendiklerinde reels uygulamaları yalnızca reellerini kaybeder.</string>
+    <string name="reels_stats_title">Reels ve kısa videolar</string>
+    <string name="reels_stats_time">reel izleme</string>
+    <string name="reels_stats_empty">Bu dönemde sayılan reel yok.</string>
+    <string name="uiHider_sentence">Uygulamaların bazı bölümleri gizlenir.</string>
+    <string name="about_reportIssue_subtitle">Reclaim\'in GitHub sayfasında</string>
+    <plurals name="reels_step_on">
+        <item quantity="one">Günde en fazla %d reel</item>
+        <item quantity="other">Günde en fazla %d reel</item>
+    </plurals>
+    <plurals name="reels_sentence_limit">
+        <item quantity="one">Günde %d reelden sonra reelleri kapanır.</item>
+        <item quantity="other">Günde %d reelden sonra reelleri kapanır.</item>
+    </plurals>
+    <plurals name="reels_stats_watched">
+        <item quantity="one">reel izlendi</item>
+        <item quantity="other">reel izlendi</item>
+    </plurals>
+    <plurals name="reels_stats_appLine">
+        <item quantity="one">%1$d reel · %2$s</item>
+        <item quantity="other">%1$d reel · %2$s</item>
+    </plurals>
 </resources>

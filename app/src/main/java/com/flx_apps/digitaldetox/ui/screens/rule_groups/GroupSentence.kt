@@ -68,7 +68,8 @@ object GroupSentence {
                 ),
                 scheduleJoin
             )
-            val steps = stepsWithBudget(context, group, count).map { Template(it, values) }
+            val steps = stepsWithBudget(context, group, count).map { Template(it, values) } +
+                    extras(context, group).map { Template(it, emptyMap()) }
             return GroupSentenceText(render(links, main), render(links, *steps.toTypedArray()))
         }
         val stepsPhrase = stepsWithoutBudget(context, group, count)
@@ -91,7 +92,24 @@ object GroupSentence {
             ),
             mapOf(SentencePart.BUDGET to context.getString(R.string.ruleGroups_noBudget_value))
         )
-        return GroupSentenceText(render(links, main), render(links, noBudget))
+        val extras = extras(context, group).map { Template(it, emptyMap()) }
+        return GroupSentenceText(render(links, main), render(links, noBudget, *extras.toTypedArray()))
+    }
+
+    /**
+     * What the group does beyond its steps, as plain sentences after them: parts of apps hidden,
+     * a reel limit, and a lock that closes only the reels of the apps that have them.
+     */
+    private fun extras(context: Context, group: RuleGroup): List<String> = buildList {
+        val hasReels = com.flx_apps.digitaldetox.reels.ReelsSettings.hasReelApps(context, group)
+        val reels = com.flx_apps.digitaldetox.reels.ReelsSettings
+        if (group.limitsReels && hasReels && reels.counting.value) {
+            add(context.resources.getQuantityString(R.plurals.reels_sentence_limit, group.reelLimit, group.reelLimit))
+        }
+        if (group.locksHere && hasReels && reels.lockOnlyReels.value && reels.counting.value) {
+            add(context.getString(R.string.reels_sentence_lockOnlyReels))
+        }
+        if (group.hidesParts) add(context.getString(R.string.uiHider_sentence))
     }
 
     /**

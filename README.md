@@ -58,6 +58,7 @@ is opened again. The service then comes back the next time Reclaim starts.
 - Turkish translation.
 - No premium tier: longer usage history and every other extra are always available.
 - **Hide parts of apps**, ported from [Curbox](https://github.com/curbox-app/curbox-android)'s UI hider: covers the Instagram feed or Explore grid, the YouTube feed and more, with its script engine and element picker for your own rules. It is switched on per group, as a step under "What happens", and runs only while that group counts. Reclaim only listens to screen changes while an app with an enabled rule is in front, and runs rules at most every 250 ms.
+- **Reels and short videos**, from Curbox: recognised and counted in Instagram, YouTube Shorts, TikTok, Facebook and Snapchat, shown in App usage, limited per group ("at most 20 reels a day"), and a lock can close only the reels instead of the whole app.
 - Color palettes (Reclaim, Sunset, Forest, Grape, Midnight, Graphite, or Auto from the wallpaper), a pure black dark theme, and six matching launcher icons.
 - Shipped as an optimized release build (R8, resource shrinking), so it starts and scrolls faster and the APK is smaller.
 - The About screen links to this repository. The donation, premium, contact and issue links that
@@ -110,7 +111,7 @@ repository, so an "update" from anywhere else can't be trusted.
 Reclaim is built on [DetoxDroid](https://github.com/flxapps/DetoxDroid) by
 [flxapps](https://github.com/flxapps) and is distributed under the same [GPL-3.0](LICENSE) license.
 The features, the design and nearly all of the code are theirs. If Reclaim is useful to you,
-consider [supporting the original project](https://ko-fi.com/flxapps). "Hide parts of apps" is the UI hider of
+consider [supporting the original project](https://ko-fi.com/flxapps). "Hide parts of apps" and the reel recognition and counting come from
 [Curbox](https://github.com/curbox-app/curbox-android) by its contributors (GPL-3.0-or-later),
 used here under GPL-3.0; the ported files keep their credit. The Shizuku hiding approach
 follows [Amarok](https://github.com/deltazefiro/Amarok-Hider) and

@@ -1235,4 +1235,47 @@
     <string name="uiHider_picker_hide">Hide</string>
     <string name="uiHider_picker_show">Show panel</string>
     <string name="uiHider_picker_close">Close</string>
+    <string name="reels_title">Reels and short videos</string>
+    <string name="reels_featureSettings_subtitle">Counting, what a lock does to apps with reels, the counter on screen</string>
+    <string name="reels_description">Reclaim recognises reels and short videos in the apps below, counts each one once, and tracks the time you spend on them; you find the numbers in App usage. In a group you can limit how many reels its apps may show a day: past the limit their reels close, and the rest of the app stays open. Recognising reels reads the app\'s screen while it is in front, which costs a little battery in those apps only. Apps change with updates, so recognition can miss a reel until it is adjusted.</string>
+    <string name="reels_counting">Recognise and count reels</string>
+    <string name="reels_counting_subtitle">%d today. Reel limits need this.</string>
+    <string name="reels_showCounter">Counter on screen</string>
+    <string name="reels_showCounter_subtitle">Today\'s count, drawn over the reel while you watch</string>
+    <string name="reels_whenLocked">When a group locks an app with reels</string>
+    <string name="reels_whenLocked_wholeApp">Lock the whole app</string>
+    <string name="reels_whenLocked_wholeApp_subtitle">Like any other app, with the lock mode set under Wait and lock</string>
+    <string name="reels_whenLocked_onlyReels">Close only the reels</string>
+    <string name="reels_whenLocked_onlyReels_subtitle">Messages, profiles and search stay open; any reel you open closes again</string>
+    <string name="reels_exceptions">Exceptions</string>
+    <string name="reels_allowDm">Reels sent in Instagram messages</string>
+    <string name="reels_allowDm_subtitle">Stay open under a limit or a lock, so a friend\'s reel can still be watched</string>
+    <string name="reels_supported">Recognised apps</string>
+    <string name="reels_credit">Reel recognition and counting come from Curbox (github.com/curbox-app/curbox-android), GPL-3.0.</string>
+    <string name="reels_step">Limit reels</string>
+    <string name="reels_step_off">A daily number of reels for these apps</string>
+    <string name="reels_closed_limit">Reel limit reached for today</string>
+    <string name="reels_closed_lock">Reels are locked right now</string>
+    <string name="reels_sentence_lockOnlyReels">When they lock, apps with reels only lose their reels.</string>
+    <string name="reels_stats_title">Reels and short videos</string>
+    <string name="reels_stats_time">watching reels</string>
+    <string name="reels_stats_empty">No reels counted in this period.</string>
+    <string name="uiHider_sentence">Parts of the apps are hidden.</string>
+    <string name="about_reportIssue_subtitle">On Reclaim\'s GitHub page</string>
+    <plurals name="reels_step_on">
+        <item quantity="one">At most %d reel a day</item>
+        <item quantity="other">At most %d reels a day</item>
+    </plurals>
+    <plurals name="reels_sentence_limit">
+        <item quantity="one">Their reels close after %d reel a day.</item>
+        <item quantity="other">Their reels close after %d reels a day.</item>
+    </plurals>
+    <plurals name="reels_stats_watched">
+        <item quantity="one">reel watched</item>
+        <item quantity="other">reels watched</item>
+    </plurals>
+    <plurals name="reels_stats_appLine">
+        <item quantity="one">%1$d reel · %2$s</item>
+        <item quantity="other">%1$d reels · %2$s</item>
+    </plurals>
 </resources>

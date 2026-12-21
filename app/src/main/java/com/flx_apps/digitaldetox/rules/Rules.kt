@@ -1,5 +1,6 @@
 package com.flx_apps.digitaldetox.rules
 
+import com.flx_apps.digitaldetox.reels.ReelsSettings
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
@@ -214,7 +215,9 @@ object Rules {
             .filter { Websites.isWebsite(it.entry) || it.group.canHoldBackApps }
             .map { it.group }
         val locking = holding.filter { it.locks }
-        if (locking.isNotEmpty()) {
+        // with "close only the reels", an app with reels stays open when its lock takes hold, and
+        // ReelsEngine closes its reels instead; a brake still locks it whole, above
+        if (locking.isNotEmpty() && !leavesLockToReels(subject)) {
             locking.firstOrNull { !it.hasBudget || GroupBudgets.isExhausted(it) }?.let {
                 return LockDecision.Locked(it)
             }
@@ -253,16 +256,28 @@ object Rules {
      */
     fun lockedApps(now: LocalDateTime = RulesClock.now()): Set<String> {
         val braking = EmergencyBrakeFeature.isBraking()
-        return RuleGroups.enabled()
-            .filter { it.canHoldBackApps }
-            .filter { group ->
-                val holds = group.locks && group.isActiveAt(now) &&
-                        (!group.hasBudget || GroupBudgets.isExhausted(group))
-                holds || (braking && group.brakeMode == BrakeMode.LOCK)
-            }
-            .flatMapTo(mutableSetOf()) { Websites.appsOf(it.appExceptions) }
-            .apply { remove(ownPackage) }
+        val result = mutableSetOf<String>()
+        RuleGroups.enabled().filter { it.canHoldBackApps }.forEach { group ->
+            val holds = group.locks && group.isActiveAt(now) &&
+                    (!group.hasBudget || GroupBudgets.isExhausted(group))
+            val brakes = braking && group.brakeMode == BrakeMode.LOCK
+            if (!holds && !brakes) return@forEach
+            val apps = Websites.appsOf(group.appExceptions)
+            // a brake locks whole apps; a lock leaves apps with reels to ReelsEngine, if so set
+            result += if (brakes) apps else apps.filterNot(::leavesLockToReels)
+        }
+        result.remove(ownPackage)
+        return result
     }
+
+    /**
+     * Whether the lock of [subject] is left to [com.flx_apps.digitaldetox.reels.ReelsEngine], which
+     * closes only its reels: an app with reels Reclaim recognises, with "close only the reels" on
+     * and reels being counted (without counting, nothing could close them).
+     */
+    private fun leavesLockToReels(subject: String): Boolean =
+        ReelsSettings.lockOnlyReels.value && ReelsSettings.counting.value &&
+                ReelsSettings.isReelApp(subject)
 
     /**
      * Whether [feature] has anything to do right now: a switched-on group uses one of its steps, or

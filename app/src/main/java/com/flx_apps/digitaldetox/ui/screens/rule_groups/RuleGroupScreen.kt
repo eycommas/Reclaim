@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.filled.SmartDisplay
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.AlertDialog
@@ -52,6 +53,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Slider
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -60,6 +62,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -845,6 +849,7 @@ private fun StepsCard(
             )
         }
         HidePartsRow(group = group, enabled = !locked)
+        ReelsLimitRow(group = group, enabled = !locked)
         HorizontalDivider(
             color = MaterialTheme.colorScheme.outlineVariant,
             modifier = Modifier.padding(top = 8.dp)
@@ -858,6 +863,10 @@ private fun StepsCard(
             onOpenUiHider = {
                 showingHowItWorks = false
                 navViewModel.openRoute(NavigationRoutes.UiHider)
+            },
+            onOpenReels = {
+                showingHowItWorks = false
+                navViewModel.openRoute(NavigationRoutes.Reels)
             },
             onDismiss = { showingHowItWorks = false }
         )
@@ -1052,6 +1061,7 @@ private fun HowItWorksRow(onClick: () -> Unit) {
 private fun StepFeaturesSheet(
     onOpen: (Feature) -> Unit,
     onOpenUiHider: () -> Unit,
+    onOpenReels: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val features = remember { Step.entries.map { it.feature }.distinct() }
@@ -1081,6 +1091,13 @@ private fun StepFeaturesSheet(
             }
             Spacer(modifier = Modifier.height(8.dp))
             UiHiderFeatureTile(onClick = onOpenUiHider)
+            Spacer(modifier = Modifier.height(8.dp))
+            ExtraFeatureTile(
+                icon = Icons.Default.SmartDisplay,
+                title = stringResource(id = R.string.reels_title),
+                subtitle = stringResource(id = R.string.reels_featureSettings_subtitle),
+                onClick = onOpenReels
+            )
         }
     }
 }
@@ -1192,10 +1209,157 @@ private fun HidePartsRow(group: RuleGroup, enabled: Boolean) {
             onCheckedChange = {
                 on = it
                 group.hidesParts = it
+                com.flx_apps.digitaldetox.rules.RuleGroups.onChanged()
             },
             enabled = enabled,
             modifier = Modifier.semantics { contentDescription = title }
         )
+    }
+}
+
+/**
+ * "Limit reels", under the steps, shown only when the group covers an app whose reels Reclaim
+ * recognises. Past the limit the reels of the group's apps close, the rest of the apps stays open.
+ */
+@Composable
+private fun ReelsLimitRow(group: RuleGroup, enabled: Boolean) {
+    val context = LocalContext.current
+    val hasReels = remember(group.id, group.appExceptions) {
+        com.flx_apps.digitaldetox.reels.ReelsSettings.hasReelApps(context, group)
+    }
+    if (!hasReels) return
+    val colors = MaterialTheme.colorScheme
+    var on by remember(group.id) { mutableStateOf(group.limitsReels) }
+    var limit by remember(group.id) { mutableIntStateOf(group.reelLimit) }
+    var picking by remember { mutableStateOf(false) }
+    val title = stringResource(id = R.string.reels_step)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .alpha(if (enabled) 1f else 0.5f)
+            .clickable(enabled = enabled && on) { picking = true }
+            .padding(horizontal = 20.dp, vertical = 10.dp)
+    ) {
+        val tone = brandTone(R.color.orange)
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(40.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(if (on) tone.container else colors.surfaceContainerHighest)
+        ) {
+            Icon(
+                imageVector = Icons.Default.SmartDisplay,
+                contentDescription = null,
+                tint = if (on) tone.content else colors.onSurfaceVariant,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = 14.dp)
+        ) {
+            Text(text = title, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                text = if (on) pluralStringResource(R.plurals.reels_step_on, limit, limit)
+                else stringResource(id = R.string.reels_step_off),
+                style = MaterialTheme.typography.bodySmall,
+                color = if (on && enabled) colors.primary else colors.onSurfaceVariant,
+                textDecoration = if (on && enabled) TextDecoration.Underline else null
+            )
+        }
+        Switch(
+            checked = on,
+            onCheckedChange = {
+                on = it
+                group.limitsReels = it
+                com.flx_apps.digitaldetox.rules.RuleGroups.onChanged()
+            },
+            enabled = enabled,
+            modifier = Modifier.semantics { contentDescription = title }
+        )
+    }
+    if (picking) {
+        var value by remember { mutableFloatStateOf(limit.toFloat()) }
+        AlertDialog(
+            onDismissRequest = { picking = false },
+            title = { Text(title) },
+            text = {
+                Column {
+                    Text(
+                        pluralStringResource(R.plurals.reels_step_on, value.toInt(), value.toInt()),
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    Slider(
+                        value = value,
+                        onValueChange = { value = it },
+                        valueRange = 5f..200f,
+                        steps = 38
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    limit = value.toInt()
+                    group.reelLimit = limit
+                    com.flx_apps.digitaldetox.rules.RuleGroups.onChanged()
+                    picking = false
+                }) { Text(stringResource(R.string.action_save)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { picking = false }) { Text(stringResource(R.string.action_cancel)) }
+            }
+        )
+    }
+}
+
+/** Another feature on the feature sheet, next to the ones behind the steps. */
+@Composable
+private fun ExtraFeatureTile(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val tone = brandTone(R.color.orange)
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = colors.surfaceContainerHigh,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(start = 14.dp, end = 10.dp, top = 14.dp, bottom = 14.dp)
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(tone.container)
+            ) {
+                Icon(imageVector = icon, contentDescription = null, tint = tone.content, modifier = Modifier.size(20.dp))
+            }
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 14.dp)
+            ) {
+                Text(text = title, style = MaterialTheme.typography.bodyLarge)
+                Text(text = subtitle, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = colors.onSurfaceVariant
+            )
+        }
     }
 }
 

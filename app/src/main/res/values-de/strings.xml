@@ -1196,4 +1196,47 @@
     <string name="uiHider_picker_hide">Ausblenden</string>
     <string name="uiHider_picker_show">Panel zeigen</string>
     <string name="uiHider_picker_close">Schließen</string>
+    <string name="reels_title">Reels und Kurzvideos</string>
+    <string name="reels_featureSettings_subtitle">Zählen, was eine Sperre mit Reels-Apps macht, der Zähler auf dem Bildschirm</string>
+    <string name="reels_description">Reclaim erkennt Reels und Kurzvideos in den Apps unten, zählt jedes einmal und misst die Zeit, die du mit ihnen verbringst; die Zahlen findest du unter App-Nutzung. In einer Gruppe kannst du begrenzen, wie viele Reels ihre Apps am Tag zeigen dürfen: danach schließen sich die Reels, der Rest der App bleibt offen. Das Erkennen liest den Bildschirm der App, solange sie vorne ist; das kostet nur in diesen Apps etwas Akku. Apps ändern sich mit Updates, dann kann die Erkennung ein Reel verpassen, bis sie angepasst ist.</string>
+    <string name="reels_counting">Reels erkennen und zählen</string>
+    <string name="reels_counting_subtitle">Heute %d. Reel-Limits brauchen das.</string>
+    <string name="reels_showCounter">Zähler auf dem Bildschirm</string>
+    <string name="reels_showCounter_subtitle">Die heutige Zahl über dem Reel, während du schaust</string>
+    <string name="reels_whenLocked">Wenn eine Gruppe eine App mit Reels sperrt</string>
+    <string name="reels_whenLocked_wholeApp">Die ganze App sperren</string>
+    <string name="reels_whenLocked_wholeApp_subtitle">Wie jede andere App, mit dem Sperrmodus unter Warten und sperren</string>
+    <string name="reels_whenLocked_onlyReels">Nur die Reels schließen</string>
+    <string name="reels_whenLocked_onlyReels_subtitle">Nachrichten, Profile und Suche bleiben offen; jedes geöffnete Reel schließt sich wieder</string>
+    <string name="reels_exceptions">Ausnahmen</string>
+    <string name="reels_allowDm">In Instagram-Nachrichten gesendete Reels</string>
+    <string name="reels_allowDm_subtitle">Bleiben trotz Limit oder Sperre offen, damit du das Reel eines Freundes noch ansehen kannst</string>
+    <string name="reels_supported">Erkannte Apps</string>
+    <string name="reels_credit">Reel-Erkennung und -Zählung stammen aus Curbox (github.com/curbox-app/curbox-android), GPL-3.0.</string>
+    <string name="reels_step">Reels begrenzen</string>
+    <string name="reels_step_off">Eine tägliche Zahl an Reels für diese Apps</string>
+    <string name="reels_closed_limit">Reel-Limit für heute erreicht</string>
+    <string name="reels_closed_lock">Reels sind gerade gesperrt</string>
+    <string name="reels_sentence_lockOnlyReels">Werden sie gesperrt, verlieren Apps mit Reels nur ihre Reels.</string>
+    <string name="reels_stats_title">Reels und Kurzvideos</string>
+    <string name="reels_stats_time">Reels geschaut</string>
+    <string name="reels_stats_empty">In diesem Zeitraum wurden keine Reels gezählt.</string>
+    <string name="uiHider_sentence">Teile der Apps werden ausgeblendet.</string>
+    <string name="about_reportIssue_subtitle">Auf Reclaims GitHub-Seite</string>
+    <plurals name="reels_step_on">
+        <item quantity="one">Höchstens %d Reel am Tag</item>
+        <item quantity="other">Höchstens %d Reels am Tag</item>
+    </plurals>
+    <plurals name="reels_sentence_limit">
+        <item quantity="one">Nach %d Reel am Tag schließen sich ihre Reels.</item>
+        <item quantity="other">Nach %d Reels am Tag schließen sich ihre Reels.</item>
+    </plurals>
+    <plurals name="reels_stats_watched">
+        <item quantity="one">Reel geschaut</item>
+        <item quantity="other">Reels geschaut</item>
+    </plurals>
+    <plurals name="reels_stats_appLine">
+        <item quantity="one">%1$d Reel · %2$s</item>
+        <item quantity="other">%1$d Reels · %2$s</item>
+    </plurals>
 </resources>
