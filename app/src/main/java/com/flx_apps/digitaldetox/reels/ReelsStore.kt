@@ -39,22 +39,50 @@ object ReelsStore {
             val f = File(context.applicationContext.filesDir, FILE)
             file = f
             if (!f.exists()) return
-            runCatching {
-                val root = JSONObject(f.readText())
-                for (date in root.keys()) {
-                    val apps = root.getJSONObject(date)
-                    val map = HashMap<String, LongArray>()
-                    for (pkg in apps.keys()) {
-                        val a = apps.getJSONArray(pkg)
-                        if (pkg == HOURS_KEY) {
-                            hours[date] = IntArray(24) { a.optInt(it) }
-                            continue
-                        }
-                        map[pkg] = longArrayOf(a.optLong(0), a.optLong(1))
-                    }
-                    days[date] = map
+            runCatching { add(JSONObject(f.readText())) }
+                .onFailure { Timber.w(it, "Reels: could not read the stored counts") }
+        }
+    }
+
+    /** Adds the days of [root], keeping the larger number where a day is here already. */
+    private fun add(root: JSONObject) {
+        for (date in root.keys()) {
+            val apps = root.optJSONObject(date) ?: continue
+            val map = days.getOrPut(date) { HashMap() }
+            for (pkg in apps.keys()) {
+                val a = apps.optJSONArray(pkg) ?: continue
+                if (pkg == HOURS_KEY) {
+                    val known = hours[date]
+                    hours[date] = IntArray(24) { maxOf(a.optInt(it), known?.get(it) ?: 0) }
+                    continue
                 }
-            }.onFailure { Timber.w(it, "Reels: could not read the stored counts") }
+                val known = map[pkg]
+                map[pkg] = longArrayOf(
+                    maxOf(a.optLong(0), known?.get(0) ?: 0L), maxOf(a.optLong(1), known?.get(1) ?: 0L)
+                )
+            }
+        }
+    }
+
+    /** Every day that is kept, the way the file holds them. */
+    fun export(context: Context): JSONObject {
+        init(context)
+        return synchronized(lock) { toJson() }
+    }
+
+    /** Takes over the days [export] wrote, and writes them down right away. */
+    fun merge(context: Context, exported: JSONObject) {
+        init(context)
+        synchronized(lock) { add(exported) }
+        flush()
+    }
+
+    private fun toJson(): JSONObject = JSONObject().apply {
+        days.forEach { (date, apps) ->
+            put(date, JSONObject().apply {
+                apps.forEach { (pkg, v) -> put(pkg, JSONArray().put(v[0]).put(v[1])) }
+                hours[date]?.let { h -> put(HOURS_KEY, JSONArray().apply { h.forEach { put(it) } }) }
+            })
         }
     }
 
@@ -134,14 +162,7 @@ object ReelsStore {
             val cutoff = LocalDate.now().minusDays(KEEP_DAYS).toString()
             days.keys.filter { it < cutoff }.forEach { days.remove(it) }
             hours.keys.filter { it < cutoff }.forEach { hours.remove(it) }
-            json = JSONObject().apply {
-                days.forEach { (date, apps) ->
-                    put(date, JSONObject().apply {
-                        apps.forEach { (pkg, v) -> put(pkg, JSONArray().put(v[0]).put(v[1])) }
-                        hours[date]?.let { h -> put(HOURS_KEY, JSONArray().apply { h.forEach { put(it) } }) }
-                    })
-                }
-            }.toString()
+            json = toJson().toString()
         }
         runCatching {
             val tmp = File(target.parentFile, "$FILE.tmp")

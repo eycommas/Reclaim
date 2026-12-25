@@ -1,5 +1,10 @@
 package com.flx_apps.digitaldetox.ui.screens.about
 
+import dagger.hilt.android.EntryPointAccessors
+import com.flx_apps.digitaldetox.system_integration.UsageStatsSnapshotEntryPoint
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material3.Checkbox
+import androidx.compose.foundation.clickable
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -68,6 +73,9 @@ fun ConfigBackupTiles() {
     val scope = rememberCoroutineScope()
     var preview by remember { mutableStateOf<ConfigBackup.Preview?>(null) }
     var busy by remember { mutableStateOf(false) }
+    var choosingExport by remember { mutableStateOf(false) }
+    // survives the file picker, which can take the activity down with it
+    var exportsUsage by rememberSaveable { mutableStateOf(false) }
     val commitmentPasswordToken by CommitmentPasswordFeature.stateToken.collectAsState()
     val brakeToken by EmergencyBrakeFeature.stateToken.collectAsState()
     // a file from before the brake would put looser settings back over it
@@ -91,11 +99,12 @@ fun ConfigBackupTiles() {
         scope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
-                    val content = ConfigBackup.export()
+                    val usage = if (exportsUsage) usageRepository(context).exportUsage() else null
+                    val content = ConfigBackup.export(usage)
                     context.contentResolver.openOutputStream(uri, "wt")?.use {
                         it.write(content.toByteArray())
                     } ?: error("no output stream for $uri")
-                    displayName(context, uri) ?: ConfigBackup.suggestedFileName()
+                    displayName(context, uri) ?: ConfigBackup.suggestedFileName(exportsUsage)
                 }.onFailure { Timber.w(it, "Could not write the settings file") }
             }
             busy = false
@@ -120,7 +129,7 @@ fun ConfigBackupTiles() {
             }
             busy = false
             result.onSuccess {
-                if (it.values.isEmpty()) {
+                if (it.values.isEmpty() && it.file.usage == null) {
                     Toast.makeText(context, nothingApplies, Toast.LENGTH_LONG).show()
                 } else {
                     preview = it
@@ -137,7 +146,7 @@ fun ConfigBackupTiles() {
         title = stringResource(id = R.string.about_backup_export),
         subtitle = stringResource(id = R.string.about_backup_export_subtitle),
         enabled = !busy,
-        onClick = { exportLauncher.launch(ConfigBackup.suggestedFileName()) }
+        onClick = { choosingExport = true }
     )
     LinkTile(
         icon = if (restoreLocked) Icons.Default.Lock else Icons.Default.SettingsBackupRestore,
@@ -155,20 +164,39 @@ fun ConfigBackupTiles() {
         onClick = { importLauncher.launch(arrayOf(ConfigBackup.MIME_TYPE, "text/plain", "*/*")) }
     )
 
+    if (choosingExport) {
+        ExportDialog(
+            withUsage = exportsUsage,
+            onWithUsageChange = { exportsUsage = it },
+            onConfirm = {
+                choosingExport = false
+                exportLauncher.launch(ConfigBackup.suggestedFileName(exportsUsage))
+            },
+            onDismiss = { choosingExport = false }
+        )
+    }
+
     preview?.let { pending ->
         var restoring by remember(pending) { mutableStateOf(false) }
+        var restoresUsage by remember(pending) { mutableStateOf(pending.file.usage != null) }
         RestorePreviewDialog(
             preview = pending,
             restoring = restoring,
+            restoresUsage = restoresUsage,
+            onRestoresUsageChange = { restoresUsage = it },
             onConfirm = {
                 restoring = true
                 scope.launch {
-                    val written = withContext(Dispatchers.IO) {
-                        runCatching { ConfigBackup.import(pending.values) }
-                            .onFailure { Timber.w(it, "Could not write the settings back") }
-                            .getOrDefault(0)
+                    val restored = withContext(Dispatchers.IO) {
+                        runCatching {
+                            // the history first: the restart comes right after the settings
+                            val usage = pending.file.usage?.takeIf { restoresUsage }
+                            usage?.let { usageRepository(context).importUsage(it) }
+                            ConfigBackup.import(pending.values) > 0 || usage != null
+                        }.onFailure { Timber.w(it, "Could not write the settings back") }
+                            .getOrDefault(false)
                     }
-                    if (written > 0) {
+                    if (restored) {
                         ConfigBackup.restartApp(context)
                     } else {
                         restoring = false
@@ -179,6 +207,68 @@ fun ConfigBackupTiles() {
             },
             onDismiss = { if (!restoring) preview = null }
         )
+    }
+}
+
+private fun usageRepository(context: Context) = EntryPointAccessors.fromApplication(
+    context.applicationContext, UsageStatsSnapshotEntryPoint::class.java
+).repository()
+
+/** What goes into the file, before the picker asks where to put it. */
+@Composable
+private fun ExportDialog(
+    withUsage: Boolean,
+    onWithUsageChange: (Boolean) -> Unit,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(id = R.string.about_backup_export)) },
+        text = {
+            Column {
+                Text(
+                    text = stringResource(id = R.string.about_backup_export_dialog),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                CheckRow(
+                    text = stringResource(id = R.string.about_backup_export_usage),
+                    checked = withUsage,
+                    onCheckedChange = onWithUsageChange,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+                Text(
+                    text = stringResource(id = R.string.about_backup_export_usage_description),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirm) { Text(stringResource(id = R.string.action_save)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(id = R.string.action_cancel)) }
+        }
+    )
+}
+
+@Composable
+private fun CheckRow(
+    text: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(enabled = enabled) { onCheckedChange(!checked) }
+    ) {
+        Checkbox(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
+        Text(text = text, style = MaterialTheme.typography.bodyMedium)
     }
 }
 
@@ -196,6 +286,8 @@ private fun displayName(context: Context, uri: Uri): String? = runCatching {
 private fun RestorePreviewDialog(
     preview: ConfigBackup.Preview,
     restoring: Boolean,
+    restoresUsage: Boolean,
+    onRestoresUsageChange: (Boolean) -> Unit,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -265,8 +357,27 @@ private fun RestorePreviewDialog(
                     },
                     style = MaterialTheme.typography.bodyMedium
                 )
+                val usage = preview.file.usage
+                if (usage != null) {
+                    val days = remember(usage) { usage.dayCount }
+                    CheckRow(
+                        text = pluralStringResource(
+                            id = R.plurals.about_backup_preview_usage, count = days, days
+                        ),
+                        checked = restoresUsage,
+                        enabled = !restoring,
+                        onCheckedChange = onRestoresUsageChange,
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                }
                 Text(
-                    text = stringResource(id = R.string.about_backup_preview_excluded),
+                    text = stringResource(
+                        id = if (usage != null) {
+                            R.string.about_backup_preview_excluded_withUsage
+                        } else {
+                            R.string.about_backup_preview_excluded
+                        }
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 8.dp)

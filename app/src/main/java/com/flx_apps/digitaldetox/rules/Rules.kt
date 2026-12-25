@@ -8,6 +8,8 @@ import com.flx_apps.digitaldetox.DetoxDroidApplication
 import com.flx_apps.digitaldetox.feature_types.Feature
 import com.flx_apps.digitaldetox.feature_types.NeedsPermissionsFeature
 import com.flx_apps.digitaldetox.features.DisableAppsFeature
+import com.flx_apps.digitaldetox.features.DisableAppsMode
+import com.flx_apps.digitaldetox.features.DoomScrollingSensitivity
 import com.flx_apps.digitaldetox.features.EmergencyBrakeFeature
 import com.flx_apps.digitaldetox.features.FeaturesProvider
 import com.flx_apps.digitaldetox.features.GrayscaleAppsFeature
@@ -41,7 +43,7 @@ object Rules {
      * @param subject what the step features are told is in front: the app, or for a website the
      * most specific entry any group lists it under (or the page's own site under "every website
      * except"). An identity for waits, cooldowns and block screens, nothing more.
-     * @param covering the groups whose schedule is open
+     * @param covering the groups whose schedule is open and that no pause suspends
      * @param braked the groups a running brake makes gray or locks it for, whatever their
      * schedule; none without a brake
      * @param brake what a running brake does to it: the strictest [RuleGroup.brakeMode] of every
@@ -86,8 +88,13 @@ object Rules {
         data object Gray : GrayDecision
     }
 
-    /** A scroll break after [afterMs] of sustained scrolling, from the strictest covering group. */
-    data class ScrollBreak(val afterMs: Long)
+    /**
+     * A scroll break after [afterMs] of sustained scrolling, judged at [sensitivity] and followed
+     * by a cooldown of [cooldownMs]. Each is the strictest of the covering groups' own.
+     */
+    data class ScrollBreak(
+        val afterMs: Long, val sensitivity: DoomScrollingSensitivity, val cooldownMs: Long
+    )
 
     @Volatile
     private var current: Foreground? = null
@@ -117,7 +124,7 @@ object Rules {
             }
             if (group.appliesTo(entry)) Coverage(group, entry) else null
         }
-        val covering = members.filter { it.group.isActiveAt(now) }
+        val covering = members.filter { it.group.isActiveAt(now) && !it.group.isPaused }
         val braking = EmergencyBrakeFeature.isBraking()
         val braked = if (braking) members.filter { it.group.brakeMode != BrakeMode.AS_USUAL } else emptyList()
         val brake = when {
@@ -142,28 +149,19 @@ object Rules {
     fun onForeground(app: String, page: WebPage?): Foreground {
         val foreground = resolve(app, page)
         current = foreground
-        GroupBudgets.onForeground(foreground.groups().filter(::countsThroughPause))
+        GroupBudgets.onForeground(foreground.groups())
         return foreground
     }
 
     /**
-     * Whether [group]'s budget counts now. A pause suspends the steps, and the time under one is
-     * not counted against a budget either, unless a step that hangs on the budget keeps running
-     * through it: a lock or a gray-after-a-while whose feature the pause leaves alone would
-     * otherwise judge against a count that stands still, for as many pauses as the user takes.
+     * A pause began or ended. The groups it suspends cover nothing while it runs (see [resolve]),
+     * so their budgets stop, and the ones it leaves alone go on.
      */
-    private fun countsThroughPause(group: RuleGroup): Boolean {
-        if (!PauseButtonFeature.isPausing()) return true
-        val locksOnBudget = group.locks && !PauseButtonFeature.isFeaturePaused(DisableAppsFeature)
-        val graysOnBudget = group.grays && !group.graysFromStart &&
-                !PauseButtonFeature.isFeaturePaused(GrayscaleAppsFeature)
-        return locksOnBudget || graysOnBudget
-    }
-
-    /** A pause began: the budgets it suspends stop, the ones it leaves alone go on. */
     fun onPauseChanged() {
-        val foreground = current ?: return
-        GroupBudgets.onForeground(foreground.groups().filter(::countsThroughPause))
+        val before = current ?: return
+        val foreground = resolve(before.app, before.page)
+        current = foreground
+        GroupBudgets.onForeground(foreground.groups())
     }
 
     /**
@@ -241,13 +239,30 @@ object Rules {
     }
 
     /**
+     * The groups that have [subject] gray right now, whose [RuleGroup.grayLook] decides how: the
+     * ones whose gray step is reached, and the ones a brake makes gray. None for an app only the
+     * brake grays, see [brakesAsOther].
+     */
+    fun grayingGroups(subject: String): List<RuleGroup> {
+        val foreground = foregroundOf(subject)
+        val reached = foreground.covering.map { it.group }.filter { GroupBudgets.isGrayReached(it) }
+        return (reached + foreground.braked.map { it.group }).distinctBy { it.id }
+    }
+
+    /**
      * The scroll break [subject] gets, or null when no covering group has the step. A group the
      * brake makes gray has its scroll break outside its schedule too.
      */
     fun scrollBreak(subject: String): ScrollBreak? {
         val foreground = foregroundOf(subject)
-        return (foreground.covering + foreground.braked).map { it.group }.filter { it.breaksScrolling }
-            .minOfOrNull { it.scrollBreakAfterMs }?.let { ScrollBreak(it) }
+        val groups = (foreground.covering + foreground.braked).map { it.group }
+            .filter { it.breaksScrolling }
+        if (groups.isEmpty()) return null
+        return ScrollBreak(
+            afterMs = groups.minOf { it.scrollBreakAfterMs },
+            sensitivity = groups.maxOf { it.scrollBreak.detectionSensitivity },
+            cooldownMs = groups.maxOf { it.scrollBreak.cooldownTime }
+        )
     }
 
     /**
@@ -255,17 +270,28 @@ object Rules {
      * under a brake those of the groups set to lock. Websites are not in it, they are held back by
      * the block screen when shown.
      */
-    fun lockedApps(now: LocalDateTime = RulesClock.now()): Set<String> {
+    fun lockedApps(now: LocalDateTime = RulesClock.now()): Set<String> = lockedModes(now).keys
+
+    /**
+     * How each of the [lockedApps] is kept away: the [RuleGroup.lockMode] of the group that locks
+     * it, the strictest where several do.
+     */
+    fun lockedModes(now: LocalDateTime = RulesClock.now()): Map<String, DisableAppsMode> {
         val braking = EmergencyBrakeFeature.isBraking()
-        val result = mutableSetOf<String>()
+        val result = mutableMapOf<String, DisableAppsMode>()
         RuleGroups.enabled().filter { it.canHoldBackApps }.forEach { group ->
-            val holds = group.locks && group.isActiveAt(now) &&
+            val holds = group.locks && group.isActiveAt(now) && !group.isPaused &&
                     (!group.hasBudget || GroupBudgets.isExhausted(group))
             val brakes = braking && group.brakeMode == BrakeMode.LOCK
             if (!holds && !brakes) return@forEach
             val apps = Websites.appsOf(group.appExceptions)
             // a brake locks whole apps; a lock leaves apps with reels to ReelsEngine, if so set
-            result += if (brakes) apps else apps.filterNot { leavesLockToReels(group, it) }
+            (if (brakes) apps else apps.filterNot { leavesLockToReels(group, it) }).forEach { app ->
+                val other = result[app]
+                if (other == null || other.strength < group.lockMode.strength) {
+                    result[app] = group.lockMode
+                }
+            }
         }
         result.remove(ownPackage)
         return result
@@ -302,8 +328,11 @@ object Rules {
     }
 
     /** The steps a running brake takes that miss a permission, see [stepsMissingPermission]. */
-    fun brakeStepsMissingPermission(context: Context): Set<Step> =
-        missingPermission(context, brakeSteps())
+    fun brakeStepsMissingPermission(context: Context): Set<Step> {
+        val grayed = RuleGroups.enabled().filter { it.brakeMode == BrakeMode.GRAY }.map { it.grayLook }
+        val others = listOfNotNull(GrayscaleAppsFeature.takeIf { EmergencyBrakeFeature.graysOthers })
+        return missingPermission(context, brakeSteps(), grayed + others)
+    }
 
     /**
      * The steps of [group] (or of every switched-on group) whose feature is missing a permission
@@ -312,14 +341,23 @@ object Rules {
      */
     fun stepsMissingPermission(context: Context, group: RuleGroup? = null): Set<Step> {
         val groups = group?.let { listOf(it) } ?: RuleGroups.enabled()
-        return missingPermission(context, groups.flatMap { it.steps }.toSet())
+        return missingPermission(
+            context, groups.flatMap { it.steps }.toSet(),
+            groups.filter { it.grays }.map { it.grayLook }
+        )
     }
 
-    private fun missingPermission(context: Context, steps: Set<Step>): Set<Step> =
-        steps.filterTo(mutableSetOf()) { step ->
-            val feature = step.feature
+    /** @param looks how gray is meant to look where [steps] has the gray step */
+    private fun missingPermission(
+        context: Context, steps: Set<Step>, looks: List<GrayLook>
+    ): Set<Step> = steps.filterTo(mutableSetOf()) { step ->
+        val feature = step.feature
+        if (step == Step.GRAY) {
+            looks.any { !GrayscaleAppsFeature.canShow(context, it) }
+        } else {
             feature is NeedsPermissionsFeature && !feature.hasPermissions(context)
         }
+    }
 
     /**
      * Judges the app in front again without a window event: a budget ran out, a group's window
@@ -356,7 +394,8 @@ object Rules {
         if (active == lastActiveGroupIds && windows == lastBudgetWindows) return false
         lastActiveGroupIds = active
         lastBudgetWindows = windows
-        if (DetoxDroidAccessibilityService.updateState() == DetoxDroidState.Active) {
+        // under a pause as well: the groups it leaves alone go by their schedule
+        if (DetoxDroidAccessibilityService.updateState() != DetoxDroidState.Inactive) {
             reevaluateForeground()
             onMain { DisableAppsFeature.onLocksChanged(DetoxDroidApplication.appContext) }
         }
@@ -384,9 +423,11 @@ object Rules {
             val activeBefore = FeaturesProvider.activeFeatures
             FeaturesProvider.reloadActiveFeatures()
             val activeAfter = FeaturesProvider.activeFeatures
-            if (DetoxDroidAccessibilityService.updateState() == DetoxDroidState.Active) {
+            if (DetoxDroidAccessibilityService.updateState() != DetoxDroidState.Inactive) {
                 activeBefore.filter { it !in activeAfter }.forEach { it.onPause(context) }
-                activeAfter.filter { it !in activeBefore }.forEach { it.onStart(context) }
+                PauseButtonFeature.startUnlessPaused(context, activeAfter - activeBefore)
+                // which features a pause suspends hangs on which groups use them
+                PauseButtonFeature.syncSuspendedFeatures(context)
             }
             lastActiveGroupIds = RuleGroups.active().mapTo(mutableSetOf()) { it.id }
             lastBudgetWindows = budgetWindows()

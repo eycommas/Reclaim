@@ -1,5 +1,6 @@
 package com.flx_apps.digitaldetox.ui.screens.feature.grayscale_apps
 
+import com.flx_apps.digitaldetox.ui.screens.feature.LocalSettingsGroup
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -89,6 +90,9 @@ import kotlin.math.roundToInt
 fun GrayscaleAppsFeatureSettingsSection(
     viewModel: GrayscaleAppsFeatureSettingsViewModel = viewModel()
 ) {
+    // before anything below reads it: the tiles share this view model
+    val group = LocalSettingsGroup.current
+    remember(viewModel, group) { viewModel.bind(group) }
     // The Shizuku wizard lives on this screen and comes back to it, and granting
     // WRITE_SECURE_SETTINGS moves the screen filter from "on" to "off" under the AUTO rule. Nothing
     // re-reads that on its own, so the view model would keep showing a filter that stopped running.

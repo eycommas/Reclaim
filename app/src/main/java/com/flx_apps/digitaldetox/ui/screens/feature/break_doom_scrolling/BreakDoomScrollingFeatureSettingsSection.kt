@@ -1,5 +1,7 @@
 package com.flx_apps.digitaldetox.ui.screens.feature.break_doom_scrolling
 
+import androidx.compose.runtime.remember
+import com.flx_apps.digitaldetox.ui.screens.feature.LocalSettingsGroup
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Balance
@@ -36,6 +38,9 @@ import kotlin.math.roundToInt
 fun BreakDoomScrollingFeatureSettingsSection(
     viewModel: BreakDoomScrollingFeatureSettingsViewModel = viewModel()
 ) {
+    // before anything below reads it: the tiles share this view model
+    val group = LocalSettingsGroup.current
+    remember(viewModel, group) { viewModel.bind(group) }
     SectionHeader(title = stringResource(id = R.string.feature_doomScrolling_sensitivity))
     Text(
         text = stringResource(id = R.string.feature_doomScrolling_sensitivity_description),

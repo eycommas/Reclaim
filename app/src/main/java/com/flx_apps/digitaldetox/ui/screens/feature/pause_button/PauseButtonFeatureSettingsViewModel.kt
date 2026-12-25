@@ -1,5 +1,7 @@
 package com.flx_apps.digitaldetox.ui.screens.feature.pause_button
 
+import com.flx_apps.digitaldetox.rules.RuleGroups
+import com.flx_apps.digitaldetox.rules.GroupId
 import android.app.Application
 import android.os.Build
 import android.view.KeyEvent
@@ -7,8 +9,6 @@ import android.widget.Toast
 import androidx.annotation.RequiresApi
 import androidx.lifecycle.AndroidViewModel
 import com.flx_apps.digitaldetox.R
-import com.flx_apps.digitaldetox.feature_types.Feature
-import com.flx_apps.digitaldetox.feature_types.FeatureId
 import com.flx_apps.digitaldetox.features.PauseButtonFeature
 import com.flx_apps.digitaldetox.system_integration.DetoxDroidAccessibilityService
 import com.flx_apps.digitaldetox.system_integration.PauseTileService
@@ -26,7 +26,7 @@ import javax.inject.Inject
  * We use an enum, as only one dialog can be shown at a time.
  */
 enum class PauseButtonFeatureSettingsViewModelDialog {
-    NONE, PAUSE_DURATION, TIME_BETWEEN_PAUSES_DURATION, PICK_HARDWARE_KEY, AFFECTED_FEATURES
+    NONE, PAUSE_DURATION, TIME_BETWEEN_PAUSES_DURATION, PICK_HARDWARE_KEY, AFFECTED_GROUPS
 }
 
 /**
@@ -60,25 +60,33 @@ class PauseButtonFeatureSettingsViewModel @Inject constructor(application: Appli
     private val _hardwareKey = MutableStateFlow(PauseButtonFeature.hardwareKey)
     val hardwareKey = _hardwareKey.asStateFlow()
 
-    /** All features a pause can affect (every [com.flx_apps.digitaldetox.feature_types.PausableFeature]). */
-    val pausableFeatures: List<Feature> = PauseButtonFeature.pausableFeatures
+    /** The groups a pause leaves running, see [PauseButtonFeature.pauseExemptGroupIds]. */
+    private val _pauseExemptGroupIds = MutableStateFlow(PauseButtonFeature.pauseExemptGroupIds)
+    val pauseExemptGroupIds = _pauseExemptGroupIds.asStateFlow()
 
-    /** The features a pause should NOT affect (kept running through a pause). */
-    private val _pauseExemptFeatureIds = MutableStateFlow(PauseButtonFeature.pauseExemptFeatureIds)
-    val pauseExemptFeatureIds = _pauseExemptFeatureIds.asStateFlow()
+    /** Sets whether a pause suspends the group with [groupId]. */
+    fun setGroupAffectedByPause(groupId: GroupId, affected: Boolean) {
+        val existing = RuleGroups.all.mapTo(mutableSetOf()) { it.id }
+        val exempt = _pauseExemptGroupIds.value.filterTo(mutableSetOf()) { it in existing }
+        if (affected) exempt -= groupId else exempt += groupId
+        PauseButtonFeature.pauseExemptGroupIds = exempt
+        _pauseExemptGroupIds.value = exempt
+        applyToRunningPause()
+    }
 
-    /**
-     * Sets whether a pause affects [featureId]. Affected features are suspended during a pause;
-     * unaffected ones keep running. Persisted as an exclusion set on [PauseButtonFeature].
-     */
-    fun setFeatureAffectedByPause(featureId: FeatureId, affected: Boolean) {
-        val newExempt = if (affected) {
-            _pauseExemptFeatureIds.value - featureId
-        } else {
-            _pauseExemptFeatureIds.value + featureId
-        }
-        PauseButtonFeature.pauseExemptFeatureIds = newExempt
-        _pauseExemptFeatureIds.value = newExempt
+    /** Whether a pause also lifts Do Not Disturb, see [PauseButtonFeature.pausesDoNotDisturb]. */
+    private val _pausesDoNotDisturb = MutableStateFlow(PauseButtonFeature.pausesDoNotDisturb)
+    val pausesDoNotDisturb = _pausesDoNotDisturb.asStateFlow()
+
+    fun setPausesDoNotDisturb(affected: Boolean) {
+        PauseButtonFeature.pausesDoNotDisturb = affected
+        _pausesDoNotDisturb.value = affected
+        applyToRunningPause()
+    }
+
+    /** A pause that is running follows the new choice at once. */
+    private fun applyToRunningPause() {
+        if (PauseButtonFeature.isPausing()) PauseButtonFeature.onAffectedChanged(getApplication())
     }
 
     private val _newHardwareKeySelection = MutableStateFlow(KeyEvent.KEYCODE_UNKNOWN)

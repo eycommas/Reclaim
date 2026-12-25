@@ -40,6 +40,12 @@ object GroupBudgets {
         /** The window [usedMs] belongs to, see [windowKeyOf]. */
         var windowKey: String by DataStoreProperty(stringPreferencesKey("${id}_budgetWindow"), "")
 
+        /**
+         * What the group covered and when, the last time its apps' real use was taken over, see
+         * [needsSeeding]. Blank for a group that never had a budget here.
+         */
+        var seededFor: String by DataStoreProperty(stringPreferencesKey("${id}_budgetSeed"), "")
+
         /** When the running session started, in wall-clock ms, or 0 without one. */
         var sessionSinceMs: Long = 0L
     }
@@ -148,6 +154,66 @@ object GroupBudgets {
         mainHandler.removeCallbacks(thresholdCheck)
         mainHandler.removeCallbacks(checkpoint)
         checkpointPending = false
+    }
+
+    /**
+     * What decides which use counts against the budget: the apps and websites, the schedule and
+     * the period. The budget itself is not in it, a longer or shorter one counts the same minutes.
+     */
+    private fun coverageOf(group: RuleGroup): String = listOf(
+        group.appExceptionListType, group.websiteListType, group.appExceptions.sorted(),
+        group.scheduleRules.map { it.toString() }.sorted(), group.budgetPeriod
+    ).joinToString("|").hashCode().toString()
+
+    /**
+     * Whether the group's apps may have been used in the current window without the group having
+     * counted it: the group is new, just got its budget, or covers other apps or hours than
+     * before. [GroupUseSeeder] then takes over what the phone recorded.
+     */
+    @Synchronized
+    fun needsSeeding(group: RuleGroup): Boolean {
+        val state = stateOf(group)
+        if (!group.hasBudget) {
+            // nothing is counted without a budget, so a budget given later starts from the record
+            if (state.seededFor.isNotEmpty()) state.seededFor = ""
+            return false
+        }
+        return state.seededFor != coverageOf(group)
+    }
+
+    /**
+     * Leaves the count of a group that has been counting all along as it is. A group that has not
+     * counted anything yet is left for [GroupUseSeeder].
+     */
+    @Synchronized
+    fun acceptUseAsIs(group: RuleGroup) {
+        val state = stateOf(group)
+        if (group.hasBudget && state.windowKey.isNotEmpty()) state.seededFor = coverageOf(group)
+    }
+
+    /**
+     * Takes over [recordedMs], what the phone recorded for the group's apps since [windowStart].
+     * It only ever raises the count: what the group counted itself is exact, and an app taken off
+     * the list does not hand its minutes back.
+     * @return whether the count changed, or null when the window has moved on in the meantime and
+     * the record no longer fits
+     */
+    @Synchronized
+    fun seed(
+        group: RuleGroup, recordedMs: Long, windowStart: LocalDateTime,
+        nowMs: Long = RulesClock.nowMs()
+    ): Boolean? {
+        val state = stateOf(group)
+        rollWindow(group, state, nowMs)
+        if (state.windowKey != windowKeyOf(windowStart, group.budgetPeriod)) return null
+        state.seededFor = coverageOf(group)
+        // the record includes the session that is running right now
+        val sessionMs =
+            if (state.sessionSinceMs > 0L) (nowMs - state.sessionSinceMs).coerceAtLeast(0L) else 0L
+        val beforeMs = recordedMs - sessionMs
+        if (beforeMs <= state.usedMs) return false
+        state.usedMs = beforeMs
+        return true
     }
 
     /** Drops what is kept for a group that is gone. */

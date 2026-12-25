@@ -4,6 +4,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.flx_apps.digitaldetox.data.DataStoreProperty
 import com.flx_apps.digitaldetox.data.DataStorePropertyTransformer
 import com.flx_apps.digitaldetox.feature_types.AppExceptionListType
@@ -12,7 +13,10 @@ import com.flx_apps.digitaldetox.feature_types.SupportsAppExceptionsFeature
 import com.flx_apps.digitaldetox.feature_types.SupportsScheduleFeature
 import com.flx_apps.digitaldetox.features.BreakDoomScrollingFeature
 import com.flx_apps.digitaldetox.features.DisableAppsFeature
+import com.flx_apps.digitaldetox.features.DisableAppsMode
 import com.flx_apps.digitaldetox.features.GrayscaleAppsFeature
+import com.flx_apps.digitaldetox.features.PauseButtonFeature
+import com.flx_apps.digitaldetox.uihider.UiHiderSettings
 import com.flx_apps.digitaldetox.util.RulesClock
 import com.flx_apps.digitaldetox.websites.Websites
 import java.time.LocalDateTime
@@ -31,8 +35,8 @@ enum class BudgetPeriod {
 
 /**
  * What a group does to its apps and websites, in the order the steps take hold. Each step is run
- * by one of the features, which the group screen reaches for the parts that are about the phone
- * rather than about the group.
+ * by one of the features, the way the group's own settings for it say ([RuleGroup.lockMode],
+ * [RuleGroup.grayLook], [RuleGroup.scrollBreak]).
  */
 enum class Step(val feature: Feature) {
     /** Every open waits first, see [RuleGroup.waitBeforeOpeningMs]. */
@@ -144,6 +148,51 @@ class RuleGroup internal constructor(val id: GroupId) :
     var hidesParts: Boolean by DataStoreProperty(booleanPreferencesKey("${id}_hidesParts"), false)
 
     /**
+     * The ids of the UI hider's rules that run for this group's apps while [hidesParts] is on. The
+     * rules themselves are shared by all groups, see [UiHiderSettings].
+     */
+    var uiHiderRules: Set<String> by DataStoreProperty(
+        stringSetPreferencesKey("${id}_uiHiderRules"), UiHiderSettings.legacyEnabledIds
+    )
+
+    /** How the group's lock keeps an app away. Apps of several locking groups get the strictest. */
+    var lockMode: DisableAppsMode by DataStoreProperty(
+        stringPreferencesKey("${id}_lockMode"),
+        DisableAppsFeature.operationMode,
+        dataTransformer = DataStorePropertyTransformer.EnumStorePropertyTransformer(
+            DisableAppsMode::class.java
+        )
+    )
+
+    /** How the group's apps look while they are gray. */
+    val grayLook: GrayLook = GroupGrayLook(id)
+
+    /** How scrolling in the group's apps is judged, and how long a break lasts. */
+    val scrollBreak: ScrollBreakSettings = GroupScrollBreakSettings(id)
+
+    /**
+     * Writes down the settings above as they stand. Until then a group that never set one follows
+     * what was shared by all groups before 3.10, and would change along with it.
+     */
+    internal fun keepOwnSettings() {
+        lockMode = lockMode
+        uiHiderRules = uiHiderRules
+        with(grayLook) {
+            systemGrayscale = systemGrayscale
+            extraDim = extraDim
+            screenFilterMode = screenFilterMode
+            screenFilterIntensity = screenFilterIntensity
+            screenFilterBlur = screenFilterBlur
+            screenFilterShade = screenFilterShade
+            ignoreNonFullScreenApps = ignoreNonFullScreenApps
+        }
+        with(scrollBreak) {
+            cooldownTime = cooldownTime
+            detectionSensitivity = detectionSensitivity
+        }
+    }
+
+    /**
      * Whether the group holds back its apps' reels: every one with [reelsBlockAll], else past
      * [reelLimit] a day across its apps. The rest of the apps stays usable, see
      * [com.flx_apps.digitaldetox.reels.ReelsEngine].
@@ -241,11 +290,14 @@ class RuleGroup internal constructor(val id: GroupId) :
     fun usesFeature(feature: Feature): Boolean = steps.any { it.feature == feature }
 
     /**
-     * Whether the group counts right now: switched on and inside its schedule. What a running
-     * brake does on top is up to [brakeMode].
+     * Whether the group counts at that time: switched on and inside its schedule. What a running
+     * brake does on top is up to [brakeMode], and a pause is looked at apart, see [isPaused].
      */
     fun isActiveAt(atDateTime: LocalDateTime = RulesClock.now()): Boolean =
         isEnabled && isScheduled(atDateTime)
+
+    /** Whether a running pause suspends the group: none of its steps, and no budget, runs. */
+    val isPaused: Boolean get() = PauseButtonFeature.isGroupPaused(id)
 
     /**
      * Puts the fields back into the shape the rest of the app relies on: a gray threshold is a

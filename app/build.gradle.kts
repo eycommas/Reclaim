@@ -16,8 +16,8 @@ android {
         applicationId = "com.reclaimapp"
         minSdk = 26
         targetSdk = 36
-        versionCode = 30903
-        versionName = "3.9.3"
+        versionCode = 31000
+        versionName = "3.10.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -25,30 +25,29 @@ android {
         }
     }
 
-    // A fixed key for the fork's CI builds, so each new APK installs over the last one. The
-    // stock debug key is made fresh on every CI runner.
-    val forkKeystore = file("fork-debug.keystore")
+    // The release key is not in this repository. CI unpacks it from the RECLAIM_SIGNING_KEY secret
+    // and names it here (see .github/workflows/fork-apk.yaml); without it a release build comes
+    // out unsigned. Debug builds use the stock debug key.
+    val releaseKeystore = System.getenv("RECLAIM_KEYSTORE_FILE")?.let { file(it) }?.takeIf { it.exists() }
+    val releaseKeystorePassword = System.getenv("RECLAIM_KEYSTORE_PASSWORD")
     signingConfigs {
-        if (forkKeystore.exists()) {
-            create("fork") {
-                storeFile = forkKeystore
-                storePassword = "android"
-                keyAlias = "forkdebug"
-                keyPassword = "android"
+        if (releaseKeystore != null && !releaseKeystorePassword.isNullOrEmpty()) {
+            create("reclaim") {
+                storeFile = releaseKeystore
+                storePassword = releaseKeystorePassword
+                keyAlias = "reclaim"
+                keyPassword = releaseKeystorePassword
             }
         }
     }
 
     buildTypes {
-        getByName("debug") {
-            if (forkKeystore.exists()) signingConfig = signingConfigs.getByName("fork")
-        }
         release {
             // shrunk and optimized, not renamed (see proguard-rules.pro): Reclaim ships release
             // builds, which also lets Android apply the Compose libraries' baseline profiles
             isMinifyEnabled = true
             isShrinkResources = true
-            if (forkKeystore.exists()) signingConfig = signingConfigs.getByName("fork")
+            signingConfig = signingConfigs.findByName("reclaim")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
             )

@@ -1,5 +1,13 @@
 package com.flx_apps.digitaldetox.ui.screens.uihider
 
+import com.flx_apps.digitaldetox.ui.screens.rule_groups.GroupTexts
+import com.flx_apps.digitaldetox.ui.screens.feature.commitment_password.SettingsLockBannerIfNeeded
+import com.flx_apps.digitaldetox.rules.RuleGroups
+import com.flx_apps.digitaldetox.rules.GroupId
+import com.flx_apps.digitaldetox.features.FeaturesProvider
+import com.flx_apps.digitaldetox.features.EmergencyBrakeFeature
+import com.flx_apps.digitaldetox.features.CommitmentPasswordFeature
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -16,7 +24,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.AdsClick
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -71,12 +78,37 @@ private fun UiHiderScript.title(): String = when (id) {
 }
 
 /**
- * The UI hider: a switch for all of it, Curbox's ready-made rules, and the user's own scripts.
+ * The UI hider for one group: whether it runs for the group's apps at all, which of Curbox's
+ * ready-made rules do, and which of the user's own. Those are shared: a rule written for one group
+ * is on the list of every other, and is switched on per group.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun UiHiderScreen(navViewModel: NavViewModel = NavViewModel.navViewModel()) {
+fun UiHiderScreen(groupId: GroupId, navViewModel: NavViewModel = NavViewModel.navViewModel()) {
+    val group = remember(groupId) { RuleGroups.get(groupId) }
+    if (group == null) {
+        LaunchedEffect(Unit) { navViewModel.onBackPress() }
+        return
+    }
     val config by UiHiderSettings.config.collectAsState()
+    var hidesParts by remember(group) { mutableStateOf(group.hidesParts) }
+    var rules by remember(group) { mutableStateOf(group.uiHiderRules) }
+    fun setRule(id: String, on: Boolean) {
+        rules = if (on) rules + id else rules - id
+        group.uiHiderRules = rules
+        RuleGroups.onChanged()
+    }
+    val lockToken by CommitmentPasswordFeature.stateToken.collectAsState()
+    val brakeToken by EmergencyBrakeFeature.stateToken.collectAsState()
+    val enabled = remember(lockToken, brakeToken) { !FeaturesProvider.areSettingsLocked(groupId) }
+    // a rule is shared, so rewriting it here must not loosen a locked group that uses it
+    val lockedRules = remember(lockToken, brakeToken) {
+        RuleGroups.all.filter { FeaturesProvider.areSettingsLocked(it.id) }
+            .flatMapTo(mutableSetOf()) { it.uiHiderRules }
+    }
+    val presets = remember(group) {
+        DEFAULT_UIHIDER_SCRIPTS.filter { group.appliesTo(it.packageName) }
+    }
     var editing by remember { mutableStateOf<UiHiderScript?>(null) }
     val context = LocalContext.current
     val needsService = stringResource(R.string.uiHider_picker_needsService)
@@ -85,7 +117,16 @@ fun UiHiderScreen(navViewModel: NavViewModel = NavViewModel.navViewModel()) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.uiHider_title)) },
+                title = {
+                    Column {
+                        Text(stringResource(R.string.uiHider_title))
+                        Text(
+                            GroupTexts.name(context, group),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                },
                 navigationIcon = {
                     IconButton(onClick = { navViewModel.onBackPress() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back))
@@ -99,6 +140,7 @@ fun UiHiderScreen(navViewModel: NavViewModel = NavViewModel.navViewModel()) {
             contentPadding = PaddingValues(bottom = 24.dp)
         ) {
             item {
+                SettingsLockBannerIfNeeded(featureId = groupId)
                 Text(
                     stringResource(R.string.uiHider_description),
                     style = MaterialTheme.typography.bodyMedium,
@@ -106,10 +148,18 @@ fun UiHiderScreen(navViewModel: NavViewModel = NavViewModel.navViewModel()) {
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
                 )
                 SettingsGroup {
+                    val setHidesParts = { on: Boolean ->
+                        hidesParts = on
+                        group.hidesParts = on
+                        RuleGroups.onChanged()
+                    }
                     ListItem(
-                        headlineContent = { Text(stringResource(R.string.uiHider_howToTurnOn)) },
-                        supportingContent = { Text(stringResource(R.string.uiHider_howToTurnOn_subtitle)) },
-                        leadingContent = { Icon(Icons.Default.Info, null) },
+                        headlineContent = { Text(stringResource(R.string.uiHider_step)) },
+                        supportingContent = { Text(stringResource(R.string.uiHider_groupSwitch_subtitle)) },
+                        trailingContent = {
+                            Switch(checked = hidesParts, enabled = enabled, onCheckedChange = setHidesParts)
+                        },
+                        modifier = Modifier.clickable(enabled = enabled) { setHidesParts(!hidesParts) }
                     )
                     ListItem(
                         headlineContent = { Text(stringResource(R.string.uiHider_picker_start)) },
@@ -130,15 +180,23 @@ fun UiHiderScreen(navViewModel: NavViewModel = NavViewModel.navViewModel()) {
             }
             item {
                 SettingsGroup {
-                    DEFAULT_UIHIDER_SCRIPTS.forEach { preset ->
-                        val on = preset.id in config.enabledPresetIds
+                    if (presets.isEmpty()) {
+                        ListItem(headlineContent = {
+                            Text(
+                                stringResource(R.string.uiHider_presets_none),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        })
+                    }
+                    presets.forEach { preset ->
+                        val on = preset.id in rules
                         ListItem(
                             headlineContent = { Text(preset.title()) },
                             supportingContent = { Text(preset.packageName) },
                             leadingContent = {
-                                IconButton(onClick = {
+                                IconButton(enabled = enabled, onClick = {
                                     editing = preset.copy(
-                                        id = "user_" + UUID.randomUUID(), isEnabled = true,
+                                        id = "user_" + UUID.randomUUID(), isEnabled = false,
                                         label = ""
                                     )
                                 }) {
@@ -147,11 +205,11 @@ fun UiHiderScreen(navViewModel: NavViewModel = NavViewModel.navViewModel()) {
                             },
                             trailingContent = {
                                 Switch(
-                                    checked = on,
-                                    onCheckedChange = { UiHiderSettings.setPresetEnabled(preset.id, it) }
+                                    checked = on, enabled = enabled,
+                                    onCheckedChange = { setRule(preset.id, it) }
                                 )
                             },
-                            modifier = Modifier.clickable { UiHiderSettings.setPresetEnabled(preset.id, !on) }
+                            modifier = Modifier.clickable(enabled = enabled) { setRule(preset.id, !on) }
                         )
                     }
                 }
@@ -173,18 +231,21 @@ fun UiHiderScreen(navViewModel: NavViewModel = NavViewModel.navViewModel()) {
                             supportingContent = { Text(script.packageName) },
                             trailingContent = {
                                 Switch(
-                                    checked = script.isEnabled,
-                                    onCheckedChange = { UiHiderSettings.setScriptEnabled(script.id, it) }
+                                    checked = script.id in rules, enabled = enabled,
+                                    onCheckedChange = { setRule(script.id, it) }
                                 )
                             },
-                            modifier = Modifier.clickable { editing = script }
+                            modifier = Modifier.clickable(enabled = script.id !in lockedRules) { editing = script }
                         )
                     }
                     ListItem(
                         headlineContent = { Text(stringResource(R.string.uiHider_newScript)) },
                         leadingContent = { Icon(Icons.Default.Add, null) },
-                        modifier = Modifier.clickable {
-                            editing = UiHiderScript(id = "user_" + UUID.randomUUID(), source = NEW_SCRIPT_TEMPLATE)
+                        modifier = Modifier.clickable(enabled = enabled) {
+                            editing = UiHiderScript(
+                                id = "user_" + UUID.randomUUID(), source = NEW_SCRIPT_TEMPLATE,
+                                isEnabled = false
+                            )
                         }
                     )
                 }
@@ -203,7 +264,13 @@ fun UiHiderScreen(navViewModel: NavViewModel = NavViewModel.navViewModel()) {
             script = script,
             isExisting = config.scripts.any { it.id == script.id },
             onDismiss = { editing = null },
-            onSave = { UiHiderSettings.saveScript(it); editing = null },
+            onSave = {
+                // a new rule goes on in the group it was written in
+                val isNew = config.scripts.none { known -> known.id == it.id }
+                UiHiderSettings.saveScript(it)
+                if (isNew) setRule(it.id, true)
+                editing = null
+            },
             onDelete = { UiHiderSettings.deleteScript(script.id); editing = null },
         )
     }

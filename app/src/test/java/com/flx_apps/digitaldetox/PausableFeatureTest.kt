@@ -8,6 +8,9 @@ import com.flx_apps.digitaldetox.features.DisableAppsFeature
 import com.flx_apps.digitaldetox.features.DoNotDisturbFeature
 import com.flx_apps.digitaldetox.features.GrayscaleAppsFeature
 import com.flx_apps.digitaldetox.features.PauseButtonFeature
+import com.flx_apps.digitaldetox.rules.RuleGroup
+import com.flx_apps.digitaldetox.rules.RuleGroups
+import com.flx_apps.digitaldetox.rules.Rules
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -20,8 +23,8 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 /**
- * Verifies the "which features does a pause affect" logic: the [PausableFeature] set, the exclusion
- * config, and [PauseButtonFeature.isFeaturePaused] gating during an active pause.
+ * Verifies what a pause affects: the groups it suspends, the ones it leaves alone, and which
+ * features have nothing left to do for its duration ([PauseButtonFeature.isFeaturePaused]).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -33,14 +36,23 @@ class PausableFeatureTest {
     fun setUp() {
         DetoxDroidApplication.appContext = RuntimeEnvironment.getApplication()
         PauseButtonFeature.isActivated = true
-        PauseButtonFeature.pauseExemptFeatureIds = emptySet()
+        PauseButtonFeature.pauseExemptGroupIds = emptySet()
+        PauseButtonFeature.pausesDoNotDisturb = true
     }
 
     @After
     fun tearDown() {
         PauseButtonFeature.resume()
-        PauseButtonFeature.pauseExemptFeatureIds = emptySet()
+        PauseButtonFeature.pauseExemptGroupIds = emptySet()
+        PauseButtonFeature.pausesDoNotDisturb = true
+        RuleGroups.all.toList().forEach { RuleGroups.delete(it.id) }
         PauseButtonFeature.isActivated = false
+    }
+
+    private fun group(app: String, configure: RuleGroup.() -> Unit) = RuleGroups.create {
+        name = app
+        appExceptions = setOf(app)
+        configure()
     }
 
     @Test
@@ -52,19 +64,6 @@ class PausableFeatureTest {
         // Meta-features are intentionally not pausable.
         assertFalse((PauseButtonFeature as Feature) is PausableFeature)
         assertFalse((CommitmentPasswordFeature as Feature) is PausableFeature)
-    }
-
-    @Test
-    fun pausableFeaturesListMatchesTheFourEnforcementFeatures() {
-        assertEquals(
-            setOf(
-                GrayscaleAppsFeature,
-                DoNotDisturbFeature,
-                BreakDoomScrollingFeature,
-                DisableAppsFeature,
-            ),
-            PauseButtonFeature.pausableFeatures.toSet(),
-        )
     }
 
     @Test
@@ -88,12 +87,32 @@ class PausableFeatureTest {
     }
 
     @Test
-    fun anExemptFeatureKeepsRunningDuringAPause() {
-        PauseButtonFeature.pauseExemptFeatureIds = setOf(DoNotDisturbFeature.id)
+    fun doNotDisturbCanBeLeftOutOfAPause() {
+        PauseButtonFeature.pausesDoNotDisturb = false
         PauseButtonFeature.pauseFeatures(context)
-
         assertFalse(PauseButtonFeature.isFeaturePaused(DoNotDisturbFeature))
-        // Other features are still suspended.
         assertTrue(PauseButtonFeature.isFeaturePaused(GrayscaleAppsFeature))
+    }
+
+    @Test
+    fun aPauseSuspendsTheChosenGroupsAndLeavesTheOthersRunning() {
+        val paused = group("com.example.feed") { locks = true }
+        val running = group("com.example.video") { locks = true; grayAfterMs = 0L }
+        PauseButtonFeature.pauseExemptGroupIds = setOf(running.id)
+        assertEquals(setOf("com.example.feed", "com.example.video"), Rules.lockedApps())
+
+        PauseButtonFeature.pauseFeatures(context)
+        assertTrue(paused.isPaused)
+        assertFalse(running.isPaused)
+        assertEquals(setOf("com.example.video"), Rules.lockedApps())
+        assertEquals(Rules.LockDecision.NotCovered, Rules.lockDecision("com.example.feed"))
+        assertTrue(Rules.lockDecision("com.example.video") is Rules.LockDecision.Locked)
+        // the lock still has the other group to work for, the scroll break has none
+        assertFalse(PauseButtonFeature.isFeaturePaused(DisableAppsFeature))
+        assertFalse(PauseButtonFeature.isFeaturePaused(GrayscaleAppsFeature))
+        assertTrue(PauseButtonFeature.isFeaturePaused(BreakDoomScrollingFeature))
+
+        PauseButtonFeature.resume()
+        assertEquals(setOf("com.example.feed", "com.example.video"), Rules.lockedApps())
     }
 }

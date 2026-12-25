@@ -35,6 +35,7 @@ import com.flx_apps.digitaldetox.features.FeaturesProvider
 import com.flx_apps.digitaldetox.features.GrayscaleAppsFeature
 import com.flx_apps.digitaldetox.features.PauseButtonFeature
 import com.flx_apps.digitaldetox.features.UsageStatsTracker
+import com.flx_apps.digitaldetox.rules.GroupUseSeeder
 import com.flx_apps.digitaldetox.rules.RuleGroups
 import com.flx_apps.digitaldetox.rules.Rules
 import com.flx_apps.digitaldetox.ui.screens.device_admin_revoked.DeviceAdminRevokedWarningActivity
@@ -405,7 +406,7 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
         // onStart is not idempotent everywhere: DoNotDisturbFeature remembers the interruption
         // filter it finds, and a second run would remember its own.
         FeaturesProvider.reloadActiveFeatures()
-        FeaturesProvider.activeFeatures.forEach { it.onStart(this) }
+        PauseButtonFeature.startUnlessPaused(this, FeaturesProvider.activeFeatures)
         EmergencyBrakeFeature.reapply(this)
         // Only a feature that is starting gets to hand the system's display settings back, and a
         // feature outside its schedule never starts. The daltonizer and extra dim are secure
@@ -439,6 +440,8 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
         // this it is neither counted nor locked until it opens another window
         updateWindowEvents(watchesFocus())
         reevaluateForegroundApp(retry = true)
+        // a group that came in with a settings file has not counted anything here yet
+        GroupUseSeeder.seedWhereNeeded()
     }
 
     /**
@@ -736,6 +739,8 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
         } finally {
             redispatching = false
         }
+        runCatching { uiHider.onGroupsRejudged(app) }
+            .onFailure { Timber.w(it, "UiHider could not follow the changed groups") }
         updateWindowEvents(watchesFocus())
     }
 
@@ -966,6 +971,9 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
         if (lines.size > 1) {
             builder.setStyle(NotificationCompat.BigTextStyle().bigText(lines.joinToString("\n")))
         }
+        if (ReliabilitySettings.pinNotification) {
+            builder.setDeleteIntent(NotificationDismissedReceiver.intent(this))
+        }
         if (EmergencyBrakeFeature.canUndo()) {
             builder.addAction(
                 R.drawable.ic_brake,
@@ -1012,12 +1020,12 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
 
     /**
      * Whether the service runs in the foreground with its notification: when the user opted into
-     * the keepalive, while the Pause feature is on (its notification carries the pause action), or
-     * under a brake. Otherwise it stays a plain bound service.
+     * the keepalive or pinned the notification, while the Pause feature is on (its notification
+     * carries the pause action), or under a brake. Otherwise it stays a plain bound service.
      */
     val showsNotification: Boolean
-        get() = ReliabilitySettings.keepServiceAliveEnabled || PauseButtonFeature.isActivated ||
-                EmergencyBrakeFeature.isBraking()
+        get() = ReliabilitySettings.keepServiceAliveEnabled || ReliabilitySettings.pinNotification ||
+                PauseButtonFeature.isActivated || EmergencyBrakeFeature.isBraking()
 
     /**
      * Updates the foreground notification (e.g., when pause state changes)

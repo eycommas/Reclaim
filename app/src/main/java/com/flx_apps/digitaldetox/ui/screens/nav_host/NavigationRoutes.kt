@@ -26,9 +26,14 @@ sealed class NavigationRoutes : Parcelable {
         val goal: ShizukuSetupGoal
     ) : NavigationRoutes()
 
+    /**
+     * A feature's settings. With [groupId], those of the group for the step the feature runs;
+     * without one, what holds for the whole phone.
+     */
     @Parcelize
     data class ManageFeature(
-        val featureId: FeatureId
+        val featureId: FeatureId,
+        val groupId: GroupId? = null
     ) : NavigationRoutes()
 
     @Parcelize
@@ -76,9 +81,11 @@ sealed class NavigationRoutes : Parcelable {
     @Parcelize
     data object LogViewer : NavigationRoutes()
 
-    /** Curbox's UI hider: covering parts of other apps' screens. */
+    /** Curbox's UI hider: which parts of its apps' screens the group with [groupId] covers. */
     @Parcelize
-    data object UiHider : NavigationRoutes()
+    data class UiHider(
+        val groupId: GroupId
+    ) : NavigationRoutes()
 
     /**
      * The reels settings, opened from [groupId]'s screen: that group's limit and lock choice, and

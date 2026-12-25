@@ -23,7 +23,9 @@ import com.flx_apps.digitaldetox.feature_types.NeedsPermissionsFeature
 import com.flx_apps.digitaldetox.feature_types.OnAppOpenedSubscriptionFeature
 import com.flx_apps.digitaldetox.feature_types.OnScreenTurnedOffSubscriptionFeature
 import com.flx_apps.digitaldetox.feature_types.OnScrollEventSubscriptionFeature
+import com.flx_apps.digitaldetox.rules.RuleGroups
 import com.flx_apps.digitaldetox.rules.Rules
+import com.flx_apps.digitaldetox.rules.ScrollBreakSettings
 import com.flx_apps.digitaldetox.system_integration.OverlayService
 import com.flx_apps.digitaldetox.system_integration.ScrollSurfaces
 import com.flx_apps.digitaldetox.ui.screens.feature.break_doom_scrolling.BreakDoomScrollingFeatureSettingsSection
@@ -132,7 +134,7 @@ enum class DoomScrollingSensitivity(
 object BreakDoomScrollingFeature : Feature(), OnScrollEventSubscriptionFeature,
     OnAppOpenedSubscriptionFeature, OnScreenTurnedOffSubscriptionFeature,
     NeedsPermissionsFeature by NeedsDrawOverlayPermissionFeature(), LockableFeature,
-    PausableFeature, BrakeAwareFeature {
+    PausableFeature, BrakeAwareFeature, ScrollBreakSettings {
     override val texts: FeatureTexts = FeatureTexts(
         R.string.feature_doomScrolling,
         R.string.feature_doomScrolling_subtitle,
@@ -158,19 +160,31 @@ object BreakDoomScrollingFeature : Feature(), OnScrollEventSubscriptionFeature,
         Rules.scrollBreak(packageName)?.afterMs
 
     /**
-     * How long an app (or the offending surface within it) stays locked after a doom-scrolling
-     * incident, so the user cannot dive right back in.
+     * How long [packageName] (or the offending surface within it) stays locked after a break: what
+     * the groups that cover it say, or the default once none does any more.
      */
-    var cooldownTime: Long by DataStoreProperty(
+    private fun cooldownFor(packageName: String): Long =
+        Rules.scrollBreak(packageName)?.cooldownMs ?: cooldownTime
+
+    /** How easily the scroll-intensity trigger fires in [packageName], see [cooldownFor]. */
+    private fun sensitivityFor(packageName: String): DoomScrollingSensitivity =
+        Rules.scrollBreak(packageName)?.sensitivity ?: detectionSensitivity
+
+    /**
+     * How long an app (or the offending surface within it) stays locked after a doom-scrolling
+     * incident, so the user cannot dive right back in. What a new group starts out with, see
+     * [ScrollBreakSettings].
+     */
+    override var cooldownTime: Long by DataStoreProperty(
         longPreferencesKey("${BreakDoomScrollingFeatureId}_cooldownTime"),
         TimeUnit.MINUTES.toMillis(10)
     )
 
     /**
-     * How easily the scroll-intensity trigger fires.
+     * How easily the scroll-intensity trigger fires. What a new group starts out with.
      * @see DoomScrollingSensitivity
      */
-    var detectionSensitivity: DoomScrollingSensitivity by DataStoreProperty(
+    override var detectionSensitivity: DoomScrollingSensitivity by DataStoreProperty(
         stringPreferencesKey("${BreakDoomScrollingFeatureId}_detectionSensitivity"),
         DoomScrollingSensitivity.BALANCED,
         dataTransformer = DataStorePropertyTransformer.EnumStorePropertyTransformer(
@@ -271,7 +285,7 @@ object BreakDoomScrollingFeature : Feature(), OnScrollEventSubscriptionFeature,
         // detection fires sooner and at stricter thresholds, so moving the scrolling to a
         // different surface right after a break is caught quickly (see the class docs)
         val onProbation = cooldowns.hasAnyCooldown(pkg) || EmergencyBrakeFeature.covers(this, pkg)
-        val sensitivity = if (onProbation) detectionSensitivity.stricter() else detectionSensitivity
+        val sensitivity = sensitivityFor(pkg).let { if (onProbation) it.stricter() else it }
         val minSessionMs =
             if (onProbation) probationSessionGateMs(timeUntilWarning) else timeUntilWarning
 
@@ -397,7 +411,7 @@ object BreakDoomScrollingFeature : Feature(), OnScrollEventSubscriptionFeature,
             isDownScroll
         )
         val gateMs = probationSessionGateMs(timeUntilWarningFor(packageName) ?: DefaultTimeUntilWarningMs)
-        if (detectionSensitivity.stricter().isDoomScrolling(intensity, gateMs)) {
+        if (sensitivityFor(packageName).stricter().isDoomScrolling(intensity, gateMs)) {
             Timber.i("Doom scrolling resumed during finish-grace of %s", packageName)
             guideOut(context, packageName, escalateToWholeApp = true)
         }
@@ -453,8 +467,9 @@ object BreakDoomScrollingFeature : Feature(), OnScrollEventSubscriptionFeature,
         lastCooldownScopes[packageName] = cooldownScope
         // Under a brake the app stays away for the rest of it. Keeping messages reachable is what
         // scoping a cooldown to the feed is for, and what the brake was pulled to go without.
-        val cooldownMs =
-            if (braking) maxOf(cooldownTime, EmergencyBrakeFeature.remainingMs()) else cooldownTime
+        val cooldownMs = cooldownFor(packageName).let {
+            if (braking) maxOf(it, EmergencyBrakeFeature.remainingMs()) else it
+        }
         cooldowns.start(packageName, cooldownScope, cooldownMs)
         val consequence = when {
             pulledBrake -> context.getString(
@@ -484,7 +499,10 @@ object BreakDoomScrollingFeature : Feature(), OnScrollEventSubscriptionFeature,
      */
     override fun onBrakeChanged(context: Context) {
         if (EmergencyBrakeFeature.covers(this)) return
-        cooldowns.endNoLaterThan(System.currentTimeMillis() + cooldownTime)
+        // the longest any group would have had it last: which group covered what has passed
+        val longest = RuleGroups.enabled().filter { it.breaksScrolling }
+            .maxOfOrNull { it.scrollBreak.cooldownTime } ?: cooldownTime
+        cooldowns.endNoLaterThan(System.currentTimeMillis() + longest)
     }
 
     /**
@@ -551,7 +569,7 @@ object BreakDoomScrollingFeature : Feature(), OnScrollEventSubscriptionFeature,
         if (!isActivated || PauseButtonFeature.isFeaturePaused(this)) return
         val cooldownScope = if (escalateToWholeApp) null else grace.surfaceId
         lastCooldownScopes[packageName] = cooldownScope
-        cooldowns.start(packageName, cooldownScope, cooldownTime)
+        cooldowns.start(packageName, cooldownScope, cooldownFor(packageName))
         scrollSessionMonitor.reset(packageName)
         shortVideoRuns.reset(packageName)
         openBreakScreen(context, packageName, BreakScreenMode.GUIDE_OUT)
@@ -561,7 +579,7 @@ object BreakDoomScrollingFeature : Feature(), OnScrollEventSubscriptionFeature,
     private fun endGraceSilently(packageName: String) {
         cancelGraceTimeout(packageName)
         finishGrace.end(packageName)?.let {
-            cooldowns.start(packageName, it.surfaceId, cooldownTime)
+            cooldowns.start(packageName, it.surfaceId, cooldownFor(packageName))
         }
     }
 

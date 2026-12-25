@@ -5,7 +5,6 @@ package com.flx_apps.digitaldetox.uihider
 import android.accessibilityservice.AccessibilityService
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
-import com.flx_apps.digitaldetox.features.PauseButtonFeature
 import com.flx_apps.digitaldetox.rules.RuleGroup
 import com.flx_apps.digitaldetox.rules.RuleGroups
 import com.flx_apps.digitaldetox.uihider.script.Budget
@@ -19,6 +18,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.io.File
@@ -66,13 +67,35 @@ class UiHiderEngine {
 
     /** Whether window content events are worth asking for while [packageName] is in front. */
     fun wantsContentEvents(packageName: String?): Boolean =
-        active && packageName != null && !scriptsByPackage[packageName].isNullOrEmpty() &&
-                coveredByGroup(packageName)
+        active && packageName != null && scriptsFor(packageName).isNotEmpty()
 
-    /** Whether a group that counts right now hides parts of [packageName]. */
-    private fun coveredByGroup(packageName: String): Boolean = runCatching {
-        RuleGroups.active().any { it.hidesParts && it.appliesTo(packageName) }
-    }.getOrDefault(false)
+    /** The rules for [packageName] that a group covering it, and counting right now, has on. */
+    private fun scriptsFor(packageName: String): List<CompiledScript> {
+        val scripts = scriptsByPackage[packageName]
+        if (scripts.isNullOrEmpty()) return emptyList()
+        val on = runCatching {
+            RuleGroups.active().filter { it.hidesParts && it.appliesTo(packageName) }
+                .flatMapTo(HashSet()) { it.uiHiderRules }
+        }.getOrDefault(emptySet<String>())
+        return scripts.filter { it.id in on }
+    }
+
+    /**
+     * The groups that count have changed while [packageName] stays in front: a pause, a schedule,
+     * an edit. What is covered on the screen is brought in line, no event says so.
+     */
+    fun onGroupsRejudged(packageName: String) {
+        if (service == null || !active) return
+        val scripts = scriptsFor(packageName)
+        if (scripts.isEmpty()) {
+            settleRetryJob?.cancel()
+            if (lastCommands.isNotEmpty()) clearOverlays()
+            return
+        }
+        scheduleSettleRetries(
+            packageName, EventContext("window_state", packageName, text = null, className = null)
+        )
+    }
 
     fun setup(service: AccessibilityService) {
         this.service = service
@@ -85,7 +108,10 @@ class UiHiderEngine {
         scope?.cancel()
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Default).also { s ->
             configJob = s.launch {
-                UiHiderSettings.config.collect { recompile(it) }
+                // the rules themselves, and which of them any group has on
+                combine(UiHiderSettings.config, RuleGroups.changes) { config, _ ->
+                    config to RuleGroups.all.flatMapTo(HashSet()) { it.uiHiderRules }
+                }.distinctUntilChanged().collect { (config, used) -> recompile(config, used) }
             }
         }
     }
@@ -101,12 +127,12 @@ class UiHiderEngine {
         service = null
     }
 
-    private fun recompile(config: UiHiderConfig) {
+    private fun recompile(config: UiHiderConfig, usedIds: Set<String>) {
         val map = HashMap<String, MutableList<CompiledScript>>()
-        // the groups are the switch now ([RuleGroup.hidesParts]); config.isActive is not used
+        // the groups are the switch now ([RuleGroup.uiHiderRules]); config.isActive is not used
         run {
-            for (script in config.allScripts()) {
-                if (!script.isEnabled || script.packageName.isBlank() || script.source.isBlank()) continue
+            for (script in DEFAULT_UIHIDER_SCRIPTS + config.scripts) {
+                if (script.id !in usedIds || script.packageName.isBlank() || script.source.isBlank()) continue
                 try {
                     map.getOrPut(script.packageName) { ArrayList() }
                         .add(CompiledScript(script.id.ifEmpty { script.packageName }, Parser.parse(script.source)))
@@ -129,12 +155,7 @@ class UiHiderEngine {
         if (!active) return
         val pkg = event.packageName?.toString() ?: return
         if (pkg == service.packageName) return
-        if (PauseButtonFeature.isPausing()) {
-            if (lastCommands.isNotEmpty()) clearOverlays()
-            return
-        }
-        val scripts = scriptsByPackage[pkg]
-        if (scripts.isNullOrEmpty()) {
+        if (scriptsByPackage[pkg].isNullOrEmpty()) {
             if (lastPackage != pkg) {
                 settleRetryJob?.cancel()
                 clearOverlays()
@@ -148,8 +169,9 @@ class UiHiderEngine {
         val isWindowChange = event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
         if (!isWindowChange && now - lastRunAt < MIN_RUN_INTERVAL_MS) return
         lastRunAt = now
-        // looked at after the throttle: no group covering the app right now, nothing covered
-        if (!coveredByGroup(pkg)) {
+        // looked at after the throttle: no group has a rule on for the app right now
+        val scripts = scriptsFor(pkg)
+        if (scripts.isEmpty()) {
             if (lastCommands.isNotEmpty()) clearOverlays()
             return
         }
@@ -212,8 +234,8 @@ class UiHiderEngine {
         settleRetryJob = scope?.launch {
             for (delayMs in SETTLE_RETRY_DELAYS_MS) {
                 delay(delayMs)
-                if (!active || PauseButtonFeature.isPausing() || !coveredByGroup(pkg)) return@launch
-                val scripts = scriptsByPackage[pkg] ?: return@launch
+                if (!active) return@launch
+                val scripts = scriptsFor(pkg).ifEmpty { return@launch }
                 runScripts(pkg, scripts, event)
             }
         }

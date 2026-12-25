@@ -133,7 +133,7 @@ class GrayscaleSystemFilterTest {
     @Test
     @Config(shadows = [RefusingExtraDimSecure::class])
     fun aSystemThatRefusesExtraDimStillStartsAndGrays() {
-        GrayscaleAppsFeature.extraDim = true
+        group.grayLook.extraDim = true
         GrayscaleAppsFeature.onStart(context)
         open(listed)
         assertEquals(1, filterEnabled())

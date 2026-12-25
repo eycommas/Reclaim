@@ -24,6 +24,7 @@ import com.flx_apps.digitaldetox.feature_types.OnAppOpenedSubscriptionFeature
 import com.flx_apps.digitaldetox.feature_types.OnScreenTurnedOffSubscriptionFeature
 import com.flx_apps.digitaldetox.feature_types.PausableFeature
 import com.flx_apps.digitaldetox.rules.BrakeMode
+import com.flx_apps.digitaldetox.rules.RuleGroup
 import com.flx_apps.digitaldetox.rules.RuleGroups
 import com.flx_apps.digitaldetox.rules.Rules
 import com.flx_apps.digitaldetox.system_integration.AppHider
@@ -53,8 +54,11 @@ import timber.log.Timber
  * @see android.Manifest.permission.BIND_DEVICE_ADMIN
  * @see AppSuspender
  */
-enum class DisableAppsMode {
-    DEACTIVATE, BLOCK, SUSPEND, HIDE,
+enum class DisableAppsMode(
+    /** How far out of reach the mode puts an app, for one that several groups lock. */
+    val strength: Int
+) {
+    DEACTIVATE(3), BLOCK(0), SUSPEND(1), HIDE(2),
 }
 
 val DisableAppsFeatureId = Feature.createId(DisableAppsFeature::class.java)
@@ -63,7 +67,8 @@ val DisableAppsFeatureId = Feature.createId(DisableAppsFeature::class.java)
  * Runs the wait and the lock steps of the groups (see [com.flx_apps.digitaldetox.rules.Step]).
  * Which apps and websites, when, and after how much use is the groups' business; what happens then
  * is decided here: a wait screen before an open, and once a group's lock has taken hold a block
- * screen, a suspension or a hidden launcher icon, depending on [operationMode].
+ * screen, a suspension or a hidden launcher icon, depending on the group's
+ * [com.flx_apps.digitaldetox.rules.RuleGroup.lockMode].
  *
  * The feature is on whenever a switched-on group uses one of its steps.
  */
@@ -114,7 +119,8 @@ object DisableAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
     }
 
     /**
-     * How a locked app is kept out of reach. By default [DisableAppsMode.BLOCK], because
+     * How a new group starts out keeping its locked apps out of reach; before 3.10 it was the one
+     * mode of every group. By default [DisableAppsMode.BLOCK], because
      * [DisableAppsMode.DEACTIVATE] requires the DEVICE_ADMIN permission, which has to be granted by
      * the user from the computer using adb.
      * @see DisableAppsMode
@@ -244,8 +250,12 @@ object DisableAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
         // hidden apps are not looked at again until a schedule changes something, and one that
         // closed while DetoxDroid was not running would keep them hidden until it opens and
         // closes once more
-        if (operationMode == DisableAppsMode.DEACTIVATE) syncHeldBackApps(context)
+        if (usesDeactivation()) syncHeldBackApps(context)
     }
+
+    /** Whether device admin hides apps for any group, or still has some hidden. */
+    private fun usesDeactivation(): Boolean = hiddenApps.isNotEmpty() ||
+            RuleGroups.enabled().any { it.lockMode == DisableAppsMode.DEACTIVATE }
 
     override fun onPause(context: Context) {
         waitedForApps.clear()
@@ -255,7 +265,7 @@ object DisableAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
             blockScreenOver = null
             context.stopService(Intent(context, AppDisabledOverlayService::class.java))
         }
-        if (operationMode == DisableAppsMode.DEACTIVATE) {
+        if (usesDeactivation()) {
             // whatever is hidden comes back when DetoxDroid is paused
             setAppsDeactivated(context, lockableApps() + hiddenApps, false)
         }
@@ -278,8 +288,8 @@ object DisableAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
         if (!holder.hasHeldApps) return
         // enforcing, not just switched on: DetoxDroid switched off, paused or not running holds
         // nothing back, whatever the groups would lock
-        val stillLocked = if (isEnforcing() && operationMode == mode) {
-            Rules.lockedApps()
+        val stillLocked = if (isEnforcing()) {
+            Rules.lockedModes().filterValues { it == mode }.keys
         } else {
             emptySet()
         }
@@ -298,30 +308,22 @@ object DisableAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
     }
 
     /**
-     * Brings the suspended and hidden apps in line with what the groups lock right now, for the
-     * modes that keep apps away without a block screen.
+     * Brings the suspended and hidden apps in line with what the groups lock right now, each app
+     * in the mode of the group that locks it. What is held in a mode that no longer applies is
+     * handed back first, so an app that changes modes is never held twice.
      */
     private fun syncHeldBackApps(context: Context) {
-        when (operationMode) {
-            DisableAppsMode.BLOCK -> {}
-            DisableAppsMode.SUSPEND -> {
-                val locked = Rules.lockedApps()
-                AppSuspender.releaseAllExcept(locked)
-                AppSuspender.suspend(locked)
-            }
-
-            DisableAppsMode.HIDE -> {
-                val locked = Rules.lockedApps()
-                AppHider.releaseAllExcept(locked)
-                AppHider.hold(locked)
-            }
-
-            DisableAppsMode.DEACTIVATE -> {
-                val locked = Rules.lockedApps()
-                setAppsDeactivated(context, hiddenApps - locked, false)
-                setAppsDeactivated(context, locked, true)
-            }
-        }
+        val modes = Rules.lockedModes()
+        fun lockedBy(mode: DisableAppsMode) = modes.filterValues { it == mode }.keys
+        val suspended = lockedBy(DisableAppsMode.SUSPEND)
+        val hidden = lockedBy(DisableAppsMode.HIDE)
+        val deactivated = lockedBy(DisableAppsMode.DEACTIVATE)
+        AppSuspender.releaseAllExcept(suspended)
+        AppHider.releaseAllExcept(hidden)
+        setAppsDeactivated(context, hiddenApps - deactivated, false)
+        if (suspended.isNotEmpty()) AppSuspender.suspend(suspended)
+        if (hidden.isNotEmpty()) AppHider.hold(hidden)
+        setAppsDeactivated(context, deactivated, true)
     }
 
     /**
@@ -368,12 +370,12 @@ object DisableAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
                 // budget runs out
             }
 
-            is Rules.LockDecision.Locked -> enforceOn(context, packageName)
+            is Rules.LockDecision.Locked -> enforceOn(context, packageName, decision.group)
         }
     }
 
     /**
-     * Applies the configured [operationMode] to [packageName]: shows the blocking overlay or takes
+     * Applies the lock mode of the groups that lock [packageName]: shows the blocking overlay or takes
      * the locked apps away through device admin or Shizuku. A website cannot be deactivated or
      * suspended, so it gets the block screen in every mode. So does an app while Shizuku is not
      * running, which it is not after every reboot until started again: a lock that cannot suspend
@@ -384,17 +386,18 @@ object DisableAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
      * without the overlay permission, the home screen. A suspended app cannot come to the front,
      * so this only happens when its lock took hold while it was open, or the suspension did not.
      */
-    private fun enforceOn(context: Context, packageName: String) {
+    private fun enforceOn(context: Context, packageName: String, group: RuleGroup) {
         blockCounter.increment(packageName)
+        val lockMode = Rules.lockedModes()[packageName] ?: group.lockMode
         val mode = when {
             Websites.isWebsite(packageName) -> DisableAppsMode.BLOCK
-            operationMode == DisableAppsMode.SUSPEND && !AppSuspender.isAvailable -> DisableAppsMode.BLOCK
-            operationMode == DisableAppsMode.HIDE && !AppHider.isAvailable -> DisableAppsMode.BLOCK
+            lockMode == DisableAppsMode.SUSPEND && !AppSuspender.isAvailable -> DisableAppsMode.BLOCK
+            lockMode == DisableAppsMode.HIDE && !AppHider.isAvailable -> DisableAppsMode.BLOCK
             // hiding needs device owner, which a restored settings file or a cancelled uninstall
             // can leave the mode without
-            operationMode == DisableAppsMode.DEACTIVATE &&
+            lockMode == DisableAppsMode.DEACTIVATE &&
                     !DetoxDroidDeviceAdminReceiver.isGranted(context) -> DisableAppsMode.BLOCK
-            else -> operationMode
+            else -> lockMode
         }
         when (mode) {
             DisableAppsMode.BLOCK -> showBlockScreen(context, packageName)

@@ -14,6 +14,9 @@ interface DailyGrayscaleStatsDao {
     @Query("SELECT grayscale_time_ms FROM daily_grayscale_stats WHERE date = :date")
     suspend fun getForDate(date: LocalDate): Long?
 
+    @Query("SELECT * FROM daily_grayscale_stats")
+    suspend fun getAll(): List<DailyGrayscaleStats>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(stats: DailyGrayscaleStats)
 

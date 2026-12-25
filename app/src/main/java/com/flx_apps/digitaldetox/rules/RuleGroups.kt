@@ -64,9 +64,9 @@ object RuleGroups {
     /** The groups that are switched on. */
     fun enabled(): List<RuleGroup> = groups.filter { it.isEnabled }
 
-    /** The groups that count right now, see [RuleGroup.isActiveAt]. */
+    /** The groups that count right now, see [RuleGroup.isActiveAt], minus the paused ones. */
     fun active(atDateTime: LocalDateTime = RulesClock.now()): List<RuleGroup> =
-        groups.filter { it.isActiveAt(atDateTime) }
+        groups.filter { it.isActiveAt(atDateTime) && !it.isPaused }
 
     /** Whether any switched-on group has [step], which is when the step's feature has work. */
     fun usesStep(step: Step): Boolean = groups.any { it.isEnabled && it.hasStep(step) }
@@ -77,7 +77,10 @@ object RuleGroups {
      */
     @Synchronized
     fun create(configure: RuleGroup.() -> Unit = {}): RuleGroup {
-        val group = RuleGroup(newId()).apply(configure)
+        val group = RuleGroup(newId())
+        // starts from the shared defaults and keeps them, whatever becomes of those later
+        group.keepOwnSettings()
+        group.configure()
         group.normalize()
         groups = groups + group
         order = groups.joinToString(ORDER_SEPARATOR) { it.id }
@@ -115,6 +118,12 @@ object RuleGroups {
         groups.forEach { it.normalize() }
         _changes.update { it + 1 }
         Rules.onGroupsChanged()
+        GroupUseSeeder.seedWhereNeeded()
+    }
+
+    /** Redraws what shows the groups, for a change that is about their numbers, not their rules. */
+    internal fun onNumbersChanged() {
+        _changes.update { it + 1 }
     }
 
     private fun newId(): GroupId {

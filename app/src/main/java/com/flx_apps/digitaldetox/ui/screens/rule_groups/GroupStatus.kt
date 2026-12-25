@@ -1,5 +1,6 @@
 package com.flx_apps.digitaldetox.ui.screens.rule_groups
 
+import com.flx_apps.digitaldetox.features.PauseButtonFeature
 import android.content.Context
 import androidx.annotation.ColorRes
 import androidx.compose.material.icons.Icons
@@ -44,6 +45,12 @@ class GroupStatus(
                 val icon = if (group.brakeMode == BrakeMode.LOCK) Icons.Default.Lock else Icons.Default.Contrast
                 return GroupStatus(
                     context.getString(R.string.feature_brake_shortcut), icon, true, R.color.blue
+                )
+            }
+            if (group.isPaused) {
+                return GroupStatus(
+                    context.getString(R.string.home_state_paused, PauseButtonFeature.endsAtText()),
+                    Icons.Default.PauseCircle, false
                 )
             }
             if (!group.isActiveAt(now)) {

@@ -375,8 +375,8 @@
     <string name="ruleGroups_step_onlySelectedApps">Yalnızca seçili uygulamalardan oluşan bir grup için</string>
     <string name="ruleGroups_step_tune">Nasıl çalışır</string>
     <string name="ruleGroups_steps_featureSettings">Özellik ayarları</string>
-    <string name="ruleGroups_steps_featureSettings_subtitle">Gri görünüm, kilit modu, kaydırma molaları. Her grup için aynı.</string>
-    <string name="ruleGroups_steps_featureSettings_description">Tüm telefon için geçerli, her grupta aynı ayarlar.</string>
+    <string name="ruleGroups_steps_featureSettings_subtitle">Gri görünüm, kilit modu, kaydırma molaları. Yalnızca bu grup için.</string>
+    <string name="ruleGroups_steps_featureSettings_description">Bu ayarlar yalnızca bu grubun uygulamaları için geçerli. Bir uygulama birden fazla gruptaysa en katı olan uygulanır.</string>
     <string name="ruleGroups_steps_featureSettings_lock">Ekranla engelle, askıya al ya da devre dışı bırak</string>
     <string name="ruleGroups_steps_featureSettings_gray">Gerçek gri tonlama ya da ekran filtresi ve gücü</string>
     <string name="ruleGroups_steps_featureSettings_scroll">Molanın ne kadar kolay devreye girdiği ve ne kadar sürdüğü</string>
@@ -492,10 +492,6 @@
     <string name="feature_pause_fromNotification">Bildirim</string>
     <string name="feature_pause_fromNotification_description">Reclaim\'in bildiriminde bir duraklatma düğmesi var.</string>
     <string name="feature_pause_fromNotification_blocked">Bildirimlere izin ver, Reclaim\'in bildirimine bir duraklatma düğmesi gelsin.</string>
-    <string name="feature_pause_affectedFeatures">Etkilenen özellikler</string>
-    <string name="feature_pause_affectedFeatures_all">Tüm özellikler</string>
-    <string name="feature_pause_affectedFeatures_count">%2$d özellikten %1$d tanesi</string>
-    <string name="feature_pause_affectedFeatures_dialogHint">Duraklatmanın hangi özellikleri kapatacağını seç. İşaretlenmeyen özellikler duraklatma sırasında çalışmaya devam eder.</string>
     <string name="feature_brake">Acil Fren</string>
     <string name="feature_brake_subtitle">İstediğin yerde, hemen şimdi sıkı</string>
     <string name="feature_brake_description">Kaydığını fark ettiğin an için. Belirlediğin süre boyunca her grup, zamanlaması ve bütçesi ne derse desin, aşağıda seçtiğini yapar: kilitli, gri ya da her zamanki gibi. Hiçbir grupta olmayan uygulamalar gri olur ve duraklatma kapalıdır.</string>
@@ -956,7 +952,7 @@
     <string name="about_debugLog_open">Hata ayıklama günlüğünü aç</string>
     <string name="about_section_backup">Yedekleme</string>
     <string name="about_backup_export">Ayarları bir dosyaya kaydet</string>
-    <string name="about_backup_export_subtitle">Yapılandırdığın her şey, saklayacağın tek bir dosyada. Ekran süresi geçmişi dahil değil.</string>
+    <string name="about_backup_export_subtitle">Yapılandırdığın her şey, saklayacağın tek bir dosyada. İstersen kullanım geçmişiyle birlikte.</string>
     <string name="about_backup_export_saved">%s olarak kaydedildi</string>
     <string name="about_backup_export_failed">Dosya yazılamadı.</string>
     <string name="about_backup_restore">Ayarları bir dosyadan geri yükle</string>
@@ -1062,7 +1058,7 @@
     <string name="appearance_appIcon_subtitle">Başlatıcın yeni simgeyi birkaç saniye içinde alır. Bazı başlatıcılar simgeyi ana ekrandan kaldırır; o zaman uygulama çekmecesinden yeniden ekle.</string>
     <string name="uiHider_title">Uygulama bölümlerini gizle</string>
     <string name="uiHider_tile_subtitle">Instagram akışı ya da Keşfet gibi uygulama içi bölümleri kapat</string>
-    <string name="uiHider_description">Uygulamalar öndeyken onların bazı bölümlerini kapatır: bir akış, bir sekme, bir öneri satırı. Uygulamanın geri kalanı çalışmaya devam eder. Bir kural yalnızca burada açıksa ve uygulamasını kapsayan bir grupta \"Uygulama bölümlerini gizle\" açıksa çalışır, o da yalnızca grup geçerliyken. Kurallar uygulamanın ekranını değiştikçe okur; bu, o uygulama açıkken biraz pil harcar, diğer zamanlarda hiç harcamaz. Uygulamalar güncellemelerle düzenlerini değiştirir, bu yüzden bir kural düzeltilene kadar çalışmayı bırakabilir.</string>
+    <string name="uiHider_description">Uygulamalar öndeyken onların bazı bölümlerini kapatır: bir akış, bir sekme, bir öneri satırı. Uygulamanın geri kalanı çalışmaya devam eder. Burada açtığın kurallar bu grubun uygulamaları için, yalnızca grup geçerliyken çalışır. Kurallar uygulamanın ekranını değiştikçe okur; bu, o uygulama açıkken biraz pil harcar, diğer zamanlarda hiç harcamaz. Uygulamalar güncellemelerle düzenlerini değiştirir, bu yüzden bir kural düzeltilene kadar çalışmayı bırakabilir.</string>
     <string name="uiHider_active">Uygulama bölümlerini gizle</string>
     <string name="uiHider_active_subtitle">Reclaim çalışırken çalışır; duraklatma onu da durdurur</string>
     <string name="uiHider_presets">Hazır kurallar</string>
@@ -1083,8 +1079,6 @@
     <string name="uiHider_preset_xForYou">X: Sana Özel\'i gizle, Takip Edilenler kalsın</string>
     <string name="uiHider_preset_snapStories">Snapchat: hikâyeleri gizle</string>
     <string name="uiHider_preset_pinterestFeed">Pinterest: ana akışı gizle</string>
-    <string name="uiHider_howToTurnOn">Grup bazında açılır</string>
-    <string name="uiHider_howToTurnOn_subtitle">Bir grubu aç ve \"Ne olur\" altında \"Uygulama bölümlerini gizle\"yi aç. Bu ekrandaki kurallar o grubun uygulamaları için çalışır.</string>
     <string name="uiHider_step">Uygulama bölümlerini gizle</string>
     <string name="uiHider_step_on">Bu uygulamalar için açık kurallarla</string>
     <string name="uiHider_step_off">Uygulamaların içindeki akışları ve sekmeleri kapatır</string>
@@ -1180,5 +1174,36 @@
     <plurals name="reels_stats_appLine">
         <item quantity="one">%1$d reel · %2$s</item>
         <item quantity="other">%1$d reel · %2$s</item>
+    </plurals>
+    <string name="feature_pause_affectedGroups">Etkilenen gruplar</string>
+    <string name="feature_pause_affectedGroups_all">Tüm gruplar</string>
+    <string name="feature_pause_affectedGroups_count">%2$d gruptan %1$d tanesi</string>
+    <string name="feature_pause_affectedGroups_dialogHint">Duraklatmanın hangi grupları durduracağını seç. İşaretlenmeyen gruplar duraklatma sırasında çalışmaya, süreleri de sayılmaya devam eder.</string>
+    <string name="feature_pause_affectedGroups_none">Henüz grubun yok. Ekleyeceğin her grup duraklatmada durur.</string>
+    <string name="feature_settings_forGroup">Bu ayarlar yalnızca \"%s\" grubu için geçerli.</string>
+    <string name="feature_settings_defaults">Her grubun kendi ayarı var; grubun ekranındaki \"Özellik ayarları\" altında bulursun. Burada seçtiklerin yeni grupların başlangıç ayarıdır; gri görünümde ayrıca, acil fren sırasında gruplarının dışında kalan uygulamaların nasıl görüneceğini belirler.</string>
+    <string name="uiHider_groupSwitch_subtitle">Bu grubun uygulamaları için, aşağıdaki kurallarla</string>
+    <string name="uiHider_presets_none">Bu grubun uygulamaları için hazır kural yok.</string>
+    <string name="about_backup_export_dialog">Dosyada tüm grupların ve ayarların bulunur.</string>
+    <string name="about_backup_export_usage">Kullanım geçmişini de ekle</string>
+    <string name="about_backup_export_usage_description">Son ayların ekran süresi, kilit açma, kaydırma ve reels verileri; sayılmasını açtıysan web sitelerindeki süreler de. Dosyayı ele geçiren herkes bunları okuyabilir.</string>
+    <string name="about_backup_preview_excluded_withUsage">Dosyada olmayanlar: taahhüt şifren, devam eden bir fren.</string>
+    <string name="updates_title">Güncellemeleri denetle</string>
+    <string name="updates_subtitle">Günde bir kez GitHub\'a yeni sürüm var mı diye sorar. Reclaim interneti yalnızca bunun için kullanır.</string>
+    <string name="updates_checkNow">Şimdi denetle</string>
+    <string name="updates_checkNow_subtitle">GitHub\'da yeni sürüm ara</string>
+    <string name="updates_checking">Denetleniyor…</string>
+    <string name="updates_available">Yeni sürüm çıktı: %s</string>
+    <string name="updates_available_subtitle">İndirme sayfasını açmak için dokun</string>
+    <string name="updates_upToDate">En son sürümü kullanıyorsun.</string>
+    <string name="updates_failed">GitHub\'a ulaşılamadı.</string>
+    <string name="updates_channelName">Yeni sürümler</string>
+    <string name="updates_notification_title">Reclaim %s çıktı</string>
+    <string name="updates_notification_message">Neler değiştiğini görmek ve indirmek için dokun.</string>
+    <string name="reliability_pin_title">Bildirimi sabitle</string>
+    <string name="reliability_pin_subtitle">Reclaim\'in kalıcı bildirimini kaydırıp silersen hemen geri gelir. Android 14 ve sonrasında bu bildirim normalde silinebiliyor.</string>
+    <plurals name="about_backup_preview_usage">
+        <item quantity="one">Kullanım geçmişini de geri yükle (%d gün)</item>
+        <item quantity="other">Kullanım geçmişini de geri yükle (%d gün)</item>
     </plurals>
 </resources>

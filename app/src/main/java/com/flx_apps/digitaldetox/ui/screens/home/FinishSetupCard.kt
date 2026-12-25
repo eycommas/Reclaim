@@ -96,7 +96,15 @@ fun FinishSetupCard(navViewModel: NavViewModel = NavViewModel.navViewModel()) {
             TextButton(onClick = {
                 when {
                     waitsForGray && canWriteSecureSettings ->
-                        navViewModel.openRoute(NavigationRoutes.ManageFeature(GrayscaleAppsFeatureId))
+                        navViewModel.openRoute(
+                            NavigationRoutes.ManageFeature(
+                                GrayscaleAppsFeatureId,
+                                // the look is the group's own, so to the group that misses one
+                                groupId = RuleGroups.enabled().firstOrNull {
+                                    Step.GRAY in Rules.stepsMissingPermission(context, it)
+                                }?.id
+                            )
+                        )
 
                     waitsForGray -> navViewModel.openRoute(
                         NavigationRoutes.ShizukuSetup(ShizukuSetupGoal.GRAYSCALE)

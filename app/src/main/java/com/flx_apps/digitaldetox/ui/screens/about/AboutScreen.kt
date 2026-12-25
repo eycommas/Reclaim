@@ -1,5 +1,12 @@
 package com.flx_apps.digitaldetox.ui.screens.about
 
+import kotlinx.coroutines.launch
+import com.flx_apps.digitaldetox.updates.UpdateChecker
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material.icons.filled.Update
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.PushPin
+import androidx.compose.material.icons.filled.Download
 import android.app.Activity
 import android.widget.Toast
 import androidx.compose.foundation.Image
@@ -188,6 +195,25 @@ fun AboutScreen(navViewModel: NavViewModel = NavViewModel.navViewModel()) {
                             DetoxDroidAccessibilityService.instance?.updateForegroundNotification()
                         }
                     )
+                    var pinned by remember { mutableStateOf(ReliabilitySettings.pinNotification) }
+                    SwitchTile(
+                        icon = if (keepAliveLocked) Icons.Default.Lock else Icons.Default.PushPin,
+                        title = stringResource(id = R.string.reliability_pin_title),
+                        subtitle = when {
+                            braking -> brakingSubtitle
+                            keepAliveLocked -> stringResource(
+                                id = R.string.about_backup_restore_locked_subtitle
+                            )
+                            else -> stringResource(id = R.string.reliability_pin_subtitle)
+                        },
+                        checked = pinned,
+                        enabled = !keepAliveLocked,
+                        onCheckedChange = {
+                            pinned = it
+                            ReliabilitySettings.pinNotification = it
+                            DetoxDroidAccessibilityService.instance?.updateForegroundNotification()
+                        }
+                    )
                     ForceAccessibilityTile()
                     // the wizard rewrites the app lists and budgets of the very features the
                     // commitment password protects, so it is out of reach while they are locked
@@ -207,6 +233,7 @@ fun AboutScreen(navViewModel: NavViewModel = NavViewModel.navViewModel()) {
 
                 SectionHeader(projectSection)
                 SettingsGroup {
+                    UpdateTiles()
                     LinkTile(
                         icon = Icons.Default.Language,
                         title = websiteTitle,
@@ -320,6 +347,63 @@ private fun SwitchTile(
             Switch(checked = checked, enabled = enabled, onCheckedChange = onCheckedChange)
         },
         modifier = Modifier.clickable(enabled = enabled) { onCheckedChange(!checked) }
+    )
+}
+
+/**
+ * The look for a new version on GitHub: the switch for the daily check, and a row that checks now,
+ * or leads to the release page once there is something newer.
+ */
+@Composable
+private fun UpdateTiles() {
+    val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
+    val scope = rememberCoroutineScope()
+    val enabled by UpdateChecker.enabled.collectAsState()
+    val available by UpdateChecker.available.collectAsState()
+    var checking by remember { mutableStateOf(false) }
+    val upToDate = stringResource(id = R.string.updates_upToDate)
+    val failed = stringResource(id = R.string.updates_failed)
+    SwitchTile(
+        icon = Icons.Default.Update,
+        title = stringResource(id = R.string.updates_title),
+        subtitle = stringResource(id = R.string.updates_subtitle),
+        checked = enabled,
+        onCheckedChange = { UpdateChecker.setEnabled(context, it) }
+    )
+    val newer = available
+    LinkTile(
+        icon = if (newer != null) Icons.Default.Download else Icons.Default.Refresh,
+        title = if (newer != null) {
+            stringResource(id = R.string.updates_available, newer)
+        } else {
+            stringResource(id = R.string.updates_checkNow)
+        },
+        subtitle = stringResource(
+            id = when {
+                newer != null -> R.string.updates_available_subtitle
+                checking -> R.string.updates_checking
+                else -> R.string.updates_checkNow_subtitle
+            }
+        ),
+        enabled = !checking,
+        onClick = {
+            if (newer != null) {
+                uriHandler.openUri(UpdateChecker.RELEASES_PAGE)
+            } else {
+                checking = true
+                scope.launch {
+                    val message = when (UpdateChecker.check()) {
+                        UpdateChecker.Result.UpToDate -> upToDate
+                        UpdateChecker.Result.Failed -> failed
+                        // the row itself says so now
+                        is UpdateChecker.Result.Available -> null
+                    }
+                    checking = false
+                    message?.let { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
+                }
+            }
+        }
     )
 }
 

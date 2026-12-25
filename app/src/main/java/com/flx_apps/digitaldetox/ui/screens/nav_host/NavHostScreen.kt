@@ -75,7 +75,7 @@ fun NavHostScreen(navViewModel: NavViewModel = viewModel(viewModelStoreOwner = L
             is NavigationRoutes.ShizukuSetup -> ShizukuSetupScreen(goal = route.goal)
 
             is NavigationRoutes.ManageFeature -> FeatureScreen(
-                featureId = route.featureId
+                featureId = route.featureId, groupId = route.groupId
             )
 
             is NavigationRoutes.AppExceptions -> ManageAppExceptionsScreen(
@@ -106,7 +106,7 @@ fun NavHostScreen(navViewModel: NavViewModel = viewModel(viewModelStoreOwner = L
             is NavigationRoutes.LogViewer -> LogViewerScreen()
 
             is NavigationRoutes.UiHider ->
-                com.flx_apps.digitaldetox.ui.screens.uihider.UiHiderScreen()
+                com.flx_apps.digitaldetox.ui.screens.uihider.UiHiderScreen(groupId = route.groupId)
 
             is NavigationRoutes.Reels ->
                 com.flx_apps.digitaldetox.ui.screens.reels.ReelsSettingsScreen(groupId = route.groupId)

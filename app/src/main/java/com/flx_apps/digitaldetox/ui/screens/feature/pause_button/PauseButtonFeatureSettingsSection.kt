@@ -1,5 +1,10 @@
 package com.flx_apps.digitaldetox.ui.screens.feature.pause_button
 
+import com.flx_apps.digitaldetox.ui.screens.rule_groups.GroupTexts
+import com.flx_apps.digitaldetox.rules.RuleGroups
+import com.flx_apps.digitaldetox.features.DoNotDisturbFeature
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import android.os.Build
 import android.view.KeyEvent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -60,7 +65,7 @@ fun PauseButtonFeatureSettingsSection(
         PauseButtonFeatureSettingsViewModelDialog.PAUSE_DURATION -> PauseDurationDialog()
         PauseButtonFeatureSettingsViewModelDialog.TIME_BETWEEN_PAUSES_DURATION -> TimeBetweenPausesDialog()
         PauseButtonFeatureSettingsViewModelDialog.PICK_HARDWARE_KEY -> PickHardwareKeyDialog()
-        PauseButtonFeatureSettingsViewModelDialog.AFFECTED_FEATURES -> AffectedFeaturesDialog()
+        PauseButtonFeatureSettingsViewModelDialog.AFFECTED_GROUPS -> AffectedGroupsDialog()
         else -> {} // No dialog is shown
     }
     SettingsGroup {
@@ -78,75 +83,80 @@ fun PauseButtonFeatureSettingsSection(
         PauseFromHardwareButtonTile()
     }
     AdvancedSettings(
-        summary = stringResource(id = R.string.feature_pause_affectedFeatures),
-        initiallyExpanded = viewModel.pauseExemptFeatureIds.collectAsState().value.isNotEmpty()
+        summary = stringResource(id = R.string.feature_pause_affectedGroups),
+        initiallyExpanded = viewModel.pauseExemptGroupIds.collectAsState().value.isNotEmpty()
     ) {
-        AffectedFeaturesTile()
+        AffectedGroupsTile()
     }
 }
 
 /**
- * A tile that opens a dialog for choosing which features a pause affects.
- * @see PauseButtonFeature.pauseExemptFeatureIds
+ * A tile that opens a dialog for choosing which groups a pause suspends.
+ * @see PauseButtonFeature.pauseExemptGroupIds
  */
 @Composable
-private fun AffectedFeaturesTile(viewModel: PauseButtonFeatureSettingsViewModel = viewModel()) {
-    val exempt = viewModel.pauseExemptFeatureIds.collectAsState().value
-    val total = viewModel.pausableFeatures.size
-    val affected = total - viewModel.pausableFeatures.count { it.id in exempt }
+private fun AffectedGroupsTile(viewModel: PauseButtonFeatureSettingsViewModel = viewModel()) {
+    val exempt = viewModel.pauseExemptGroupIds.collectAsState().value
+    val groupsChanged by RuleGroups.changes.collectAsState()
+    val groups = remember(groupsChanged) { RuleGroups.all }
+    val affected = groups.count { it.id !in exempt }
     SimpleListTile(
         leadingIcon = Icons.Default.Tune,
-        titleText = stringResource(id = R.string.feature_pause_affectedFeatures),
-        subtitleText = if (affected == total) {
-            stringResource(id = R.string.feature_pause_affectedFeatures_all)
+        titleText = stringResource(id = R.string.feature_pause_affectedGroups),
+        subtitleText = if (affected == groups.size) {
+            stringResource(id = R.string.feature_pause_affectedGroups_all)
         } else {
-            stringResource(id = R.string.feature_pause_affectedFeatures_count, affected, total)
+            stringResource(id = R.string.feature_pause_affectedGroups_count, affected, groups.size)
         },
         onClick = {
             viewModel.setVisibilityOfDialog(
-                PauseButtonFeatureSettingsViewModelDialog.AFFECTED_FEATURES
+                PauseButtonFeatureSettingsViewModelDialog.AFFECTED_GROUPS
             )
         },
     )
 }
 
 /**
- * A dialog listing every pausable feature with a checkbox. Checked features are suspended during a
- * pause; unchecked ones keep running.
+ * A dialog listing every group with a checkbox. Checked groups are suspended during a pause;
+ * unchecked ones keep running. Do Not Disturb belongs to no group and comes last, while it is on.
  */
 @Composable
-private fun AffectedFeaturesDialog(viewModel: PauseButtonFeatureSettingsViewModel = viewModel()) {
-    val exempt = viewModel.pauseExemptFeatureIds.collectAsState().value
+private fun AffectedGroupsDialog(viewModel: PauseButtonFeatureSettingsViewModel = viewModel()) {
+    val context = LocalContext.current
+    val exempt = viewModel.pauseExemptGroupIds.collectAsState().value
+    val pausesDoNotDisturb = viewModel.pausesDoNotDisturb.collectAsState().value
+    val groupsChanged by RuleGroups.changes.collectAsState()
+    val groups = remember(groupsChanged) { RuleGroups.all }
     AlertDialog(
         onDismissRequest = {
             viewModel.setVisibilityOfDialog(PauseButtonFeatureSettingsViewModelDialog.NONE)
         },
-        title = { Text(text = stringResource(id = R.string.feature_pause_affectedFeatures)) },
+        title = { Text(text = stringResource(id = R.string.feature_pause_affectedGroups)) },
         text = {
-            Column {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 Text(
-                    text = stringResource(id = R.string.feature_pause_affectedFeatures_dialogHint),
+                    text = stringResource(
+                        id = if (groups.isEmpty()) {
+                            R.string.feature_pause_affectedGroups_none
+                        } else {
+                            R.string.feature_pause_affectedGroups_dialogHint
+                        }
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                 )
-                viewModel.pausableFeatures.forEach { feature ->
-                    val affected = feature.id !in exempt
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                viewModel.setFeatureAffectedByPause(feature.id, !affected)
-                            }
-                            .padding(vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Checkbox(checked = affected, onCheckedChange = {
-                            viewModel.setFeatureAffectedByPause(feature.id, it)
-                        })
-                        Text(
-                            text = stringResource(id = feature.texts.title),
-                            modifier = Modifier.padding(start = 8.dp),
-                        )
-                    }
+                groups.forEach { group ->
+                    AffectedRow(
+                        text = GroupTexts.name(context, group),
+                        affected = group.id !in exempt,
+                        onChange = { viewModel.setGroupAffectedByPause(group.id, it) }
+                    )
+                }
+                if (DoNotDisturbFeature.isActivated) {
+                    AffectedRow(
+                        text = stringResource(id = DoNotDisturbFeature.texts.title),
+                        affected = pausesDoNotDisturb,
+                        onChange = viewModel::setPausesDoNotDisturb
+                    )
                 }
             }
         },
@@ -158,6 +168,20 @@ private fun AffectedFeaturesDialog(viewModel: PauseButtonFeatureSettingsViewMode
             }
         },
     )
+}
+
+@Composable
+private fun AffectedRow(text: String, affected: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onChange(!affected) }
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(checked = affected, onCheckedChange = onChange)
+        Text(text = text, modifier = Modifier.padding(start = 8.dp))
+    }
 }
 
 /**
