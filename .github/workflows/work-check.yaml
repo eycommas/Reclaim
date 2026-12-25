@@ -1,0 +1,40 @@
+name: Work check
+on:
+  push:
+    branches: [ 'work/**' ]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - run: chmod +x gradlew
+      - name: Compile
+        run: ./gradlew compileFossDebugKotlin
+      - name: Unit tests
+        run: ./gradlew testFossDebugUnitTest --continue
+      - name: Failed tests
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as E
+          for f in glob.glob('app/build/test-results/**/*.xml', recursive=True):
+              for c in E.parse(f).getroot().iter('testcase'):
+                  for x in c.findall('failure') + c.findall('error'):
+                      print('FAILED', c.get('classname'), c.get('name'))
+                      print('\n'.join((x.text or '').splitlines()[:14]))
+          PY
+      - name: Unsigned release build
+        if: always()
+        run: ./gradlew assembleFossRelease
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unsigned-apk
+          path: app/build/outputs/apk/foss/release/*.apk
