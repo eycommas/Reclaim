@@ -1,15 +1,17 @@
 ## What's new in this build
 
-**Reel settings per group.** Each group now has its own reel choices, so one group can block Instagram and YouTube reels outright while another allows Snapchat 20 a day.
+**Settings per group.** Every group now has its own gray look, lock mode, scroll break settings and hidden app parts, under "Feature settings" on its screen. Your groups keep what you had set. Where several groups cover an app, the strictest setting wins. The settings on the home screen are what new groups start with.
 
-- Opened from a group (its "Limit reels" row, or Feature settings), **Reels and short videos** shows that group's name and a section **In <group>**: the "Limit reels" switch, then **Daily limit** with the number you type, or **Block reels completely**; and what **this group's lock** does to an app with reels (lock the whole app, or close only the reels).
-- **For every group** stays shared: counting, the Instagram direct message exception, and the counter on screen with its look.
-- With counting off, the daily limit option is hidden; only blocking is offered (a group left on a daily limit shows that it cannot take effect).
-- The count under "Recognise and count reels" is today's count for that group's apps. With counting off, it is replaced by a short note.
-- In a group with no app whose reels Reclaim recognises, the Reels tile is gone from Feature settings too, as "Limit reels" already was from the card.
-- App usage still shows all reels.
+**Pause by group.** The pause button suspends the groups you choose instead of features. Without a choice it suspends all of them. Do Not Disturb has a row of its own there.
 
-**Notes**
+**A new group knows about today.** Its budget starts from the use its apps already had today instead of 0 minutes. If that is more than the budget, the group locks right away.
 
-- Each group starts from what you had set before: the old shared daily limit, "block completely" and lock choice. A reel number a group had in 3.8.0 comes back for that group.
-- Not tested on a phone yet.
+**Also new**
+
+- **Usage history in backups.** Tick "Include usage history" when you save your settings to a file, and choose again when you restore it.
+- **Check for updates.** Once a day Reclaim asks GitHub whether there is a newer version. On by default, can be switched off under About & settings. For this the app now has the internet permission; it uses it for nothing else and downloads nothing.
+- **Pin the notification.** With this on, swiping the ongoing notification away brings it back.
+
+**New signing key**
+
+- Releases are now signed with a private key that is not in the repository. Android will not install this version over 3.9.3 or older: save your settings to a file, uninstall, install this version, restore the file.
