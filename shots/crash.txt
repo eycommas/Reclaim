@@ -1,6 +1,16 @@
-== 3.9.3
+== setup
 
-== after transition
+== seed
 
-== after new key
+== group settings
+
+== locks
+
+== pause
+
+== about
+
+== backup
+
+== turkish
 

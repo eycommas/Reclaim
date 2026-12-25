@@ -1,58 +1,178 @@
+
+=== setup
 INSTALL old.apk -> Performing Streamed Install
 Success
-POST_NOTIFICATIONS granted
-WRITE_SECURE_SETTINGS granted
-shot 01-old-start
 tap Skip setup
 tap Skip
-shot 02-old-home
-service bound: True
-launcher apps com.android.camera2/com.android.camera.CameraLauncher     com.android.chrome/com.google.android.apps.chrome.Main     com.android.settings/.Settings     com.google.android.apps.docs/.app.NewMainProxyActivity     com.google.android.apps.maps/com.google.android.maps.MapsActivity     com.google.android.apps.messaging/.ui.ConversationListActivity     com.google.android.apps.photos/.home.HomeActivity     com.google.android.apps.youtube.music/.activities.MusicActivity     com.google.android.calendar/com.android.calendar.AllInOneActivity     com.google.android.contacts/com.android.contacts.activities.PeopleActivity     com.google.android.deskclock/com.android.deskclock.DeskClock     com.google.android.dialer/.extensions.GoogleDialtactsActivity     com.google.android.gm/.ConversationListActivityGmail     com.google.android.youtube/.app.honeycomb.Shell$HomeActivity     com.android.stk/.StkMain     com.google.android.documentsui/com.android.documentsui.LauncherActivity     com.google.android.googlequicksearchbox/.VoiceSearchActivity     com.google.android.googlequicksearchbox/.SearchActivity     com.reclaimapp/com.flx_apps.digitaldetox.LauncherReclaim
 tap New group
 tap Videos and games
-shot 03-old-new-what
 tap Continue
-shot 04-old-new-how
 tap Create group
-shot 05-old-group
-TEXT old group | YouTube and Video and streaming ¦ Video and streaming ¦ YouTube and Video and streaming get 1 h per day. ¦ From 45 min on, they turn gray, and after that, they lock. ¦ Today ¦ 0 min of 1 h ¦ 1 h ¦ left ¦ Gray from 45 min ¦ Locked at 1 h ¦ What happens ¦ Wait before opening ¦ A moment to change your mind ¦ Wait before opening ¦ Turn gray ¦ From 45 min on ¦ Turn gray ¦ Break up doomscrolling ¦ Back ¦ Videos and games ¦ More ¦ Videos and games
-CRASHES 3.9.3 0
 INSTALL transition.apk -> Serving...
 Performing Incremental Install
 Success
-Install command complete in 165 ms
+Install command complete in 485 ms
 All files should be loaded. Notifying the device.
-versionName=3.10.0
-    signatures=PackageSignatures{605a094 version:4, signatures:[ac394464], past signatures:[f23a7922 flags: 17, ac394464 flags: 17]}
-shot 06-new-home
-TEXT home after update | 3 min ¦ Screen time today ¦ Contacts ¦ Reclaim ¦ Pixel Launcher ¦ com.google.android.googlesdksetup ¦ Permission controller ¦ Other ¦ More ¦ Your groups ¦ New group ¦ Videos and games ¦ 1 h left ¦ YouTube and Video and streaming ¦ Turn gray and Lock ¦ 0 min of 1 h ¦ Always ¦ More ¦ "Do Not Disturb" mode ¦ Make it your new default ¦ Pause Button ¦ Reclaim ¦ Stopped ¦ About & settings ¦ Run/Stop Reclaim
+shot 01-home-after-update
 service bound: True
-CRASHES after transition 0
-old key after rotation must fail:
-INSTALL oldkey.apk ->  to install /tmp/apks/oldkey.apk: Failure [INSTALL_FAILED_UPDATE_INCOMPATIBLE: Existing package com.reclaimapp signatures do not match newer version; ignoring!]
-new key alone must work:
-INSTALL newkey.apk -> Serving...
-Performing Incremental Install
-Success
-Install command complete in 243 ms
-All files should be loaded. Notifying the device.
-shot 07-new-home-2
-service bound: True
-CRASHES after new key 0
+CRASHES setup 0
+
+=== seed
 tap New group
 tap Start empty
-shot 08-what
-TEXT what | Name ¦ These apps count. The list starts with the usual suspects; untick what isn't one. ¦ YouTube ¦ Video ¦ YouTube Music ¦ Music ¦ Websites ¦ Social media ¦ Video and streaming ¦ youtube.com ¦ news.google.com ¦ Add a website ¦ Add ¦ Websites work in Chrome, Firefox and most of their relatives. More apps and websites can be added on the group's screen. ¦ Close ¦ What counts ¦ Back ¦ Continue
-not there Contacts
-no Contacts in list
 tap Continue
-shot 09-how
-TEXT how | How much ¦ How long the group's apps and websites get, together. ¦ 15 min ¦ 30 min ¦ 1 h ¦ 2 h ¦ No limit ¦ What happens ¦ Wait before opening ¦ A moment to change your mind ¦ Wait before opening ¦ Turn gray ¦ Takes the color out, and most of the pull with it ¦ Turn gray ¦ Break up doomscrolling ¦ A break screen when the feed won't end ¦ Break up doomscrolling ¦ Lock ¦ Keeps them out of reach ¦ Lock ¦ When active ¦ Always ¦ Weekdays, 10:00 to 22:00 ¦ Close ¦ How strict ¦ Back ¦ Create group
-tap 30
-shot 10-how2
+tap 30 min
 tap Create group
-shot 11-new-group
-TEXT new group | This group covers no apps or websites yet. ¦ Today ¦ 0 min of 30 min ¦ 30 min ¦ left ¦ What happens ¦ Wait before opening ¦ A moment to change your mind ¦ Wait before opening ¦ Turn gray ¦ Takes the color out, and most of the pull with it ¦ Turn gray ¦ Break up doomscrolling ¦ A break screen when the feed won't end ¦ Break up doomscrolling ¦ Lock ¦ Keeps them out of reach ¦ Lock ¦ Back ¦ Group ¦ More ¦ Group
+shot 02-app-list
+tap Contacts
+shot 03-app-list-2
+shot 04-seeded-group
+TEXT seeded group | Contacts ¦ Contacts gets 30 min per day. ¦ After that, nothing happens yet. ¦ Today ¦ 2 min of 30 min ¦ 28 min ¦ left ¦ What happens ¦ Wait before opening ¦ A moment to change your mind ¦ Wait before opening ¦ Turn gray ¦ Takes the color out, and most of the pull with it ¦ Turn gray ¦ Break up doomscrolling ¦ A break screen when the feed won't end ¦ Break up doomscrolling ¦ Back ¦ Group ¦ More ¦ Group
+CRASHES seed 0
+
+=== group settings
 tap Feature settings
-shot 12-fs-list
-TEXT list | Close sheet ¦ Drag handle ¦ Feature settings ¦ These settings hold for this group's apps only. If an app is in several groups, the strictest wins. ¦ Wait and lock ¦ Block with a screen, suspend, or deactivate ¦ Turn gray ¦ Real grayscale or a screen filter, and how strong ¦ Break "Doom Scrolling" ¦ How easily a break kicks in, and how long it holds ¦ Hide parts of apps ¦ Which feeds and tabs are covered, your own rules, the element picker
+tap Wait and lock
+shot 05-fs-lock
+TEXT fs lock | What a lock does to an app once it takes hold. Which apps, when and for how long is set on the group. The wait needs nothing here. ¦ These settings only hold for "Group". ¦ What a lock does ¦ Block ¦ A screen over the app, with a way back ¦ Suspend ¦ Grayed out in the launcher, won't start ¦ Needs Shizuku ¦ Hide (Shizuku) ¦ Vanishes from the launcher, no device owner needed ¦ Needs Shizuku ¦ Deactivate ¦ Gone from the launcher, notifications too ¦ Needs device owner, which most phones can't give ¦ Back ¦ Wait and lock ¦ Group
+shot 06-after-back
+tap Feature settings
+tap Turn gray
+shot 07-fs-turn
+TEXT Turn gray | Takes the color out of what a group turns gray, and the pull with it. Which apps, when and after how much use is set on the group. ¦ These settings only hold for "Group". ¦ Normal ¦ Turned gray ¦ Grayscale ¦ The system's own color filter, while a covered app is open. Costs no battery. ¦ Screen filter ¦ On top of the real grayscale, for when gray alone is too easy to ignore. ¦ Advanced ¦ Extra dim, Ignore pop-ups and panels ¦ Back ¦ Turn gray ¦ Group
+shot 08-fs2-turn
+tap Feature settings
+tap Break "Doom Scrolling"
+shot 09-fs-break
+TEXT Break "Doom Scrolling" | Experimental. Spots long, fast scrolling in the apps a group covers and offers a way out. Which apps and after how long is set on the group. ¦ These settings only hold for "Group". ¦ Sensitivity ¦ How fast you have to scroll before a break. Endless feeds are caught either way. ¦ Relaxed ¦ From about 14 screens a minute ¦ Balanced ¦ From about 9 screens a minute ¦ Strict ¦ From about 6 screens a minute ¦ 10 min ¦ Cooldown ¦ How long the app, or just the feed that set it off, stays shut after a break. ¦ Back ¦ Break "Doom Scrolling" ¦ Group
+shot 10-fs2-break
+tap Feature settings
+tap Hide parts of apps
+shot 11-fs-hide
+TEXT Hide parts of apps | Covers parts of apps while they are in front: a feed, a tab, a row of suggestions. The rest of the app keeps working. The rules you switch on here run for this group's apps, and only while the group counts. Rules read the app's screen as it changes, which costs a little battery while that app is open and nothing otherwise. Apps change their layouts with updates, so a rule can stop working until it is adjusted. ¦ Hide parts of apps ¦ For this group's apps, with the rules below ¦ Element picker ¦ Find the id of a part of any app, to write a rule for it ¦ Ready-made rules ¦ There are no ready-made rules for this group's apps. ¦ Your rules ¦ None yet. Copy a ready-made rule to adjust it, or write your own. ¦ New rule ¦ The UI hider and its ready-made rules come from Curbox (github.com/curbox-app/curbox-android), GPL-3.0. ¦ Back ¦ Hide parts of apps ¦ Group
+shot 12-fs2-hide
+CRASHES group settings 0
+
+=== locks
+tap New group
+tap Start empty
+tap YouTube
+tap Continue
+tap Lock
+tap Create group
+shot 13-group-yt
+tap New group
+tap Start empty
+tap YouTube Music
+tap Continue
+tap Lock
+tap Create group
+shot 14-home-groups
+TEXT home groups | Your groups ¦ New group ¦ Videos and games ¦ 1 h left ¦ YouTube and Video and streaming ¦ Turn gray and Lock ¦ 0 min of 1 h ¦ Always ¦ Group ¦ 28 min left ¦ Contacts ¦ 2 min of 30 min ¦ Always ¦ Group 2 ¦ No steps ¦ YouTube ¦ Always ¦ Group 3 ¦ No steps ¦ YouTube Music ¦ Always ¦ More ¦ "Do Not Disturb" mode ¦ Reclaim ¦ Stopped ¦ About & settings ¦ Run/Stop Reclaim
+shot 15-yt-locked
+OPEN yt-locked | reclaim windows 1 | mCurrentFocus=Window{ec21c20 u0 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity}   mFocusedApp=ActivityRecord{55bbf1e u0 com.google.android.permissioncontroller/com.android.permissioncontroller.pe | gray null
+shot 16-music-locked
+OPEN music-locked | reclaim windows 1 | mCurrentFocus=Window{ea87097 u0 com.google.android.apps.youtube.music/com.google.android.apps.youtube.music.activities.MusicActivity}   mFocusedApp=ActivityRecord{67225ef u0 com.google.android.apps.youtube.music/.activities.MusicActivity t12} | gray null
+CRASHES locks 0
+
+=== pause
+tap Pause Button
+shot 17-pause-off
+TEXT pause | Pauses Reclaim for a few minutes, for when you really need your phone. ¦ 3 min ¦ Pause duration ¦ When the pause ends, Reclaim automatically resumes. ¦ 0 min ¦ Minimum time between pauses ¦ So pausing doesn't quietly become the habit. ¦ Ways to pause ¦ Quick Settings ¦ Tap to put the pause tile into your Quick Settings. ¦ Notification ¦ Reclaim's notification has a pause button. ¦ Assistant ¦ Set Reclaim as your default assistant app to start a pause. (Assistant is often opened by long-pressing Home.) ¦ Hardware button ¦ Back ¦ Pause Button ¦ Breaks you actually choose
+switches 1
+shot 18-pause-on
+TEXT pause on | Pauses Reclaim for a few minutes, for when you really need your phone. ¦ 3 min ¦ Pause duration ¦ When the pause ends, Reclaim automatically resumes. ¦ 0 min ¦ Minimum time between pauses ¦ So pausing doesn't quietly become the habit. ¦ Ways to pause ¦ Quick Settings ¦ Tap to put the pause tile into your Quick Settings. ¦ Notification ¦ Reclaim's notification has a pause button. ¦ Assistant ¦ Set Reclaim as your default assistant app to start a pause. (Assistant is often opened by long-pressing Home.) ¦ Hardware button ¦ Back ¦ Pause Button ¦ Breaks you actually choose
+tap Affected groups
+shot 19-pause-groups
+TEXT affected groups | When the pause ends, Reclaim automatically resumes. ¦ 0 min ¦ Minimum time between pauses ¦ So pausing doesn't quietly become the habit. ¦ Ways to pause ¦ Quick Settings ¦ Tap to put the pause tile into your Quick Settings. ¦ Notification ¦ Reclaim's notification has a pause button. ¦ Assistant ¦ Set Reclaim as your default assistant app to start a pause. (Assistant is often opened by long-pressing Home.) ¦ Hardware button ¦ Choose a hardware button to long-press for 2 seconds to pause Reclaim. ¦ Advanced ¦ Affected groups ¦ Affected groups ¦ Back ¦ Pause Button ¦ Breaks you actually choose
+not there YouTube Music
+shot 20-pause-groups-2
+not there Save
+not there OK
+not there Done
+shot 21-pause-set
+TEXT pause set | Pauses Reclaim for a few minutes, for when you really need your phone. ¦ 3 min ¦ Pause duration ¦ When the pause ends, Reclaim automatically resumes. ¦ 0 min ¦ Minimum time between pauses ¦ So pausing doesn't quietly become the habit. ¦ Ways to pause ¦ Quick Settings ¦ Tap to put the pause tile into your Quick Settings. ¦ Notification ¦ Reclaim's notification has a pause button. ¦ Assistant ¦ Set Reclaim as your default assistant app to start a pause. (Assistant is often opened by long-pressing Home.) ¦ Hardware button ¦ Back ¦ Pause Button ¦ Breaks you actually choose
+notification shown: True
+shot 22-shade
+not there Pause
+shot 23-shade-paused
+shot 24-yt-while-paused
+OPEN yt-while-paused | reclaim windows 1 | mCurrentFocus=Window{ec21c20 u0 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity}   mFocusedApp=ActivityRecord{55bbf1e u0 com.google.android.permissioncontroller/com.android.permissioncontroller.pe | gray null
+shot 25-music-while-paused
+OPEN music-while-paused | reclaim windows 1 | mCurrentFocus=Window{ea87097 u0 com.google.android.apps.youtube.music/com.google.android.apps.youtube.music.activities.MusicActivity}   mFocusedApp=ActivityRecord{67225ef u0 com.google.android.apps.youtube.music/.activities.MusicActivity t12} | gray null
+shot 26-home-paused
+TEXT home paused | 10 min ¦ Screen time today ¦ Reclaim ¦ Contacts ¦ Pixel Launcher ¦ YouTube Music ¦ Permission controller ¦ Other ¦ More ¦ Your groups ¦ New group ¦ Videos and games ¦ 1 h left ¦ YouTube and Video and streaming ¦ Turn gray and Lock ¦ 0 min of 1 h ¦ Always ¦ Group ¦ 28 min left ¦ Contacts ¦ 2 min of 30 min ¦ Always ¦ Reclaim ¦ Stopped ¦ About & settings ¦ Run/Stop Reclaim
+not there Resume
+shot 27-yt-after-resume
+OPEN yt-after-resume | reclaim windows 1 | mCurrentFocus=Window{ec21c20 u0 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity}   mFocusedApp=ActivityRecord{55bbf1e u0 com.google.android.permissioncontroller/com.android.permissioncontroller.pe | gray null
+CRASHES pause 0
+
+=== about
+tap About & settings
+shot 28-about
+TEXT about | Reclaim ¦ Version 3.10.0 ¦ Make digital detox your default. ¦ Settings ¦ Theme ¦ Light ¦ Dark ¦ System ¦ Colors ¦ Auto ¦ Reclaim ¦ Sunset ¦ Forest ¦ Pure black ¦ True black behind the dark theme. Easier on OLED screens and on your eyes at night. ¦ App icon ¦ Your launcher picks up the new icon within a few seconds. Some launchers drop it from the home screen, then add it again from the app drawer. ¦ Back ¦ About & settings
+tap Check now
+shot 29-update-checked
+['Asks GitHub once a day whether there is a new version. This is the only thing Reclaim uses the internet for.', 'Look for a new version on GitHub', 'Reclaim on GitHub: source code and releases']
+MISSING Pin the notification
+shot 30-missing
+TEXT missing | Everything you have configured, in one file you keep. Usage history if you want it in there. ¦ Restore settings from a file ¦ Shows what the file holds first, then restarts Reclaim. ¦ Project ¦ Check for updates ¦ Asks GitHub once a day whether there is a new version. This is the only thing Reclaim uses the internet for. ¦ Check now ¦ Look for a new version on GitHub ¦ Project website ¦ Reclaim on GitHub: source code and releases ¦ Report an issue ¦ On Reclaim's GitHub page ¦ Debug log ¦ Records what Reclaim does, for bug reports. Stays on this phone and is deleted when you turn it off. ¦ Back ¦ About & settings
+shot 31-pinned
+notification shown: True
+shot 32-pin-before
+shot 33-pin-after
+after swipe:
+notification shown: True
+shot 34-pin-before
+shot 35-pin-after
+after swipe:
+notification shown: True
+CRASHES about 0
+
+=== backup
+tap About & settings
+tap Save settings to a file
+shot 36-export-dialog
+TEXT export | Save settings to a file ¦ The file holds all your groups and settings. ¦ Include usage history ¦ Screen time, unlocks, scrolling and reels of the last months, and time on websites if you have it counted. Anyone who gets the file can read it. ¦ Cancel ¦ Save
+tap Include usage history
+shot 37-export-dialog-2
+tap Save
+shot 38-saf
+TEXT saf | Downloads ¦ Files in Downloads ¦ List view ¦ Show roots ¦ Downloads ¦ New folder ¦ More options ¦ No items ¦ reclaim-backup-2026-12-25.json ¦ SAVE
+not there SAVE
+shot 39-exported
+/sdcard/Documents:
+total 0
+
+/sdcard/Download:
+total 0
+MISSING Restore settings from a file
+shot 40-missing
+TEXT missing | Files in Downloads ¦ List view ¦ Show roots ¦ Downloads ¦ New folder ¦ More options ¦ No items ¦ reclaim-backup-2026-12-25.json ¦ SAVE
+shot 41-saf-open
+TEXT saf open | Files in Downloads ¦ List view ¦ Show roots ¦ Downloads ¦ New folder ¦ More options ¦ No items ¦ reclaim-backup-2026-12-25.json ¦ SAVE
+not there reclaim-
+shot 42-restore-preview
+TEXT restore | Files in Downloads ¦ List view ¦ Show roots ¦ Downloads ¦ New folder ¦ More options ¦ No items ¦ reclaim-backup-2026-12-25.json ¦ SAVE
+not there Restore and restart
+shot 43-restored
+shot 44-restored-home
+service bound: True
+CRASHES backup 0
+
+=== turkish
+
+shot 45-tr-home
+not there Duraklatma Düğmesi
+MISSING Duraklat
+shot 46-missing
+TEXT missing | Yapılandırdığın her şey, saklayacağın tek bir dosyada. İstersen kullanım geçmişiyle birlikte. ¦ Ayarları bir dosyadan geri yükle ¦ Önce dosyada ne olduğunu gösterir, sonra Reclaim'i yeniden başlatır. ¦ Proje ¦ Güncellemeleri denetle ¦ Günde bir kez GitHub'a yeni sürüm var mı diye sorar. Reclaim interneti yalnızca bunun için kullanır. ¦ Şimdi denetle ¦ GitHub'da yeni sürüm ara ¦ Proje web sitesi ¦ GitHub'da Reclaim: kaynak kodu ve sürümler ¦ Sorun bildir ¦ Reclaim'in GitHub sayfasında ¦ Hata ayıklama günlüğü ¦ Hata bildirimleri için Reclaim'in yaptıklarını kaydeder. Bu telefonda kalır ve kapattığında silinir. ¦ Geri ¦ Hakkında ve ayarlar
+shot 47-tr-pause
+TEXT tr pause | Yapılandırdığın her şey, saklayacağın tek bir dosyada. İstersen kullanım geçmişiyle birlikte. ¦ Ayarları bir dosyadan geri yükle ¦ Önce dosyada ne olduğunu gösterir, sonra Reclaim'i yeniden başlatır. ¦ Proje ¦ Güncellemeleri denetle ¦ Günde bir kez GitHub'a yeni sürüm var mı diye sorar. Reclaim interneti yalnızca bunun için kullanır. ¦ Şimdi denetle ¦ GitHub'da yeni sürüm ara ¦ Proje web sitesi ¦ GitHub'da Reclaim: kaynak kodu ve sürümler ¦ Sorun bildir ¦ Reclaim'in GitHub sayfasında ¦ Hata ayıklama günlüğü ¦ Hata bildirimleri için Reclaim'in yaptıklarını kaydeder. Bu telefonda kalır ve kapattığında silinir. ¦ Geri ¦ Hakkında ve ayarlar
+tap Hakkında
+shot 48-tr-about-1
+shot 49-tr-about-2
+shot 50-tr-about-3
+tap Ayarları bir dosyaya kaydet
+shot 51-tr-export
+CRASHES turkish 0
