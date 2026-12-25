@@ -1,146 +1,137 @@
 
-=== setup
+=== migrate
+INSTALL old.apk -> Performing Streamed Install
+Success
+tap Skip setup
+tap Skip
+tap New group
+tap Videos and games
+tap Continue
+tap Create group
+tap Feature settings
+tap Break "Doom Scrolling"
+tap Strict
+shot 01-old-strict
+MISSING Feature settings
+shot 02-missing
+TEXT missing | YouTube and Video and streaming ¦ Turn gray and Lock ¦ 0 min of 1 h ¦ Always ¦ More ¦ "Do Not Disturb" mode ¦ Make it your new default ¦ Pause Button ¦ Breaks you actually choose ¦ Emergency Brake ¦ Strict where you want it, now ¦ Commitment Password ¦ Lock settings with a passphrase ¦ About & settings ¦ Settings, project info and the tip jar. ¦ Reclaim ¦ Stopped ¦ About & settings ¦ Run/Stop Reclaim
+not there Hide parts of apps
+TEXT old hide | YouTube and Video and streaming ¦ Turn gray and Lock ¦ 0 min of 1 h ¦ Always ¦ More ¦ "Do Not Disturb" mode ¦ Make it your new default ¦ Pause Button ¦ Breaks you actually choose ¦ Emergency Brake ¦ Strict where you want it, now ¦ Commitment Password ¦ Lock settings with a passphrase ¦ About & settings ¦ Settings, project info and the tip jar. ¦ Reclaim ¦ Stopped ¦ About & settings ¦ Run/Stop Reclaim
+shot 03-old-hide
+not there YouTube: hide the feed
+shot 04-old-home
+INSTALL transition.apk -> Serving...
+Performing Incremental Install
+Success
+Install command complete in 479 ms
+All files should be loaded. Notifying the device.
+tap Videos and games
+shot 05-migrated-group
+TEXT migrated group | YouTube and Video and streaming ¦ Video and streaming ¦ YouTube and Video and streaming get 1 h per day. ¦ From 45 min on, they turn gray, and after that, they lock. ¦ Today ¦ 0 min of 1 h ¦ 1 h ¦ left ¦ Gray from 45 min ¦ Locked at 1 h ¦ What happens ¦ Wait before opening ¦ A moment to change your mind ¦ Wait before opening ¦ Turn gray ¦ From 45 min on ¦ Turn gray ¦ Break up doomscrolling ¦ Back ¦ Videos and games ¦ More ¦ Videos and games
+tap Feature settings
+tap Break "Doom Scrolling"
+shot 06-migrated-strict
+tap Relaxed
+tap Feature settings
+tap Hide parts of apps
+shot 07-migrated-hide
+checked ['false', 'false', 'false']
+tap New group
+tap Start empty
+tap YouTube Music
+tap Continue
+tap Create group
+tap Feature settings
+tap Break "Doom Scrolling"
+shot 08-new-group-strict
+new group ['false', 'false', 'true']
+tap Videos and games
+tap Feature settings
+tap Break "Doom Scrolling"
+shot 09-old-group-relaxed
+old group ['true', 'false', 'false']
+CRASHES migrate 0
+
+=== reset
 INSTALL newkey.apk -> Serving...
 Performing Incremental Install
 Success
-Install command complete in 1251 ms
+Install command complete in 576 ms
 All files should be loaded. Notifying the device.
 tap Skip setup
 tap Skip
-CRASHES setup 0
-
-=== locks
 tap New group
 tap Start empty
 tap YouTube
 tap Continue
 switch Lock
-shot 01-how
+shot 10-how
 tap Create group
 tap New group
 tap Start empty
 tap YouTube Music
 tap Continue
 switch Lock
-shot 02-how
+shot 11-how
 tap Create group
-shot 03-home-groups
-TEXT home groups | 2 min ¦ Screen time today ¦ Reclaim ¦ Contacts ¦ Pixel Launcher ¦ com.google.android.googlesdksetup ¦ Permission controller ¦ Other ¦ More ¦ Your groups ¦ New group ¦ Group ¦ Locked ¦ YouTube ¦ Lock ¦ Always ¦ Group 2 ¦ Locked ¦ YouTube Music ¦ Lock ¦ Always ¦ More ¦ Reclaim ¦ Stopped ¦ About & settings ¦ Run/Stop Reclaim
-shot 04-yt-locked
-OPEN yt-locked | reclaim windows 2 | mCurrentFocus=Window{86ac2f7 u0 com.google.android.youtube/com.google.android.apps.youtube.app.watchwhile.InternalMainActivity}   mFocusedApp=ActivityRecord{5f4544f u0 com.google.android.youtube/com.google.android.apps.youtube.app.watchwhile.InternalMainActivi | gray null
-shot 05-music-locked
-OPEN music-locked | reclaim windows 2 | mCurrentFocus=Window{43d5a99 u0 com.google.android.apps.youtube.music/com.google.android.apps.youtube.music.activities.MusicActivity}   mFocusedApp=ActivityRecord{86cd16d u0 com.google.android.apps.youtube.music/.activities.MusicActivity t11} | gray null
-shot 06-contacts-free
-OPEN contacts-free | reclaim windows 1 | mCurrentFocus=Window{b83c4a8 u0 com.google.android.contacts/com.google.android.apps.contacts.activities.OnboardingSignInActivity}   mFocusedApp=ActivityRecord{4ca81d4 u0 com.google.android.contacts/com.google.android.apps.contacts.activities.OnboardingSignInAc | gray null
-CRASHES locks 0
-
-=== pause
 tap Pause Button
-tap Advanced
-shot 07-pause-advanced
-shot 08-groups-dialog
-TEXT dialog | Affected groups ¦ Choose which groups a pause suspends. Unchecked groups keep running during a pause, and their budgets keep counting. ¦ Group ¦ Group 2 ¦ Close
-tap Group 2
-shot 09-groups-dialog-2
-not there Save
-not there OK
-not there Done
-tap Close
-shot 10-pause-set
-TEXT pause set | 0 min ¦ Minimum time between pauses ¦ So pausing doesn't quietly become the habit. ¦ Ways to pause ¦ Quick Settings ¦ Tap to put the pause tile into your Quick Settings. ¦ Notification ¦ Reclaim's notification has a pause button. ¦ Assistant ¦ Set Reclaim as your default assistant app to start a pause. (Assistant is often opened by long-pressing Home.) ¦ Hardware button ¦ Choose a hardware button to long-press for 2 seconds to pause Reclaim. ¦ Advanced ¦ Affected groups ¦ Affected groups ¦ 1 of 2 groups ¦ Back ¦ Pause Button ¦ Breaks you actually choose
-
-tile 
-shot 11-tiles
-shot 12-yt-while-paused
-OPEN yt-while-paused | reclaim windows 1 | mCurrentFocus=Window{86ac2f7 u0 com.google.android.youtube/com.google.android.apps.youtube.app.watchwhile.InternalMainActivity}   mFocusedApp=ActivityRecord{5f4544f u0 com.google.android.youtube/com.google.android.apps.youtube.app.watchwhile.InternalMainActivi | gray null
-shot 13-music-while-paused
-OPEN music-while-paused | reclaim windows 2 | mCurrentFocus=Window{43d5a99 u0 com.google.android.apps.youtube.music/com.google.android.apps.youtube.music.activities.MusicActivity}   mFocusedApp=ActivityRecord{86cd16d u0 com.google.android.apps.youtube.music/.activities.MusicActivity t11} | gray null
-shot 14-home-paused
-TEXT home paused | 5 min ¦ Screen time today ¦ Reclaim ¦ Pixel Launcher ¦ Contacts ¦ YouTube ¦ YouTube Music ¦ Other ¦ More ¦ Your groups ¦ New group ¦ Group ¦ Paused until 11:35 PM ¦ YouTube ¦ Lock ¦ Always ¦ Group 2 ¦ Locked ¦ YouTube Music ¦ Lock ¦ Always ¦ More ¦ Reclaim ¦ Stopped ¦ About & settings ¦ Run/Stop Reclaim
-tile 
-shot 15-tiles
-shot 16-yt-after-resume
-OPEN yt-after-resume | reclaim windows 2 | mCurrentFocus=Window{86ac2f7 u0 com.google.android.youtube/com.google.android.apps.youtube.app.watchwhile.InternalMainActivity}   mFocusedApp=ActivityRecord{5f4544f u0 com.google.android.youtube/com.google.android.apps.youtube.app.watchwhile.InternalMainActivi | gray null
-shot 17-music-after-resume
-OPEN music-after-resume | reclaim windows 2 | mCurrentFocus=Window{43d5a99 u0 com.google.android.apps.youtube.music/com.google.android.apps.youtube.music.activities.MusicActivity}   mFocusedApp=ActivityRecord{86cd16d u0 com.google.android.apps.youtube.music/.activities.MusicActivity t11} | gray null
-CRASHES pause 0
+CRASHES reset 0
 
 === pin
 notification shown: True
-shot 18-unpinned-before
-row None
-shot 19-unpinned-just-after
-shot 20-unpinned-after
+shot 12-unpinned-before
+shot 13-unpinned-just-after
+shot 14-unpinned-after
 unpinned after swipe:
 notification shown: True
 tap About & settings
 switch Pin the notification
-shot 21-pinned
+shot 15-pinned
 notification shown: True
-shot 22-pinned-before
-row None
-shot 23-pinned-just-after
-shot 24-pinned-after
+shot 16-pinned-before
+shot 17-pinned-just-after
+shot 18-pinned-after
 pinned after swipe:
 notification shown: True
-shot 25-pinned-again-before
-row None
-shot 26-pinned-again-just-after
-shot 27-pinned-again-after
+shot 19-pinned-again-before
+shot 20-pinned-again-just-after
+shot 21-pinned-again-after
 pinned-again after swipe:
 notification shown: True
 CRASHES pin 0
 
-=== update
-tap About & settings
-shot 28-check-0
-shot 29-check-1
-shot 30-check-2
-shot 31-check-offline
-shot 32-check-offline-2
-Required constraints: TIMING_DELAY [0x80000000]
-    Required constraints: TIMING_DELAY CONNECTIVITY [0x90000000]
-    Required constraints: TIMING_DELAY [0x80000000]
-  0-ComponentInfo{com.google.android.dialer/com.android.dialer.shortcuts.PeriodicJobService}: com.google.android.dialer
-  0-ComponentInfo{com.google.android.apps.messaging/com.google.android.ims.metrics.PeriodicMetricsJobService}: com.google.android.apps.messaging:rcs
-  0-ComponentInfo{com.google.android.as/com.google.android.apps.miphone.aiai.common.superpacks.impl.PeriodicCleanupService}: com.google.android.as
-CRASHES update 0
-
 === backup
 tap About & settings
 tap Save settings to a file
-shot 33-export
+shot 22-export
 box ['false']
 low tap Include usage history
 low tap SAVE
-shot 34-exported
+shot 23-exported
 total 12
--rw-rw---- 1 u0_a170 media_rw 4491 2026-12-25 23:37 reclaim-backup-2026-12-25.json
+-rw-rw---- 1 u0_a170 media_rw 4166 2026-12-25 23:51 reclaim-backup-2026-12-25.json
 clearing app data Success
 tap Skip setup
 tap Skip
-shot 35-cleared-home
+shot 24-cleared-home
 tap About & settings
 tap Restore settings from a file
-shot 36-open-file
-low tap reclaim-
-shot 37-restore-preview
-TEXT restore | Downloads ¦ Images ¦ Audio ¦ Videos ¦ Documents ¦ Files in Downloads ¦ List view ¦ Show roots ¦ Downloads ¦ Search ¦ More options ¦ Preview the file reclaim-backup-2026-12-25.json ¦ reclaim-backup-2026-12-25.json ¦ 4.49 kB ¦ 11:37 PM
-MISSING low Restore and restart
-shot 38-missing
-shot 39-restored-home
-TEXT restored home | Downloads ¦ Images ¦ Audio ¦ Videos ¦ Documents ¦ Files in Downloads ¦ List view ¦ Show roots ¦ Downloads ¦ Search ¦ More options ¦ Preview the file reclaim-backup-2026-12-25.json ¦ reclaim-backup-2026-12-25.json ¦ 4.49 kB ¦ 11:37 PM
+shot 25-open-file
+shot 26-restore-preview
+TEXT restore | Restore these settings? ¦ Saved on Dec 25, 2026 with Reclaim 3.10.0 ¦ Group ¦ 1 app ¦ Group 2 ¦ 1 app ¦ Pause Button ¦ On ¦ 3 more settings ¦ 47 settings differ from what is set now. ¦ Restore the usage history too (1 day) ¦ Not in the file: your commitment password, a running brake. ¦ Cancel ¦ Restore and restart
+low tap Restore and restart
+shot 27-restored-home
+TEXT restored home | 5 min ¦ Screen time today ¦ Reclaim ¦ Pixel Launcher ¦ Contacts ¦ Files ¦ com.google.android.googlesdksetup ¦ Other ¦ More ¦ Your groups ¦ New group ¦ Group ¦ Locked ¦ YouTube ¦ Lock ¦ Always ¦ Group 2 ¦ Locked ¦ YouTube Music ¦ Lock ¦ Always ¦ More ¦ Reclaim ¦ Stopped ¦ About & settings ¦ Run/Stop Reclaim
 service bound: True
-not there More
-shot 40-restored-usage
+tap More
+shot 28-restored-usage
 CRASHES backup 0
 
 === turkish
-shot 41-tr-home
-not there Duraklat
-shot 42-tr-pause
-shot 43-tr-pause-2
-MISSING low Gelişmiş
-shot 44-missing
-shot 45-tr-pause-3
+shot 29-tr-home
+tap Duraklat
+shot 30-tr-pause
+shot 31-tr-pause-2
+low tap Gelişmiş
+shot 32-tr-pause-3
 CRASHES turkish 0
