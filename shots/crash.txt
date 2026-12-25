@@ -1,14 +1,12 @@
 == setup
 
-== seed
-
-== group settings
-
 == locks
 
 == pause
 
-== about
+== pin
+
+== update
 
 == backup
 

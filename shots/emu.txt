@@ -9,22 +9,22 @@ INFO         |   androidboot.vbmeta.digest=451e57ed688ff746d2c636d52169ade253e2b
 INFO         |   androidboot.vbmeta.hash_alg=sha256
 INFO         |   androidboot.vbmeta.size=6656
 INFO         |   androidboot.veritymode=enforcing
-WARNING: cannnot unmap ptr 0x7f411f601000 as it is in the protected range from 0x7f401f600000 to 0x7f411f800000
+WARNING: cannnot unmap ptr 0x7f30a2001000 as it is in the protected range from 0x7f2fa2000000 to 0x7f30a2200000
 pc_memory_init: above 4g size: 40000000
 INFO         | Monitoring duration of emulator setup.
 WARNING      | The emulator now requires a signed jwt token for gRPC access! Use the -grpc flag if you really want an open unprotected grpc port
 INFO         | Using security allow list from: /usr/local/lib/android/sdk/emulator/lib/emulator_access.json
-INFO         | The active JSON Web Key Sets can be found here: /run/user/1001/avd/running/3485/jwks/88d3474b-2226-4509-9216-db6db71512e3/active.jwk
-INFO         | Scanning /run/user/1001/avd/running/3485/jwks/88d3474b-2226-4509-9216-db6db71512e3 for jwk keys.
+INFO         | The active JSON Web Key Sets can be found here: /run/user/1001/avd/running/3511/jwks/0f72fd9c-8dc2-44bb-90ab-02d343df8bb0/active.jwk
+INFO         | Scanning /run/user/1001/avd/running/3511/jwks/0f72fd9c-8dc2-44bb-90ab-02d343df8bb0 for jwk keys.
 INFO         | Started GRPC server at 127.0.0.1:8554, security: Local, auth: +token
-INFO         | Advertising in: /run/user/1001/avd/running/pid_3485.ini
-INFO         | Activated packet streamer for bluetooth emulation
+INFO         | Advertising in: /run/user/1001/avd/running/pid_3511.ini
 INFO         | Successfully initialized netsim WiFi
+INFO         | Activated packet streamer for bluetooth emulation
 INFO         | Setting display: 0 configuration to: 1080x2340, dpi: 440x440 
 INFO         | setDisplayActiveConfig: id:0, 1080x2340
 INFO         | emulatorSetupEnvironment: Environment scene is not required
 USER_INFO    | Emulator is performing a full startup. This may take upto two minutes, or more.
 WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
 WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
-INFO         | Boot completed in 47229 ms
+INFO         | Boot completed in 37113 ms
 INFO         | Increasing screen off timeout, logcat buffer size to 2M.
