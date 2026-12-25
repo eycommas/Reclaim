@@ -19,62 +19,80 @@ def home():
         if 'Your groups' in t or 'Grupların' in t or 'About & settings' in t or 'Hakkında ve ayarlar' in t: break
         back()
     top()
-def newgroup(app, limit=None, lock=True):
-    home(); tap('New group'); tap('Start empty')
-    if app: tap(app)
-    tap('Continue')
-    if limit: tap(limit)
-    if lock: tap('Lock')
-    tap('Create group'); time.sleep(3)
+PAUSE = f'{PKG}/com.flx_apps.digitaldetox.system_integration.PauseTileService'
+def switch(label):
+    for i in range(8):
+        b = [b for t, b, _ in nodes() if t == label and b[3] < 1330]
+        if b: b = b[0]; sh(f'input tap 640 {(b[1]+b[3])//2 + 10}'); time.sleep(1.5); say('switch', label); return True
+        sh('input swipe 360 1050 360 650 350'); time.sleep(.9)
+    say('MISSING switch', label); shot('missing'); return False
+def newgroup(app, lock=True):
+    home(); tap('New group'); tap('Start empty'); tap(app); tap('Continue')
+    if lock: switch('Lock')
+    shot('how'); tap('Create group'); time.sleep(3)
+def pause(): 
+    sh('cmd statusbar expand-settings'); time.sleep(3); say('tile', sh(f'cmd statusbar click-tile {PAUSE}')); time.sleep(3); shot('tiles'); sh('cmd statusbar collapse'); time.sleep(1)
 
 def s_setup():
-    install('old.apk'); perms(); start(); tap('Skip setup', must=False); tap('Skip', scroll=0, must=False); service()
-    tap('New group'); tap('Videos and games'); tap('Continue'); tap('Create group'); back(1)
-    sh(f'monkey -p {CON} -c android.intent.category.LAUNCHER 1'); time.sleep(130)
-    install('transition.apk'); start(); shot('home-after-update'); alive()
-def s_seed():
-    newgroup(None, '30 min', lock=False); top()
-    b = find('no apps or websites yet', exact=False); sh(f'input tap {b[0]+90} {b[3]-22}'); time.sleep(2)
-    shot('app-list'); tap('Contacts'); shot('app-list-2'); back(1); time.sleep(4); top(); shot('seeded-group'); texts('seeded group')
-def s_group_settings():
-    tap('Feature settings'); tap('Wait and lock'); shot('fs-lock'); texts('fs lock'); back(1); time.sleep(1); shot('after-back')
-    for k in ('Turn gray', 'Break "Doom Scrolling"', 'Hide parts of apps'):
-        if not find('These settings hold', exact=False): top(); tap('Feature settings')
-        tap(k); shot('fs-' + k.split()[0].lower()); texts(k); sh('input swipe 360 1250 360 450 300'); time.sleep(1); shot('fs2-' + k.split()[0].lower()); back(1); time.sleep(1)
+    install('newkey.apk'); perms(); start(); tap('Skip setup', must=False); tap('Skip', scroll=0, must=False); service()
+    for p in (YT, YM): sh(f'pm grant {p} android.permission.POST_NOTIFICATIONS')
+    sh(f'monkey -p {CON} -c android.intent.category.LAUNCHER 1'); time.sleep(45)
 def s_locks():
-    newgroup('YouTube'); top(); shot('group-yt'); newgroup('YouTube Music'); home(); sh('input swipe 360 1150 360 500 350'); time.sleep(1); shot('home-groups'); texts('home groups')
-    openapp(YT, 'yt-locked'); openapp(YM, 'music-locked')
+    newgroup('YouTube'); newgroup('YouTube Music'); home(); shot('home-groups'); texts('home groups')
+    openapp(YT, 'yt-locked'); openapp(YM, 'music-locked'); openapp(CON, 'contacts-free')
 def s_pause():
-    home(); tap('Pause Button'); shot('pause-off'); texts('pause')
-    sw = [b for t, b, e in nodes() if e.get('checkable') == 'true']; say('switches', len(sw))
-    if sw: click(sw[0])
-    time.sleep(2); shot('pause-on'); texts('pause on'); top()
-    tap('Affected groups'); shot('pause-groups'); texts('affected groups')
-    tap('YouTube Music', must=False); shot('pause-groups-2'); tap('Save', scroll=0, must=False) or tap('OK', scroll=0, must=False) or tap('Done', scroll=0, must=False)
-    top(); shot('pause-set'); texts('pause set')
-    sh('input keyevent HOME'); time.sleep(6); notif()
-    sh('cmd statusbar expand-notifications'); time.sleep(2); shot('shade'); tap('Pause', scroll=0, must=False); time.sleep(2); shot('shade-paused'); sh('cmd statusbar collapse')
+    home(); tap('Pause Button'); b = [b for t, b, e in nodes() if e.get('checkable') == 'true']; click(b[0]); time.sleep(1)
+    for _ in range(3): sh('input swipe 360 1200 360 400 300')
+    time.sleep(1); tap('Advanced', scroll=0); 
+    for _ in range(2): sh('input swipe 360 1200 360 400 300')
+    time.sleep(1); shot('pause-advanced')
+    b = [b for t, b, _ in nodes() if t == 'Affected groups'][-1]; click(b); shot('groups-dialog'); texts('dialog')
+    tap('Group 2', scroll=0); shot('groups-dialog-2')
+    for k in ('Save', 'OK', 'Done', 'Close'):
+        if tap(k, scroll=0, must=False): break
+    shot('pause-set'); texts('pause set')
+    say(sh(f'cmd statusbar add-tile {PAUSE}')); time.sleep(2); sh('input keyevent HOME'); time.sleep(6); pause()
     openapp(YT, 'yt-while-paused'); openapp(YM, 'music-while-paused')
-    home(); shot('home-paused'); texts('home paused')
-    sh('cmd statusbar expand-notifications'); time.sleep(2); tap('Resume', scroll=0, must=False); time.sleep(2); sh('cmd statusbar collapse')
-    openapp(YT, 'yt-after-resume')
-def s_about():
-    home(); tap('About & settings'); shot('about'); texts('about')
-    tap('Check now', exact=False); time.sleep(6); shot('update-checked'); say([t for t, _, _ in nodes() if 'latest' in t.lower() or 'GitHub' in t or 'version' in t.lower()])
-    tap('Pin the notification'); shot('pinned'); sh('input keyevent HOME'); time.sleep(6); notif()
-    for i in range(2):
-        sh('cmd statusbar expand-notifications'); time.sleep(2); shot('pin-before'); b = find('Reclaim', exact=False)
-        if b: y = (b[1] + b[3]) // 2; sh(f'input swipe 120 {y} 700 {y} 120')
-        time.sleep(1); shot('pin-after'); time.sleep(4); say('after swipe:'); notif()
-    sh('cmd statusbar collapse')
+    home(); shot('home-paused'); texts('home paused'); sh('input keyevent HOME'); time.sleep(6); pause()
+    openapp(YT, 'yt-after-resume'); openapp(YM, 'music-after-resume')
+def swipe_away(tag):
+    sh('cmd statusbar expand-notifications'); time.sleep(3); shot(tag + '-before'); b = find('screen time today', exact=False); time.sleep(4)
+    say('row', b)
+    if b: y = (b[1] + b[3]) // 2; sh(f'input swipe 150 {y} 715 {y} 150')
+    time.sleep(.4); shot(tag + '-just-after'); time.sleep(4); shot(tag + '-after'); say(tag, 'after swipe:'); r = notif(); sh('cmd statusbar collapse'); return r
+def s_pin():
+    sh('input keyevent HOME'); time.sleep(5); notif(); swipe_away('unpinned')
+    home(); tap('About & settings'); switch('Pin the notification'); shot('pinned'); sh('input keyevent HOME'); time.sleep(6); notif(); swipe_away('pinned'); swipe_away('pinned-again')
+def s_update():
+    home(); tap('About & settings')
+    for i in range(8):
+        b = find('Check now')
+        if b and b[3] < 1450: break
+        sh('input swipe 360 1050 360 650 350'); time.sleep(1)
+    x, y = (b[0] + b[2]) // 2, (b[1] + b[3]) // 2
+    sh(f'input tap {x} {y}'); shot('check-0'); time.sleep(1); shot('check-1'); time.sleep(1); shot('check-2')
+    sh('svc wifi disable; svc data disable'); time.sleep(5); sh(f'input tap {x} {y}'); time.sleep(1); shot('check-offline'); time.sleep(1); shot('check-offline-2'); sh('svc wifi enable; svc data enable')
+    say(sh(f'dumpsys jobscheduler | grep -A40 "{PKG}" | grep -iE "PERIODIC|Required constraints" | head'))
+def low(q):
+    b = find(q, exact=False)
+    if b: click(b); say('low tap', q)
+    else: say('MISSING low', q); shot('missing')
+    return b
 def s_backup():
-    home(); tap('About & settings'); tap('Save settings to a file'); shot('export-dialog'); texts('export'); tap('Include usage history', scroll=0); shot('export-dialog-2'); tap('Save', scroll=0); time.sleep(4); shot('saf'); texts('saf')
-    tap('SAVE', scroll=0, must=False); time.sleep(4); shot('exported'); say(sh('ls -la /sdcard/Download /sdcard/Documents'))
+    home(); tap('About & settings'); tap('Save settings to a file'); shot('export')
+    box = [e.get('checked') for t, b, e in nodes() if e.get('checkable') == 'true']; say('box', box[-1:])
+    if box and box[-1] == 'false': low('Include usage history')
+    b = find('Save'); click(b); time.sleep(5); low('SAVE'); time.sleep(4); shot('exported'); say(sh('ls -la /sdcard/Download'))
     sh('cp /sdcard/Download/*.json /sdcard/x.json'); adb('pull', '/sdcard/x.json', f'{OUT}/backup.json')
-    tap('Restore settings from a file'); time.sleep(4); shot('saf-open'); texts('saf open'); tap('reclaim-', exact=False, scroll=0, must=False); time.sleep(4); shot('restore-preview'); texts('restore')
-    tap('Restore and restart', scroll=0, must=False); time.sleep(8); shot('restored'); start(); time.sleep(3); shot('restored-home'); alive()
+    home(); say('clearing app data', sh(f'pm clear {PKG}')); perms(); start(); tap('Skip setup', must=False); tap('Skip', scroll=0, must=False); service(); time.sleep(2); shot('cleared-home')
+    tap('About & settings'); tap('Restore settings from a file'); time.sleep(4); shot('open-file'); low('reclaim-'); time.sleep(4); shot('restore-preview'); texts('restore')
+    low('Restore and restart'); time.sleep(8); start(); time.sleep(3); top(); shot('restored-home'); texts('restored home'); service(); alive()
+    tap('More', must=False); time.sleep(2); shot('restored-usage')
 def s_turkish():
-    say(sh(f'cmd locale set-app-locales {PKG} --user 0 --locales tr')); home(); shot('tr-home')
-    tap('Duraklatma Düğmesi', must=False) or tap('Duraklat', exact=False); shot('tr-pause'); texts('tr pause'); home()
-    tap('Hakkında', exact=False); shot('tr-about-1'); sh('input swipe 360 1250 360 350 300'); time.sleep(1); shot('tr-about-2'); sh('input swipe 360 1250 360 350 300'); time.sleep(1); shot('tr-about-3'); tap('Ayarları bir dosyaya kaydet', must=False); shot('tr-export')
-for name, f in (('setup', s_setup), ('seed', s_seed), ('group settings', s_group_settings), ('locks', s_locks), ('pause', s_pause), ('about', s_about), ('backup', s_backup), ('turkish', s_turkish)): step(name, f)
+    sh(f'cmd locale set-app-locales {PKG} --user 0 --locales tr'); time.sleep(2); home(); shot('tr-home')
+    tap('Duraklat', exact=False, must=False); shot('tr-pause')
+    for _ in range(4): sh('input swipe 360 1200 360 400 300')
+    time.sleep(1); shot('tr-pause-2'); low('Gelişmiş'); 
+    for _ in range(2): sh('input swipe 360 1200 360 400 300')
+    time.sleep(1); shot('tr-pause-3')
+for name, f in (('setup', s_setup), ('locks', s_locks), ('pause', s_pause), ('pin', s_pin), ('update', s_update), ('backup', s_backup), ('turkish', s_turkish)): step(name, f)
