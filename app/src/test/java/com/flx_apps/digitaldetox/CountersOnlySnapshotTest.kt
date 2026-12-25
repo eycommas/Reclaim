@@ -57,6 +57,7 @@ class CountersOnlySnapshotTest {
     }
 
     private class FakeGrayscaleDao : DailyGrayscaleStatsDao {
+        override suspend fun getAll() = emptyList<DailyGrayscaleStats>()
         override suspend fun getTotalGrayscaleTimeInRange(start: LocalDate, end: LocalDate): Long? = null
         override suspend fun getForDate(date: LocalDate): Long? = null
         override suspend fun upsert(stats: DailyGrayscaleStats) = Unit
