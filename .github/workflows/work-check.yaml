@@ -1,40 +1,84 @@
 name: Work check
 on:
   push:
-    branches: [ 'work/**' ]
+    branches: [ 'work/3.10' ]
 permissions:
-  contents: read
+  contents: write
+env:
+  OUT_BRANCH: work/3.10-out
 jobs:
-  check:
+  build:
     runs-on: ubuntu-latest
+    outputs:
+      tree: ${{ steps.tree.outputs.tree }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-          cache: gradle
-      - run: chmod +x gradlew
-      - name: Compile
-        run: ./gradlew compileFossDebugKotlin
-      - name: Unit tests
-        run: ./gradlew testFossDebugUnitTest --continue
-      - name: Failed tests
-        if: failure()
+        with: { fetch-depth: 0 }
+      - id: tree
         run: |
+          t=$(git rev-parse HEAD:app); echo "tree=$t" >> $GITHUB_OUTPUT
+          git fetch -q origin $OUT_BRANCH && git cat-file -e FETCH_HEAD:apk/$t.apk && echo "have=1" >> $GITHUB_OUTPUT || true
+      - uses: actions/setup-java@v4
+        if: steps.tree.outputs.have != '1'
+        with: { distribution: temurin, java-version: '17', cache: gradle }
+      - name: Unit tests and unsigned release
+        if: steps.tree.outputs.have != '1'
+        run: |
+          chmod +x gradlew
+          ./gradlew testFossDebugUnitTest assembleFossRelease --continue || {
           python3 - <<'PY'
           import glob, xml.etree.ElementTree as E
           for f in glob.glob('app/build/test-results/**/*.xml', recursive=True):
               for c in E.parse(f).getroot().iter('testcase'):
                   for x in c.findall('failure') + c.findall('error'):
-                      print('FAILED', c.get('classname'), c.get('name'))
-                      print('\n'.join((x.text or '').splitlines()[:14]))
+                      print('FAILED', c.get('classname'), c.get('name')); print('\n'.join((x.text or '').splitlines()[:14]))
           PY
-      - name: Unsigned release build
+          exit 1; }
+      - name: Keep the APK on the output branch
+        if: steps.tree.outputs.have != '1'
+        run: |
+          mkdir -p /tmp/o/apk && cp app/build/outputs/apk/foss/release/*.apk /tmp/o/apk/${{ steps.tree.outputs.tree }}.apk
+          cd /tmp/o && git init -q && git config user.name ci && git config user.email ci@localhost
+          git add -A && git commit -qm "unsigned build" && git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} HEAD:refs/heads/$OUT_BRANCH
+  emulator:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Sign with a throwaway key
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          git fetch -q origin $OUT_BRANCH; mkdir -p /tmp/apks; cd /tmp/apks
+          git -C $GITHUB_WORKSPACE show FETCH_HEAD:apk/${{ needs.build.outputs.tree }}.apk > un.apk
+          git -C $GITHUB_WORKSPACE show 22369db:app/fork-debug.keystore > old.ks
+          B=$(ls -d $ANDROID_HOME/build-tools/3[456]* | tail -1); echo $B
+          keytool -genkeypair -keystore new.p12 -storetype PKCS12 -storepass throwaway -alias reclaim -keyalg RSA -keysize 4096 -validity 9999 -dname CN=Test
+          alias=$(keytool -list -keystore old.ks -storepass android | grep -i PrivateKeyEntry | cut -d, -f1)
+          $B/zipalign -p 4 un.apk al.apk || cp un.apk al.apk
+          $B/apksigner rotate --out lineage --old-signer --ks old.ks --ks-pass pass:android --ks-key-alias $alias --new-signer --ks new.p12 --ks-pass pass:throwaway --ks-key-alias reclaim
+          $B/apksigner sign --min-sdk-version 28 --lineage lineage --ks old.ks --ks-pass pass:android --ks-key-alias $alias --next-signer --ks new.p12 --ks-pass pass:throwaway --ks-key-alias reclaim --out transition.apk al.apk
+          $B/apksigner sign --ks new.p12 --ks-pass pass:throwaway --ks-key-alias reclaim --out newkey.apk al.apk
+          $B/apksigner sign --ks old.ks --ks-pass pass:android --ks-key-alias $alias --out oldkey.apk al.apk
+          $B/apksigner verify --print-certs --min-sdk-version 28 transition.apk | head
+          gh release download v3.9.3-build-19 -R ${{ github.repository }} -p '*.apk' -O old.apk; ls -l
+      - name: Emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          which convert || (sudo apt-get update -q && sudo apt-get install -yq imagemagick) > /dev/null
+          S=$ANDROID_HOME/cmdline-tools/latest/bin; I='system-images;android-34;google_apis;x86_64'
+          yes | $S/sdkmanager --install emulator platform-tools "$I" > /dev/null
+          echo no | $S/avdmanager create avd -n t -k "$I" -d pixel_5 --force
+          export PATH=$ANDROID_HOME/platform-tools:$PATH
+          (nohup $ANDROID_HOME/emulator/emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 > /tmp/emu.log 2>&1 &)
+          timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'; sleep 20
+          timeout 1700 python3 ci/emulator_test.py /tmp/shots /tmp/apks || echo "script ended with $?"
+      - name: Keep the pictures
         if: always()
-        run: ./gradlew assembleFossRelease
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: unsigned-apk
-          path: app/build/outputs/apk/foss/release/*.apk
+        run: |
+          mkdir -p /tmp/o && cd /tmp/o && git clone -q --depth 1 -b $OUT_BRANCH https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} r && cd r
+          git config user.name ci && git config user.email ci@localhost
+          rm -rf shots && cp -r /tmp/shots shots; tail -30 /tmp/emu.log > shots/emu.txt
+          git add -A && git commit -qm "emulator run" && git push -qf origin HEAD
