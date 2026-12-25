@@ -1,0 +1,58 @@
+INSTALL old.apk -> Performing Streamed Install
+Success
+POST_NOTIFICATIONS granted
+WRITE_SECURE_SETTINGS granted
+shot 01-old-start
+tap Skip setup
+tap Skip
+shot 02-old-home
+service bound: True
+launcher apps com.android.camera2/com.android.camera.CameraLauncher     com.android.chrome/com.google.android.apps.chrome.Main     com.android.settings/.Settings     com.google.android.apps.docs/.app.NewMainProxyActivity     com.google.android.apps.maps/com.google.android.maps.MapsActivity     com.google.android.apps.messaging/.ui.ConversationListActivity     com.google.android.apps.photos/.home.HomeActivity     com.google.android.apps.youtube.music/.activities.MusicActivity     com.google.android.calendar/com.android.calendar.AllInOneActivity     com.google.android.contacts/com.android.contacts.activities.PeopleActivity     com.google.android.deskclock/com.android.deskclock.DeskClock     com.google.android.dialer/.extensions.GoogleDialtactsActivity     com.google.android.gm/.ConversationListActivityGmail     com.google.android.youtube/.app.honeycomb.Shell$HomeActivity     com.android.stk/.StkMain     com.google.android.documentsui/com.android.documentsui.LauncherActivity     com.google.android.googlequicksearchbox/.VoiceSearchActivity     com.google.android.googlequicksearchbox/.SearchActivity     com.reclaimapp/com.flx_apps.digitaldetox.LauncherReclaim
+tap New group
+tap Videos and games
+shot 03-old-new-what
+tap Continue
+shot 04-old-new-how
+tap Create group
+shot 05-old-group
+TEXT old group | YouTube and Video and streaming ¦ Video and streaming ¦ YouTube and Video and streaming get 1 h per day. ¦ From 45 min on, they turn gray, and after that, they lock. ¦ Today ¦ 0 min of 1 h ¦ 1 h ¦ left ¦ Gray from 45 min ¦ Locked at 1 h ¦ What happens ¦ Wait before opening ¦ A moment to change your mind ¦ Wait before opening ¦ Turn gray ¦ From 45 min on ¦ Turn gray ¦ Break up doomscrolling ¦ Back ¦ Videos and games ¦ More ¦ Videos and games
+CRASHES 3.9.3 0
+INSTALL transition.apk -> Serving...
+Performing Incremental Install
+Success
+Install command complete in 165 ms
+All files should be loaded. Notifying the device.
+versionName=3.10.0
+    signatures=PackageSignatures{605a094 version:4, signatures:[ac394464], past signatures:[f23a7922 flags: 17, ac394464 flags: 17]}
+shot 06-new-home
+TEXT home after update | 3 min ¦ Screen time today ¦ Contacts ¦ Reclaim ¦ Pixel Launcher ¦ com.google.android.googlesdksetup ¦ Permission controller ¦ Other ¦ More ¦ Your groups ¦ New group ¦ Videos and games ¦ 1 h left ¦ YouTube and Video and streaming ¦ Turn gray and Lock ¦ 0 min of 1 h ¦ Always ¦ More ¦ "Do Not Disturb" mode ¦ Make it your new default ¦ Pause Button ¦ Reclaim ¦ Stopped ¦ About & settings ¦ Run/Stop Reclaim
+service bound: True
+CRASHES after transition 0
+old key after rotation must fail:
+INSTALL oldkey.apk ->  to install /tmp/apks/oldkey.apk: Failure [INSTALL_FAILED_UPDATE_INCOMPATIBLE: Existing package com.reclaimapp signatures do not match newer version; ignoring!]
+new key alone must work:
+INSTALL newkey.apk -> Serving...
+Performing Incremental Install
+Success
+Install command complete in 243 ms
+All files should be loaded. Notifying the device.
+shot 07-new-home-2
+service bound: True
+CRASHES after new key 0
+tap New group
+tap Start empty
+shot 08-what
+TEXT what | Name ¦ These apps count. The list starts with the usual suspects; untick what isn't one. ¦ YouTube ¦ Video ¦ YouTube Music ¦ Music ¦ Websites ¦ Social media ¦ Video and streaming ¦ youtube.com ¦ news.google.com ¦ Add a website ¦ Add ¦ Websites work in Chrome, Firefox and most of their relatives. More apps and websites can be added on the group's screen. ¦ Close ¦ What counts ¦ Back ¦ Continue
+not there Contacts
+no Contacts in list
+tap Continue
+shot 09-how
+TEXT how | How much ¦ How long the group's apps and websites get, together. ¦ 15 min ¦ 30 min ¦ 1 h ¦ 2 h ¦ No limit ¦ What happens ¦ Wait before opening ¦ A moment to change your mind ¦ Wait before opening ¦ Turn gray ¦ Takes the color out, and most of the pull with it ¦ Turn gray ¦ Break up doomscrolling ¦ A break screen when the feed won't end ¦ Break up doomscrolling ¦ Lock ¦ Keeps them out of reach ¦ Lock ¦ When active ¦ Always ¦ Weekdays, 10:00 to 22:00 ¦ Close ¦ How strict ¦ Back ¦ Create group
+tap 30
+shot 10-how2
+tap Create group
+shot 11-new-group
+TEXT new group | This group covers no apps or websites yet. ¦ Today ¦ 0 min of 30 min ¦ 30 min ¦ left ¦ What happens ¦ Wait before opening ¦ A moment to change your mind ¦ Wait before opening ¦ Turn gray ¦ Takes the color out, and most of the pull with it ¦ Turn gray ¦ Break up doomscrolling ¦ A break screen when the feed won't end ¦ Break up doomscrolling ¦ Lock ¦ Keeps them out of reach ¦ Lock ¦ Back ¦ Group ¦ More ¦ Group
+tap Feature settings
+shot 12-fs-list
+TEXT list | Close sheet ¦ Drag handle ¦ Feature settings ¦ These settings hold for this group's apps only. If an app is in several groups, the strictest wins. ¦ Wait and lock ¦ Block with a screen, suspend, or deactivate ¦ Turn gray ¦ Real grayscale or a screen filter, and how strong ¦ Break "Doom Scrolling" ¦ How easily a break kicks in, and how long it holds ¦ Hide parts of apps ¦ Which feeds and tabs are covered, your own rules, the element picker
