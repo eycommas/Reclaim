@@ -106,4 +106,15 @@ def s_migrate():
 def s_reset():
     adb('uninstall', PKG); s_setup(); newgroup('YouTube'); newgroup('YouTube Music')
     home(); tap('Pause Button'); b = [b for t, b, e in nodes() if e.get('checkable') == 'true']; click(b[0])
-for name, f in (('migrate', s_migrate), ('reset', s_reset), ('pin', s_pin), ('backup', s_backup), ('turkish', s_turkish)): step(name, f)
+
+def s_update_path():
+    say('android', sh('getprop ro.build.version.release'))
+    install('old.apk'); perms(); start(); tap('Skip setup', must=False); tap('Skip', scroll=0, must=False); service()
+    tap('New group'); tap('Videos and games'); tap('Continue'); tap('Create group')
+    sh(f'monkey -p {CON} -c android.intent.category.LAUNCHER 1'); time.sleep(60)
+    install('transition.apk'); say(sh(f'dumpsys package {PKG} | grep -E "versionName|PackageSignatures"')); alive(); home(); shot('transition'); texts('after transition'); crashes('transition')
+    install('oldkey.apk'); install('newkey.apk'); say(sh(f'dumpsys package {PKG} | grep -E "versionName|PackageSignatures"')); alive(); home(); shot('newkey'); texts('after newkey')
+def s_seed2():
+    tap('New group'); tap('Start empty'); tap('Continue'); tap('30 min'); tap('Create group'); time.sleep(3); top()
+    b = find('no apps or websites yet', exact=False); sh(f'input tap {b[0]+90} {b[3]-22}'); time.sleep(2); tap('Contacts'); back(1); time.sleep(4); top(); shot('seeded'); texts('seeded')
+for name, f in (('update path', s_update_path), ('seed', s_seed2)): step(name, f)
