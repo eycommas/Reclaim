@@ -56,9 +56,7 @@ def s_pause():
     home(); shot('home-paused'); texts('home paused'); sh('input keyevent HOME'); time.sleep(6); pause()
     openapp(YT, 'yt-after-resume'); openapp(YM, 'music-after-resume')
 def swipe_away(tag):
-    sh('cmd statusbar expand-notifications'); time.sleep(3); shot(tag + '-before'); b = find('screen time today', exact=False); time.sleep(4)
-    say('row', b)
-    if b: y = (b[1] + b[3]) // 2; sh(f'input swipe 150 {y} 715 {y} 150')
+    sh('cmd statusbar expand-notifications'); time.sleep(3); shot(tag + '-before'); sh('input swipe 150 764 715 764 120')
     time.sleep(.4); shot(tag + '-just-after'); time.sleep(4); shot(tag + '-after'); say(tag, 'after swipe:'); r = notif(); sh('cmd statusbar collapse'); return r
 def s_pin():
     sh('input keyevent HOME'); time.sleep(5); notif(); swipe_away('unpinned')
@@ -85,14 +83,27 @@ def s_backup():
     b = find('Save'); click(b); time.sleep(5); low('SAVE'); time.sleep(4); shot('exported'); say(sh('ls -la /sdcard/Download'))
     sh('cp /sdcard/Download/*.json /sdcard/x.json'); adb('pull', '/sdcard/x.json', f'{OUT}/backup.json')
     home(); say('clearing app data', sh(f'pm clear {PKG}')); perms(); start(); tap('Skip setup', must=False); tap('Skip', scroll=0, must=False); service(); time.sleep(2); shot('cleared-home')
-    tap('About & settings'); tap('Restore settings from a file'); time.sleep(4); shot('open-file'); low('reclaim-'); time.sleep(4); shot('restore-preview'); texts('restore')
+    tap('About & settings'); tap('Restore settings from a file'); time.sleep(4); shot('open-file'); b = [b for t, b, _ in nodes() if t.startswith('reclaim-')][-1]; click(b); time.sleep(4); shot('restore-preview'); texts('restore')
     low('Restore and restart'); time.sleep(8); start(); time.sleep(3); top(); shot('restored-home'); texts('restored home'); service(); alive()
     tap('More', must=False); time.sleep(2); shot('restored-usage')
 def s_turkish():
     sh(f'cmd locale set-app-locales {PKG} --user 0 --locales tr'); time.sleep(2); home(); shot('tr-home')
-    tap('Duraklat', exact=False, must=False); shot('tr-pause')
+    tap('Duraklat', exact=False); shot('tr-pause')
     for _ in range(4): sh('input swipe 360 1200 360 400 300')
     time.sleep(1); shot('tr-pause-2'); low('Gelişmiş'); 
     for _ in range(2): sh('input swipe 360 1200 360 400 300')
     time.sleep(1); shot('tr-pause-3')
-for name, f in (('setup', s_setup), ('locks', s_locks), ('pause', s_pause), ('pin', s_pin), ('update', s_update), ('backup', s_backup), ('turkish', s_turkish)): step(name, f)
+
+def s_migrate():
+    install('old.apk'); perms(); start(); tap('Skip setup', must=False); tap('Skip', scroll=0, must=False); service()
+    tap('New group'); tap('Videos and games'); tap('Continue'); tap('Create group'); top()
+    tap('Feature settings'); tap('Break "Doom Scrolling"'); tap('Strict'); shot('old-strict'); back(2); top(); tap('Feature settings'); tap('Hide parts of apps', must=False); texts('old hide'); shot('old-hide')
+    tap('YouTube: hide the feed', exact=False, must=False); back(3); home(); shot('old-home')
+    install('transition.apk'); home(); tap('Videos and games'); top(); shot('migrated-group'); texts('migrated group')
+    tap('Feature settings'); tap('Break "Doom Scrolling"'); shot('migrated-strict'); tap('Relaxed'); back(1); top(); tap('Feature settings'); tap('Hide parts of apps'); shot('migrated-hide'); say('checked', [(e.get('checked')) for t, b, e in nodes() if e.get('checkable') == 'true'])
+    home(); tap('New group'); tap('Start empty'); tap('YouTube Music'); tap('Continue'); tap('Create group'); top(); tap('Feature settings'); tap('Break "Doom Scrolling"'); shot('new-group-strict'); say('new group', [(e.get('checked')) for t, b, e in nodes() if e.get('checkable') == 'true'])
+    home(); tap('Videos and games'); top(); tap('Feature settings'); tap('Break "Doom Scrolling"'); shot('old-group-relaxed'); say('old group', [(e.get('checked')) for t, b, e in nodes() if e.get('checkable') == 'true'])
+def s_reset():
+    adb('uninstall', PKG); s_setup(); newgroup('YouTube'); newgroup('YouTube Music')
+    home(); tap('Pause Button'); b = [b for t, b, e in nodes() if e.get('checkable') == 'true']; click(b[0])
+for name, f in (('migrate', s_migrate), ('reset', s_reset), ('pin', s_pin), ('backup', s_backup), ('turkish', s_turkish)): step(name, f)
