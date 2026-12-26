@@ -1,5 +1,6 @@
 package com.flx_apps.digitaldetox.ui.screens.rule_groups
 
+import com.flx_apps.digitaldetox.rules.Rules
 import android.app.Application
 import androidx.compose.runtime.Composable
 import androidx.core.os.bundleOf
@@ -74,7 +75,8 @@ class RuleGroupViewModel @Inject constructor(
         }
         if (!on) return null
         val feature = step.feature as? NeedsPermissionsFeature ?: return null
-        return feature.takeIf { !it.hasPermissions(getApplication()) }
+        val missing = step in Rules.stepsMissingPermission(getApplication(), group ?: return null)
+        return feature.takeIf { missing }
     }
 
     private fun RuleGroup.defaultGrayAfterMs(): Long = RuleGroup.defaultGrayAfterMs(budgetMs)

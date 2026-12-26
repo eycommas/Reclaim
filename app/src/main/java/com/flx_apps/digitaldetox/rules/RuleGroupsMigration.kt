@@ -31,7 +31,7 @@ import java.util.concurrent.TimeUnit
  */
 object RuleGroupsMigration {
     /** The shape of the store this build writes. */
-    private const val CURRENT_VERSION = 1
+    private const val CURRENT_VERSION = 2
 
     /** The value Disable Apps stored for "no daily limit". */
     private const val LEGACY_NO_LIMIT = -1L
@@ -77,6 +77,13 @@ object RuleGroupsMigration {
         if (RuleGroups.storeVersion >= CURRENT_VERSION) return
         runCatching { migrate(context) }
             .onFailure { Timber.e(it, "Could not migrate the feature rules into groups") }
+        // version 2: what used to be set once for all groups is each group's own
+        RuleGroups.all.forEach { group ->
+            runCatching {
+                group.keepOwnSettings()
+                GroupBudgets.acceptUseAsIs(group)
+            }.onFailure { Timber.e(it, "Could not give %s its own settings", group.id) }
+        }
         RuleGroups.storeVersion = CURRENT_VERSION
     }
 

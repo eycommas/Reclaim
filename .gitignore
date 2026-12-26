@@ -24,3 +24,8 @@ local.properties
 /app/play-account.json
 /app/upload-keystore.properties
 /private-plugins.txt
+
+# signing keys never belong in the repository
+*.keystore
+*.jks
+*.p12

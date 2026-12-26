@@ -14,4 +14,14 @@ object ReliabilitySettings {
     var keepServiceAliveEnabled: Boolean by DataStoreProperty(
         booleanPreferencesKey("reliability_keepServiceAlive"), false
     )
+
+    /**
+     * When on, the ongoing notification comes back the moment it is swiped away. Since Android 14
+     * the user can dismiss the notification of a foreground service like any other, "ongoing" or
+     * not. Implies the notification, and with it the foreground service.
+     * @see NotificationDismissedReceiver
+     */
+    var pinNotification: Boolean by DataStoreProperty(
+        booleanPreferencesKey("reliability_pinNotification"), false
+    )
 }

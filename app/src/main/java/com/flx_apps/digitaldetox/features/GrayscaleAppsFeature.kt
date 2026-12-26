@@ -26,6 +26,7 @@ import com.flx_apps.digitaldetox.feature_types.NeedsWriteSecureSettingsPermissio
 import com.flx_apps.digitaldetox.feature_types.OnAppOpenedSubscriptionFeature
 import com.flx_apps.digitaldetox.feature_types.OnScreenTurnedOffSubscriptionFeature
 import com.flx_apps.digitaldetox.features.GrayscaleAppsFeature.onAppOpened
+import com.flx_apps.digitaldetox.rules.GrayLook
 import com.flx_apps.digitaldetox.rules.GroupBudgets
 import com.flx_apps.digitaldetox.rules.RuleGroups
 import com.flx_apps.digitaldetox.rules.Rules
@@ -59,6 +60,18 @@ enum class ScreenFilterEffects {
     SHADE, BLUR, SHADE_AND_BLUR
 }
 
+/** The two switches of the screen filter as the single choice the settings screen offers. */
+var GrayLook.screenFilterEffects: ScreenFilterEffects
+    get() = when {
+        screenFilterShade && screenFilterBlur -> ScreenFilterEffects.SHADE_AND_BLUR
+        screenFilterBlur -> ScreenFilterEffects.BLUR
+        else -> ScreenFilterEffects.SHADE
+    }
+    set(value) {
+        screenFilterShade = value != ScreenFilterEffects.BLUR
+        screenFilterBlur = value != ScreenFilterEffects.SHADE
+    }
+
 /** Below this the wash is invisible, so the picker starts here rather than at 0. */
 const val MinScreenFilterIntensity = 10
 
@@ -74,13 +87,15 @@ val GrayscaleAppsFeatureId = Feature.createId(GrayscaleAppsFeature::class.java)
  * Runs the gray step of the groups (see [com.flx_apps.digitaldetox.rules.Step]): takes the color
  * out of the app in front while a group says so, with the system color filter, extra dim, the
  * screen filter, or a mix of them. Which apps, when and after how much use is the groups'
- * business; how gray looks is decided here.
+ * business, and how gray looks is each group's own ([com.flx_apps.digitaldetox.rules.RuleGroup.grayLook]).
+ * The look kept here is for the apps no group covers, which a brake turns gray, and what a new
+ * group starts out with.
  *
  * The feature is on whenever a switched-on group turns something gray.
  */
 object GrayscaleAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
     OnScreenTurnedOffSubscriptionFeature, NeedsPermissionsFeature, LockableFeature,
-    PausableFeature {
+    PausableFeature, GrayLook {
     override val texts: FeatureTexts = FeatureTexts(
         R.string.feature_grayscale,
         R.string.feature_grayscale_subtitle,
@@ -178,7 +193,7 @@ object GrayscaleAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
     /**
      * Whether the extra dim filter should be turned on when the grayscale filter is active.
      */
-    var extraDim: Boolean by DataStoreProperty(
+    override var extraDim: Boolean by DataStoreProperty(
         booleanPreferencesKey("${id}_extraDim"), true
     )
 
@@ -186,7 +201,7 @@ object GrayscaleAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
      * Whether the system color filter is switched to grayscale. Needs WRITE_SECURE_SETTINGS, and
      * is what the feature did exclusively before the screen filter existed, hence the default.
      */
-    var systemGrayscale: Boolean by DataStoreProperty(
+    override var systemGrayscale: Boolean by DataStoreProperty(
         booleanPreferencesKey("${id}_systemGrayscale"), true
     )
 
@@ -194,7 +209,7 @@ object GrayscaleAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
      * Whether the screen filter overlay is used instead of the system grayscale filter.
      * @see ScreenFilterMode
      */
-    var screenFilterMode: ScreenFilterMode by DataStoreProperty(
+    override var screenFilterMode: ScreenFilterMode by DataStoreProperty(
         key = stringPreferencesKey("${id}_screenFilterMode"),
         defaultValue = ScreenFilterMode.AUTO,
         dataTransformer = DataStorePropertyTransformer.EnumStorePropertyTransformer(
@@ -206,7 +221,7 @@ object GrayscaleAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
      * How strong the screen filter is, in percent. Drives both the gray wash and the blur radius,
      * so there is one knob instead of three.
      */
-    var screenFilterIntensity: Int by DataStoreProperty(
+    override var screenFilterIntensity: Int by DataStoreProperty(
         intPreferencesKey("${id}_screenFilterIntensity"), 60
     )
 
@@ -214,37 +229,23 @@ object GrayscaleAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
      * Whether the screen filter also blurs what is behind it. Requires Android 12 or newer and a
      * device that supports cross-window blurs; where it does not, the wash runs on its own.
      */
-    var screenFilterBlur: Boolean by DataStoreProperty(
+    override var screenFilterBlur: Boolean by DataStoreProperty(
         booleanPreferencesKey("${id}_screenFilterBlur"), true
     )
 
     /**
      * Whether the screen filter washes the color out of what is behind it.
      */
-    var screenFilterShade: Boolean by DataStoreProperty(
+    override var screenFilterShade: Boolean by DataStoreProperty(
         booleanPreferencesKey("${id}_screenFilterShade"), true
     )
-
-    /**
-     * The two switches above as the single choice the settings screen offers.
-     */
-    var screenFilterEffects: ScreenFilterEffects
-        get() = when {
-            screenFilterShade && screenFilterBlur -> ScreenFilterEffects.SHADE_AND_BLUR
-            screenFilterBlur -> ScreenFilterEffects.BLUR
-            else -> ScreenFilterEffects.SHADE
-        }
-        set(value) {
-            screenFilterShade = value != ScreenFilterEffects.BLUR
-            screenFilterBlur = value != ScreenFilterEffects.SHADE
-        }
 
     /**
      * Whether the grayscale filter should be ignored when the current app is not in full screen mode.
      * This is the case for example when the keyboard, sound controls or the notification bar are
      * shown.
      */
-    var ignoreNonFullScreenApps: Boolean by DataStoreProperty(
+    override var ignoreNonFullScreenApps: Boolean by DataStoreProperty(
         booleanPreferencesKey("${id}_ignoreNonFullScreenApps"), true
     )
 
@@ -328,7 +329,11 @@ object GrayscaleAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
     override fun onAppOpened(
         context: Context, packageName: String, accessibilityEvent: AccessibilityEvent
     ) {
-        if (ignoreNonFullScreenApps && !accessibilityEvent.isFullScreen) {
+        // what the groups that gray this app want it to look like; while something is gray, a small
+        // window over it is judged by what is on the screen already
+        val look = lookFor(context, packageName)
+        val ignoresSmallWindows = (if (areEffectsActive) appliedLook ?: look else look).ignoreNonFullScreen
+        if (ignoresSmallWindows && !accessibilityEvent.isFullScreen) {
             // we are not in full screen mode, so we do not want to interfere with the app
             Timber.d("grayscale: $packageName skipped, window is not full screen")
             return
@@ -363,13 +368,17 @@ object GrayscaleAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
         if (shouldApplyEffects != areEffectsActive) {
             // only touch the system settings and the window manager if the state should change
             isScreenFilterSoftened = softened
-            setEffectsActive(context, shouldApplyEffects)
+            setEffectsActive(context, shouldApplyEffects, look)
             areEffectsActive = shouldApplyEffects
         } else {
-            if (areEffectsActive && softened != isScreenFilterSoftened) {
+            if (areEffectsActive && look != appliedLook) {
+                // from one gray app to another whose group has gray look different
+                isScreenFilterSoftened = softened
+                setEffectsActive(context, true, look)
+            } else if (areEffectsActive && softened != isScreenFilterSoftened) {
                 // gray stays, only the filter changes strength between a listed app and the rest
                 isScreenFilterSoftened = softened
-                ScreenFilterOverlay.apply(context, currentScreenFilterSpec(context))
+                ScreenFilterOverlay.apply(context, screenFilterSpec(context, look))
             }
             // nothing else to change as far as we know, which is the case the observer is there
             // for; this catches what it missed
@@ -393,7 +402,7 @@ object GrayscaleAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
      * @return whether the filter had to be put back
      */
     fun reassertSystemFilter(context: Context): Boolean {
-        if (!areEffectsActive || !isDaltonizerApplied || !systemGrayscale) return false
+        if (!areEffectsActive || !isDaltonizerApplied || appliedLook?.systemGrayscale != true) return false
         if (!writeSecureSettingsPermission.hasPermissions(context)) return false
         val contentResolver = context.contentResolver
         val enabled = getSecureInt(contentResolver, DISPLAY_DALTONIZER_ENABLED, 1)
@@ -431,15 +440,17 @@ object GrayscaleAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
      * `adb shell pm grant com.flx_apps.digitaldetox android.permission.WRITE_SECURE_SETTINGS`.
      * @param context The context.
      * @param active Whether the effects should be turned on.
+     * @param look which effects, for [active]
      * @return Whether the operation was successful.
      */
     private fun setEffectsActive(
-        context: Context, active: Boolean
+        context: Context, active: Boolean, look: ResolvedLook? = null
     ): Boolean {
-        Timber.d(
-            "grayscale: effects -> $active (systemGrayscale=$systemGrayscale extraDim=$extraDim " + "screenFilter=$screenFilterMode)"
+        Timber.d("grayscale: effects -> $active ($look)")
+        appliedLook = look.takeIf { active }
+        ScreenFilterOverlay.apply(
+            context, if (active && look != null) screenFilterSpec(context, look) else null
         )
-        ScreenFilterOverlay.apply(context, if (active) currentScreenFilterSpec(context) else null)
         areEffectsActive = active
 
         if (!writeSecureSettingsPermission.hasPermissions(context)) {
@@ -450,8 +461,8 @@ object GrayscaleAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
 
         // each effect only goes on when the user asked for it, but both always come back off — so
         // switching one off in the settings cannot leave it stuck until the next app switch
-        val grayscale = active && systemGrayscale
-        val dim = active && extraDim && !isExtraDimRefused
+        val grayscale = active && look?.systemGrayscale == true
+        val dim = active && look?.extraDim == true && !isExtraDimRefused
         var success = true
 
         if (grayscale != isDaltonizerApplied) {
@@ -491,6 +502,41 @@ object GrayscaleAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
      */
     fun refreshEffects(context: Context) {
         if (areEffectsActive || isDaltonizerApplied) setEffectsActive(context, false)
+    }
+
+    /** A [GrayLook] as it stands on this phone right now, or several put together. */
+    private data class ResolvedLook(
+        val systemGrayscale: Boolean,
+        val extraDim: Boolean,
+        val screenFilter: Boolean,
+        val intensity: Int,
+        val blur: Boolean,
+        val shade: Boolean,
+        val ignoreNonFullScreen: Boolean,
+    )
+
+    /** What is on the screen while [areEffectsActive]. */
+    private var appliedLook: ResolvedLook? = null
+
+    /**
+     * How [subject] looks while it is gray: as the group that grays it says, and where several do,
+     * with everything any of them asks for at the strongest setting. An app that only a brake
+     * grays has the look kept here.
+     */
+    private fun lookFor(context: Context, subject: String): ResolvedLook {
+        val looks = Rules.grayingGroups(subject).map { it.grayLook }.ifEmpty { listOf(this) }
+        val filtering = looks.filter { isScreenFilterEnabled(context, it) }
+        // the strength and the kind of filter only count from the looks that use one
+        val filterLooks = filtering.ifEmpty { looks }
+        return ResolvedLook(
+            systemGrayscale = looks.any { it.systemGrayscale },
+            extraDim = looks.any { it.extraDim },
+            screenFilter = filtering.isNotEmpty(),
+            intensity = filterLooks.maxOf { it.screenFilterIntensity },
+            blur = filterLooks.any { it.screenFilterBlur },
+            shade = filterLooks.any { it.screenFilterShade },
+            ignoreNonFullScreen = looks.all { it.ignoreNonFullScreenApps },
+        )
     }
 
     /**
@@ -582,26 +628,25 @@ object GrayscaleAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
      * Whether the [ScreenFilterOverlay] should be used, resolving [ScreenFilterMode.AUTO] against
      * the WRITE_SECURE_SETTINGS permission.
      */
-    fun isScreenFilterEnabled(context: Context): Boolean = when (screenFilterMode) {
+    fun isScreenFilterEnabled(context: Context, look: GrayLook = this): Boolean = when (look.screenFilterMode) {
         ScreenFilterMode.ON -> true
         ScreenFilterMode.OFF -> false
         ScreenFilterMode.AUTO -> !writeSecureSettingsPermission.hasPermissions(context)
     }
 
     /**
-     * The filter to apply right now, or null while the screen filter is switched off. One
+     * The filter that [look] puts on the screen, or null while the screen filter is switched off. One
      * intensity value drives both the wash and the blur, capped at
      * [ScreenFilterOverlay.MAX_WASH_ALPHA] so touches still reach the app below.
      */
-    private fun currentScreenFilterSpec(context: Context): ScreenFilterSpec? {
-        if (!isScreenFilterEnabled(context)) return null
-        val intensity =
-            screenFilterIntensity.coerceIn(MinScreenFilterIntensity, 100) / 100f
-        val blur = screenFilterBlur && ScreenFilterOverlay.isBlurEffective(context)
+    private fun screenFilterSpec(context: Context, look: ResolvedLook): ScreenFilterSpec? {
+        if (!look.screenFilter) return null
+        val intensity = look.intensity.coerceIn(MinScreenFilterIntensity, 100) / 100f
+        val blur = look.blur && ScreenFilterOverlay.isBlurEffective(context)
         // blur alone on a screen that is not blurring would leave the filter switched on and doing
         // nothing at all, so the wash stands in. Battery saver is the common case: it switches
         // cross-window blurs off system-wide, on a device that supports them perfectly well.
-        val shade = screenFilterShade || !blur
+        val shade = look.shade || !blur
         return ScreenFilterSpec(
             washAlpha = if (shade) intensity * ScreenFilterOverlay.MAX_WASH_ALPHA else 0f,
             // linear, now that the ceiling is low enough for the top of the slider to still be
@@ -622,15 +667,18 @@ object GrayscaleAppsFeature : Feature(), OnAppOpenedSubscriptionFeature,
      * filter and extra dim, without it the screen filter. It can only be switched on while at
      * least one of those is actually going to do something.
      */
-    override fun hasPermissions(context: Context): Boolean =
-        isSystemFilterEnabled(context) || isScreenFilterEnabled(context)
+    override fun hasPermissions(context: Context): Boolean = canShow(context, this)
+
+    /** Whether at least one effect of [look] can run on this phone right now. */
+    fun canShow(context: Context, look: GrayLook): Boolean =
+        isSystemFilterEnabled(context, look) || isScreenFilterEnabled(context, look)
 
     /**
      * Whether one of the two secure settings effects (grayscale, extra dim) can run right now.
      */
-    private fun isSystemFilterEnabled(context: Context): Boolean =
+    private fun isSystemFilterEnabled(context: Context, look: GrayLook): Boolean =
         writeSecureSettingsPermission.hasPermissions(context) &&
-                (systemGrayscale || (extraDim && !isExtraDimRefused))
+                (look.systemGrayscale || (look.extraDim && !isExtraDimRefused))
 
     /**
      * With the permission in hand, activation can only be blocked by every effect being switched

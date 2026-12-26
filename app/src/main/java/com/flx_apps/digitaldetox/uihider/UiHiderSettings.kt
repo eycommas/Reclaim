@@ -10,8 +10,8 @@ import org.json.JSONObject
 import timber.log.Timber
 
 /**
- * The UI hider's stored configuration, as one JSON string in the data store (so a settings file
- * carries it like everything else), with a [StateFlow] the engine and the screen observe.
+ * The UI hider's rules, shared by all groups, as one JSON string in the data store (so a settings
+ * file carries it like everything else), with a [StateFlow] the engine and the screen observe.
  */
 object UiHiderSettings {
     private var stored: String by DataStoreProperty(stringPreferencesKey("uiHider_config"), "")
@@ -25,19 +25,20 @@ object UiHiderSettings {
         _config.value = next
     }
 
-    fun setActive(active: Boolean) = update { it.copy(isActive = active) }
+    /**
+     * The rules that were on for every group before 3.10, when each group got its own choice
+     * ([com.flx_apps.digitaldetox.rules.RuleGroup.uiHiderRules]). Nothing switches rules on here
+     * any more, so this stays what it was.
+     */
+    val legacyEnabledIds: Set<String>
+        get() = with(_config.value) {
+            enabledPresetIds.toSet() + scripts.filter { it.isEnabled }.map { it.id }
+        }
 
-    fun setPresetEnabled(id: String, enabled: Boolean) = update {
-        val ids = it.enabledPresetIds.toMutableSet()
-        if (enabled) ids += id else ids -= id
-        it.copy(enabledPresetIds = ids.toList())
-    }
-
-    fun setScriptEnabled(id: String, enabled: Boolean) = update { c ->
-        c.copy(scripts = c.scripts.map { if (it.id == id) it.copy(isEnabled = enabled) else it })
-    }
-
-    /** Adds [script], or replaces the user script with the same id. */
+    /**
+     * Adds [script], or replaces the user script with the same id. Which groups run it is up to
+     * them, so a new one is saved switched off (see [legacyEnabledIds]).
+     */
     fun saveScript(script: UiHiderScript) = update { c ->
         val exists = c.scripts.any { it.id == script.id }
         c.copy(scripts = if (exists) c.scripts.map { if (it.id == script.id) script else it } else c.scripts + script)

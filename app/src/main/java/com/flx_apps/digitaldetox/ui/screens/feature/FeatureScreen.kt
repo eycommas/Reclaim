@@ -1,5 +1,8 @@
 package com.flx_apps.digitaldetox.ui.screens.feature
 
+import com.flx_apps.digitaldetox.ui.screens.rule_groups.GroupTexts
+import com.flx_apps.digitaldetox.rules.GroupId
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
@@ -54,20 +57,28 @@ object FeatureScreenSnackbarStateProvider {
  * a switch to toggle the active state of the feature. The content of the screen is provided by the
  * feature itself.
  * @param featureId The id of the feature to show.
+ * @param groupId The group whose settings for the feature to show, see [LocalSettingsGroup].
  * @see [Feature.settingsContent]
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FeatureScreen(
     featureId: FeatureId,
+    groupId: GroupId? = null,
     featureViewModel: FeatureViewModel = FeatureViewModel.withFeatureId(featureId),
 ) {
     val feature = featureViewModel.feature
+    val group = remember(groupId) { groupId?.let { RuleGroups.get(it) } }
+    val context = LocalContext.current
     val snackbarHostState = FeatureScreenSnackbarStateProvider.snackbarState
     val lockStateToken by CommitmentPasswordFeature.stateToken.collectAsState()
     val brakeStateToken by EmergencyBrakeFeature.stateToken.collectAsState()
     val isFeatureSettingsLocked = remember(lockStateToken, brakeStateToken, featureId) {
         featureId != CommitmentPasswordFeatureId && FeaturesProvider.areSettingsLocked(featureId)
+    }
+    // a group's settings are locked with the group as well as with the feature
+    val lockId = remember(lockStateToken, brakeStateToken, featureId, groupId) {
+        groupId?.takeIf { FeaturesProvider.areSettingsLocked(it) } ?: featureId
     }
     LaunchedEffect(lockStateToken, featureId) {
         // Commitment Password can change its activation state from dialogs outside the switch toggle.
@@ -86,12 +97,15 @@ fun FeatureScreen(
                 Column {
                     Text(stringResource(id = feature.texts.title))
                     Text(
-                        stringResource(id = feature.texts.subtitle),
+                        group?.let { GroupTexts.name(context, it) }
+                            ?: stringResource(id = feature.texts.subtitle),
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
             }, actions = {
-                if (isStepFeature(feature)) {
+                if (group != null) {
+                    // the steps on the group's screen are the switch
+                } else if (isStepFeature(feature)) {
                     // the groups switch it on and off: this screen only tunes how it works
                     val groupsChanged by RuleGroups.changes.collectAsState()
                     val groupCount = remember(groupsChanged) {
@@ -121,8 +135,10 @@ fun FeatureScreen(
             modifier = Modifier.padding(it)
         ) {
             item {
-                PasswordLockGate(featureId = featureId) {
-                    FeatureScreenContent(feature)
+                PasswordLockGate(featureId = lockId) {
+                    CompositionLocalProvider(LocalSettingsGroup provides group) {
+                        FeatureScreenContent(feature)
+                    }
                 }
             }
         }
@@ -235,5 +251,20 @@ fun FeatureScreenContent(feature: Feature) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)
     )
+    if (isStepFeature(feature)) {
+        val group = LocalSettingsGroup.current
+        Text(
+            text = if (group != null) {
+                stringResource(
+                    id = R.string.feature_settings_forGroup, GroupTexts.name(LocalContext.current, group)
+                )
+            } else {
+                stringResource(id = R.string.feature_settings_defaults)
+            },
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)
+        )
+    }
     feature.settingsContent()
 }

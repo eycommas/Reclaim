@@ -1,5 +1,9 @@
 package com.flx_apps.digitaldetox.ui.screens.reels
 
+import com.flx_apps.digitaldetox.ui.screens.feature.commitment_password.SettingsLockBannerIfNeeded
+import com.flx_apps.digitaldetox.features.FeaturesProvider
+import com.flx_apps.digitaldetox.features.EmergencyBrakeFeature
+import com.flx_apps.digitaldetox.features.CommitmentPasswordFeature
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -88,6 +92,16 @@ fun ReelsSettingsScreen(
         ReelsSettings.groupsChanged()
     }
 
+    // locked along with the group: counting off, or a looser limit, would undo what it holds back
+    val lockToken by CommitmentPasswordFeature.stateToken.collectAsState()
+    val brakeToken by EmergencyBrakeFeature.stateToken.collectAsState()
+    val lockId = groupId ?: RuleGroups.LOCK_ID
+    val enabled = remember(lockToken, brakeToken) { !FeaturesProvider.areSettingsLocked(lockId) }
+    // what holds for every group is locked as soon as any of them is
+    val sharedEnabled = remember(lockToken, brakeToken) {
+        !FeaturesProvider.areSettingsLocked(RuleGroups.LOCK_ID)
+    }
+
     val today = if (group != null) {
         ReelsStore.countToday(ReelsSettings.reelAppsCoveredBy(group))
     } else {
@@ -122,6 +136,7 @@ fun ReelsSettingsScreen(
             contentPadding = PaddingValues(bottom = 24.dp)
         ) {
             item {
+                SettingsLockBannerIfNeeded(featureId = lockId)
                 Text(
                     stringResource(R.string.reels_description),
                     style = MaterialTheme.typography.bodyMedium,
@@ -140,8 +155,8 @@ fun ReelsSettingsScreen(
                                 }
                             )
                         },
-                        trailingContent = { Switch(checked = counting, onCheckedChange = ReelsSettings::setCounting) },
-                        modifier = Modifier.clickable { ReelsSettings.setCounting(!counting) }
+                        trailingContent = { Switch(checked = counting, enabled = sharedEnabled, onCheckedChange = ReelsSettings::setCounting) },
+                        modifier = Modifier.clickable(enabled = sharedEnabled) { ReelsSettings.setCounting(!counting) }
                     )
                 }
 
@@ -152,11 +167,11 @@ fun ReelsSettingsScreen(
                             headlineContent = { Text(stringResource(R.string.reels_step)) },
                             supportingContent = { Text(stringResource(R.string.reels_limitSwitch_subtitle)) },
                             trailingContent = {
-                                Switch(checked = limitsReels, onCheckedChange = {
+                                Switch(checked = limitsReels, enabled = enabled, onCheckedChange = {
                                     limitsReels = it; changeGroup { this.limitsReels = it }
                                 })
                             },
-                            modifier = Modifier.clickable {
+                            modifier = Modifier.clickable(enabled = enabled) {
                                 limitsReels = !limitsReels
                                 val on = limitsReels
                                 changeGroup { this.limitsReels = on }
@@ -168,13 +183,13 @@ fun ReelsSettingsScreen(
                                 ListItem(
                                     headlineContent = { Text(stringResource(R.string.reels_mode_daily)) },
                                     supportingContent = { Text(stringResource(R.string.reels_mode_daily_subtitle)) },
-                                    leadingContent = { RadioButton(selected = !blockAll, onClick = null) },
-                                    modifier = Modifier.selectable(selected = !blockAll) {
+                                    leadingContent = { RadioButton(selected = !blockAll, enabled = enabled, onClick = null) },
+                                    modifier = Modifier.selectable(selected = !blockAll, enabled = enabled) {
                                         blockAll = false; changeGroup { reelsBlockAll = false }
                                     }
                                 )
                                 if (!blockAll) {
-                                    DailyLimitField(limit = dailyLimit, onLimit = { limit ->
+                                    DailyLimitField(limit = dailyLimit, enabled = enabled, onLimit = { limit ->
                                         dailyLimit = limit; changeGroup { reelLimit = limit }
                                     })
                                 }
@@ -182,8 +197,8 @@ fun ReelsSettingsScreen(
                             ListItem(
                                 headlineContent = { Text(stringResource(R.string.reels_mode_block)) },
                                 supportingContent = { Text(stringResource(R.string.reels_mode_block_subtitle)) },
-                                leadingContent = { RadioButton(selected = blockAll, onClick = null) },
-                                modifier = Modifier.selectable(selected = blockAll) {
+                                leadingContent = { RadioButton(selected = blockAll, enabled = enabled, onClick = null) },
+                                modifier = Modifier.selectable(selected = blockAll, enabled = enabled) {
                                     blockAll = true; changeGroup { reelsBlockAll = true }
                                 }
                             )
@@ -203,16 +218,16 @@ fun ReelsSettingsScreen(
                         ListItem(
                             headlineContent = { Text(stringResource(R.string.reels_whenLocked_wholeApp)) },
                             supportingContent = { Text(stringResource(R.string.reels_whenLocked_wholeApp_subtitle)) },
-                            leadingContent = { RadioButton(selected = !lockOnlyReels, onClick = null) },
-                            modifier = Modifier.selectable(selected = !lockOnlyReels) {
+                            leadingContent = { RadioButton(selected = !lockOnlyReels, enabled = enabled, onClick = null) },
+                            modifier = Modifier.selectable(selected = !lockOnlyReels, enabled = enabled) {
                                 lockOnlyReels = false; changeGroup { this.lockOnlyReels = false }
                             }
                         )
                         ListItem(
                             headlineContent = { Text(stringResource(R.string.reels_whenLocked_onlyReels)) },
                             supportingContent = { Text(stringResource(R.string.reels_whenLocked_onlyReels_subtitle)) },
-                            leadingContent = { RadioButton(selected = lockOnlyReels, onClick = null) },
-                            modifier = Modifier.selectable(selected = lockOnlyReels) {
+                            leadingContent = { RadioButton(selected = lockOnlyReels, enabled = enabled, onClick = null) },
+                            modifier = Modifier.selectable(selected = lockOnlyReels, enabled = enabled) {
                                 lockOnlyReels = true; changeGroup { this.lockOnlyReels = true }
                             }
                         )
@@ -224,8 +239,8 @@ fun ReelsSettingsScreen(
                     ListItem(
                         headlineContent = { Text(stringResource(R.string.reels_allowDm)) },
                         supportingContent = { Text(stringResource(R.string.reels_allowDm_subtitle)) },
-                        trailingContent = { Switch(checked = allowDm, onCheckedChange = ReelsSettings::setAllowDmReels) },
-                        modifier = Modifier.clickable { ReelsSettings.setAllowDmReels(!allowDm) }
+                        trailingContent = { Switch(checked = allowDm, enabled = sharedEnabled, onCheckedChange = ReelsSettings::setAllowDmReels) },
+                        modifier = Modifier.clickable(enabled = sharedEnabled) { ReelsSettings.setAllowDmReels(!allowDm) }
                     )
                 }
 
@@ -266,7 +281,7 @@ fun ReelsSettingsScreen(
 
 /** The daily limit, typed as a number; saved as soon as it is a valid one. */
 @Composable
-private fun DailyLimitField(limit: Int, onLimit: (Int) -> Unit) {
+private fun DailyLimitField(limit: Int, enabled: Boolean, onLimit: (Int) -> Unit) {
     var text by remember { mutableStateOf(limit.toString()) }
     val parsed = text.toIntOrNull()
     val valid = parsed != null && parsed in 1..ReelsSettings.MAX_DAILY_LIMIT
@@ -280,6 +295,7 @@ private fun DailyLimitField(limit: Int, onLimit: (Int) -> Unit) {
                 digits.toIntOrNull()?.takeIf { it in 1..ReelsSettings.MAX_DAILY_LIMIT }
                     ?.let(onLimit)
             },
+            enabled = enabled,
             label = { Text(stringResource(R.string.reels_dailyLimit_label)) },
             singleLine = true,
             isError = !valid,

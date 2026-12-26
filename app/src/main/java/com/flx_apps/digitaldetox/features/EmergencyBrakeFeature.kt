@@ -355,12 +355,12 @@ object EmergencyBrakeFeature : Feature(), LockableFeature,
             // a brake ends a pause; resuming starts every feature the pause had suspended, which
             // includes the ones the brake has just opened the schedule of
             FeaturesProvider.reloadActiveFeatures()
+            // what the brake has just made active has not started yet; what the pause suspends of
+            // it is started as the pause ends
+            PauseButtonFeature.startUnlessPaused(
+                context, FeaturesProvider.activeFeatures - activeBefore
+            )
             PauseButtonFeature.resume()
-            // a feature exempt from pauses was never suspended, so resuming leaves it alone, and
-            // one the brake has just made active has not started yet
-            FeaturesProvider.activeFeatures
-                .filter { it !in activeBefore && it.id in PauseButtonFeature.pauseExemptFeatureIds }
-                .forEach { it.onStart(context) }
         } else {
             FeaturesProvider.applyScheduleTransitions()
         }

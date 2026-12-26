@@ -57,6 +57,19 @@ is opened again. The service then comes back the next time Reclaim starts.
 - New name, new icon, and its own package name, `com.reclaimapp`.
 - Turkish translation.
 - No premium tier: longer usage history and every other extra are always available.
+- **Settings per group.** How gray looks, how a lock keeps an app away, how easily a scroll break
+  kicks in, which parts of apps are hidden and the reel limit belong to each group. Where several
+  groups cover an app, the strictest wins.
+- **Pause by group.** You choose which groups the pause button suspends; the others keep running.
+- **A new group knows about today.** Its budget starts from the use its apps already had today
+  instead of from zero.
+- **Usage history in backups**, if you want it there: screen time, unlocks, scrolling and reels go
+  into the settings file and come back with it.
+- **Pinned notification**, if you want it: swiping the ongoing notification away brings it back.
+- **Update check.** Once a day Reclaim asks GitHub for the number of its latest release and tells
+  you if there is a newer one. It can be switched off, and nothing is downloaded or installed for
+  you. This is the only thing the internet permission is for; nothing about you, your phone or your
+  use is sent.
 - **Hide parts of apps**, ported from [Curbox](https://github.com/curbox-app/curbox-android)'s UI hider: covers the Instagram feed or Explore grid, the YouTube feed and more, with its script engine and element picker for your own rules. It is switched on per group, as a step under "What happens", and runs only while that group counts. Reclaim only listens to screen changes while an app with an enabled rule is in front, and runs rules at most every 250 ms.
 - **Reels and short videos**, from Curbox: recognised and counted in Instagram, YouTube Shorts, TikTok, Facebook and Snapchat, shown in App usage, limited in the groups you choose (a daily number you type, or every reel blocked), a counter on screen you can place and style, and a lock can close only the reels instead of the whole app.
 - Color palettes (Reclaim, Sunset, Forest, Grape, Midnight, Graphite, or Auto from the wallpaper), a pure black dark theme, and six matching launcher icons.
@@ -64,8 +77,7 @@ is opened again. The service then comes back the next time Reclaim starts.
 - The About screen links to this repository. The donation, premium, contact and issue links that
   pointed at the original project are gone, so nobody bothers its author about this fork.
 - Every push to `master` builds an APK with GitHub Actions and publishes it as a release, with
-  the notes from `RELEASE_NOTES.md`, signed with the same key each time so updates install over
-  each other.
+  the notes from `RELEASE_NOTES.md`, signed with a key that is not in the repository.
 
 ## Features
 
@@ -97,14 +109,21 @@ once: two accessibility services enforcing different rules will fight each other
 over from DetoxDroid, export your settings there, set its lock mode to "Block" so suspended apps are
 released, uninstall it, and import the settings file in Reclaim.
 
-Only download Reclaim from this repository's Releases page. The signing key is checked into the
-repository, so an "update" from anywhere else can't be trusted.
+Only download Reclaim from this repository's Releases page. Up to 3.9.3 the signing key was checked
+into the repository. Since 3.10.0 releases are signed with a new, private key, so Android refuses to
+install a 3.10.0 release over an older version: save your settings to a file, uninstall the old
+version, install the new one and restore the file.
 
 ## Building
 
 ```
 ./gradlew assembleFossRelease
 ```
+
+Without a key this gives an unsigned APK. To sign it, set `RECLAIM_KEYSTORE_FILE` and
+`RECLAIM_KEYSTORE_PASSWORD` to a keystore with the alias `reclaim`. In a fork, the workflow reads the
+repository secret `RECLAIM_SIGNING_KEY`: the keystore's password, a colon, and the PKCS12 file in
+base64, on one line.
 
 ## License and credits
 

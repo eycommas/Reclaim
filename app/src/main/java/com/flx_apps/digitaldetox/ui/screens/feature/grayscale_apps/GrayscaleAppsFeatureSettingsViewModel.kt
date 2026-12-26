@@ -1,5 +1,9 @@
 package com.flx_apps.digitaldetox.ui.screens.feature.grayscale_apps
 
+import com.flx_apps.digitaldetox.rules.RuleGroups
+import com.flx_apps.digitaldetox.rules.RuleGroup
+import com.flx_apps.digitaldetox.rules.GrayLook
+import com.flx_apps.digitaldetox.features.screenFilterEffects
 import android.app.Application
 import android.content.Context
 import androidx.lifecycle.AndroidViewModel
@@ -18,12 +22,22 @@ import javax.inject.Inject
 @HiltViewModel
 class GrayscaleAppsFeatureSettingsViewModel @Inject constructor(application: Application) :
     AndroidViewModel(application) {
+    /** The group whose look is set here, or null for the shared one, see [bind]. */
+    private var group: RuleGroup? = null
+    private val look: GrayLook get() = group?.grayLook ?: GrayscaleAppsFeature
+
+    /** Shows and changes the look of [group], or the one new groups start out with. */
+    fun bind(group: RuleGroup?) {
+        this.group = group
+        refreshFromFeature(getApplication())
+    }
+
     /**
      * Whether the system color filter is switched to grayscale.
      * @see GrayscaleAppsFeature.systemGrayscale
      */
     private var _systemGrayscale: MutableStateFlow<Boolean> =
-        MutableStateFlow(GrayscaleAppsFeature.systemGrayscale)
+        MutableStateFlow(look.systemGrayscale)
     val systemGrayscale: StateFlow<Boolean> = _systemGrayscale
 
     /**
@@ -31,7 +45,7 @@ class GrayscaleAppsFeatureSettingsViewModel @Inject constructor(application: App
      * @see GrayscaleAppsFeature.isScreenFilterEnabled
      */
     private var _screenFilterEnabled: MutableStateFlow<Boolean> =
-        MutableStateFlow(GrayscaleAppsFeature.isScreenFilterEnabled(application))
+        MutableStateFlow(GrayscaleAppsFeature.isScreenFilterEnabled(application, look))
     val screenFilterEnabled: StateFlow<Boolean> = _screenFilterEnabled
 
     /**
@@ -39,7 +53,7 @@ class GrayscaleAppsFeatureSettingsViewModel @Inject constructor(application: App
      * @see GrayscaleAppsFeature.screenFilterIntensity
      */
     private var _screenFilterIntensity: MutableStateFlow<Int> =
-        MutableStateFlow(GrayscaleAppsFeature.screenFilterIntensity)
+        MutableStateFlow(look.screenFilterIntensity)
     val screenFilterIntensity: StateFlow<Int> = _screenFilterIntensity
 
     /**
@@ -47,7 +61,7 @@ class GrayscaleAppsFeatureSettingsViewModel @Inject constructor(application: App
      * @see GrayscaleAppsFeature.screenFilterEffects
      */
     private var _screenFilterEffects: MutableStateFlow<ScreenFilterEffects> =
-        MutableStateFlow(GrayscaleAppsFeature.screenFilterEffects)
+        MutableStateFlow(look.screenFilterEffects)
     val screenFilterEffects: StateFlow<ScreenFilterEffects> = _screenFilterEffects
 
     /**
@@ -61,7 +75,7 @@ class GrayscaleAppsFeatureSettingsViewModel @Inject constructor(application: App
      * @see GrayscaleAppsFeature.extraDim
      */
     private var _extraDimActivated: MutableStateFlow<Boolean> =
-        MutableStateFlow(GrayscaleAppsFeature.extraDim)
+        MutableStateFlow(look.extraDim)
     val extraDimActivated: StateFlow<Boolean> = _extraDimActivated
 
     /**
@@ -77,7 +91,7 @@ class GrayscaleAppsFeatureSettingsViewModel @Inject constructor(application: App
      * @see GrayscaleAppsFeature.ignoreNonFullScreenApps
      */
     private var _ignoreNonFullScreenApps: MutableStateFlow<Boolean> =
-        MutableStateFlow(GrayscaleAppsFeature.ignoreNonFullScreenApps)
+        MutableStateFlow(look.ignoreNonFullScreenApps)
     val ignoreNonFullScreenApps: StateFlow<Boolean> = _ignoreNonFullScreenApps
 
     /**
@@ -86,12 +100,13 @@ class GrayscaleAppsFeatureSettingsViewModel @Inject constructor(application: App
      * [ScreenFilterMode.AUTO] resolves against it.
      */
     fun refreshFromFeature(context: Context) {
-        _systemGrayscale.value = GrayscaleAppsFeature.systemGrayscale
-        _extraDimActivated.value = GrayscaleAppsFeature.extraDim
+        _systemGrayscale.value = look.systemGrayscale
+        _extraDimActivated.value = look.extraDim
         _extraDimRefused.value = GrayscaleAppsFeature.isExtraDimRefused
-        _screenFilterEnabled.value = GrayscaleAppsFeature.isScreenFilterEnabled(context)
-        _screenFilterIntensity.value = GrayscaleAppsFeature.screenFilterIntensity
-        _screenFilterEffects.value = GrayscaleAppsFeature.screenFilterEffects
+        _screenFilterEnabled.value = GrayscaleAppsFeature.isScreenFilterEnabled(context, look)
+        _screenFilterIntensity.value = look.screenFilterIntensity
+        _screenFilterEffects.value = look.screenFilterEffects
+        _ignoreNonFullScreenApps.value = look.ignoreNonFullScreenApps
     }
 
     /**
@@ -99,8 +114,8 @@ class GrayscaleAppsFeatureSettingsViewModel @Inject constructor(application: App
      * on the screen filter alone.
      */
     fun toggleSystemGrayscale(): Boolean {
-        GrayscaleAppsFeature.systemGrayscale = !GrayscaleAppsFeature.systemGrayscale
-        _systemGrayscale.value = GrayscaleAppsFeature.systemGrayscale
+        look.systemGrayscale = !look.systemGrayscale
+        _systemGrayscale.value = look.systemGrayscale
         return refreshEffects()
     }
 
@@ -110,7 +125,7 @@ class GrayscaleAppsFeatureSettingsViewModel @Inject constructor(application: App
      */
     fun toggleScreenFilter(): Boolean {
         val enabled = !_screenFilterEnabled.value
-        GrayscaleAppsFeature.screenFilterMode =
+        look.screenFilterMode =
             if (enabled) ScreenFilterMode.ON else ScreenFilterMode.OFF
         _screenFilterEnabled.value = enabled
         return refreshEffects()
@@ -120,7 +135,7 @@ class GrayscaleAppsFeatureSettingsViewModel @Inject constructor(application: App
      * Picks the shade, the blur, or both.
      */
     fun setScreenFilterEffects(effects: ScreenFilterEffects) {
-        GrayscaleAppsFeature.screenFilterEffects = effects
+        look.screenFilterEffects = effects
         _screenFilterEffects.value = effects
         refreshEffects()
     }
@@ -130,7 +145,7 @@ class GrayscaleAppsFeatureSettingsViewModel @Inject constructor(application: App
      */
     fun setScreenFilterIntensity(percent: Int) {
         val value = percent.coerceIn(MinScreenFilterIntensity, 100)
-        GrayscaleAppsFeature.screenFilterIntensity = value
+        look.screenFilterIntensity = value
         _screenFilterIntensity.value = value
         refreshEffects()
     }
@@ -144,6 +159,7 @@ class GrayscaleAppsFeatureSettingsViewModel @Inject constructor(application: App
      */
     private fun refreshEffects(): Boolean {
         GrayscaleAppsFeature.refreshEffects(getApplication())
+        applyToGroup()
         return false
     }
 
@@ -158,8 +174,8 @@ class GrayscaleAppsFeatureSettingsViewModel @Inject constructor(application: App
      * Toggles the extra dim setting.
      */
     fun toggleExtraDim(): Boolean {
-        GrayscaleAppsFeature.extraDim = !GrayscaleAppsFeature.extraDim
-        _extraDimActivated.value = GrayscaleAppsFeature.extraDim
+        look.extraDim = !look.extraDim
+        _extraDimActivated.value = look.extraDim
         return refreshEffects()
     }
 
@@ -167,8 +183,13 @@ class GrayscaleAppsFeatureSettingsViewModel @Inject constructor(application: App
      * Toggles the ignore non full screen apps setting.
      */
     fun toggleIgnoreNonFullScreenApps() {
-        GrayscaleAppsFeature.ignoreNonFullScreenApps = !GrayscaleAppsFeature.ignoreNonFullScreenApps
-        _ignoreNonFullScreenApps.value = GrayscaleAppsFeature.ignoreNonFullScreenApps
+        look.ignoreNonFullScreenApps = !look.ignoreNonFullScreenApps
+        _ignoreNonFullScreenApps.value = look.ignoreNonFullScreenApps
+        applyToGroup()
     }
 
+    /** The app in front, and the group's card, follow a change to the group's look. */
+    private fun applyToGroup() {
+        if (group != null) RuleGroups.onChanged()
+    }
 }

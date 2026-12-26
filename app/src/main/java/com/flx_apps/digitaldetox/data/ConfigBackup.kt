@@ -33,8 +33,9 @@ import kotlin.system.exitProcess
  *
  * Everything a user sets up lives in one [DataStore] of typed preferences, so the file is that map
  * with a type tag per entry rather than a hand-maintained schema: a setting added later is carried
- * without anybody remembering to add it here. Usage history is not in it. That lives in Room, it is
- * measurement rather than configuration, and it is the part that grows without bound.
+ * without anybody remembering to add it here. Usage history is measurement rather than
+ * configuration and the part that grows, so it only goes in when the user asks for it, apart from
+ * the settings (see [UsageBackup]).
  *
  * Not everything in the map is configuration, see [isBackedUp]. The commitment password's state
  * stays out of both directions, or a backup would be a way around it: export while unlocked, then
@@ -56,6 +57,7 @@ object ConfigBackup {
     private const val KEY_APP_VERSION_NAME = "appVersionName"
     private const val KEY_APP_VERSION_CODE = "appVersionCode"
     private const val KEY_VALUES = "values"
+    private const val KEY_USAGE = "usage"
     private const val KEY_TYPE = "type"
     private const val KEY_VALUE = "value"
 
@@ -92,6 +94,9 @@ object ConfigBackup {
         WidgetSettingsStore.KEY_PREFIX,
         "premium_nudge_",
         "review_request_",
+        // what this phone last heard about new versions
+        "updates_known",
+        "updates_notified",
         "${GrayscaleAppsFeatureId}_daltonizerApplied",
         "${GrayscaleAppsFeatureId}_defaultDaltonizer",
         "${GrayscaleAppsFeatureId}_extraDimApplied",
@@ -99,9 +104,10 @@ object ConfigBackup {
     )
 
     /** Key suffixes of state that belongs to today, see the class docs. */
-    private val EXCLUDED_SUFFIXES = listOf("_usedUpScreenTime", "_budgetWindow")
+    private val EXCLUDED_SUFFIXES = listOf("_usedUpScreenTime", "_budgetWindow", "_budgetSeed")
 
-    fun suggestedFileName(): String = "detoxdroid-settings-${LocalDate.now()}.json"
+    fun suggestedFileName(withUsage: Boolean = false): String =
+        (if (withUsage) "reclaim-backup-" else "reclaim-settings-") + "${LocalDate.now()}.json"
 
     /**
      * Whether a preference belongs in a backup at all.
@@ -118,6 +124,8 @@ object ConfigBackup {
         val appVersionName: String?,
         val appVersionCode: Int?,
         val values: Map<String, Any>,
+        /** The usage history, in a file that was saved with it. */
+        val usage: UsageBackup? = null,
     )
 
     /**
@@ -151,8 +159,12 @@ object ConfigBackup {
             get() = (file.appVersionCode ?: 0) > BuildConfig.VERSION_CODE
     }
 
-    /** The current configuration as the text that goes into the file. */
-    suspend fun export(): String = serialize(currentValues())
+    /**
+     * The current configuration as the text that goes into the file, with the usage history of
+     * [usage] where the user wants that in it.
+     */
+    suspend fun export(usage: UsageBackup? = null): String =
+        serialize(currentValues(), usage = usage?.toJson())
 
     private suspend fun currentValues(): Map<String, Any> = DataStore.data.first().asMap()
         .filterKeys { isBackedUp(it.name) }
@@ -285,6 +297,7 @@ object ConfigBackup {
         values: Map<String, Any>,
         appVersionName: String = BuildConfig.VERSION_NAME,
         appVersionCode: Int = BuildConfig.VERSION_CODE,
+        usage: JSONObject? = null,
     ): String {
         val entries = JSONObject()
         for ((name, value) in values) {
@@ -309,7 +322,10 @@ object ConfigBackup {
             .put(KEY_APP_VERSION_NAME, appVersionName)
             .put(KEY_APP_VERSION_CODE, appVersionCode)
             .put(KEY_VALUES, entries)
-            .toString(2)
+            .let { root ->
+                // thousands of rows, which indenting would blow up several times over
+                if (usage != null) root.put(KEY_USAGE, usage).toString() else root.toString(2)
+            }
     }
 
     /**
@@ -345,7 +361,8 @@ object ConfigBackup {
                 ?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
             appVersionName = root.optString(KEY_APP_VERSION_NAME).takeIf { it.isNotEmpty() },
             appVersionCode = root.optInt(KEY_APP_VERSION_CODE).takeIf { root.has(KEY_APP_VERSION_CODE) },
-            values = values
+            values = values,
+            usage = root.optJSONObject(KEY_USAGE)?.let { UsageBackup.fromJson(it) }
         )
     }
 

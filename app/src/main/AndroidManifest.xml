@@ -56,6 +56,9 @@
     <!-- RECEIVE_BOOT_COMPLETED so the reliability watchdog can be re-armed after a reboot. Normal
          permission - no Play declaration or justification required. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Only for the daily look for a new release on GitHub, which can be switched off, see
+         UpdateChecker. Nothing else in the app talks to the network. -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <application
         android:name=".DetoxDroidApplication"
@@ -67,6 +70,7 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.DetoxDroid"
+        android:usesCleartextTraffic="false"
         tools:targetApi="31">
         <activity
             android:name=".MainActivity"
@@ -340,6 +344,9 @@
         </service>
         <receiver
             android:name=".system_integration.EmergencyBrakeReceiver"
+            android:exported="false" />
+        <receiver
+            android:name=".system_integration.NotificationDismissedReceiver"
             android:exported="false" />
         <service
             android:name=".system_integration.PauseTileService"

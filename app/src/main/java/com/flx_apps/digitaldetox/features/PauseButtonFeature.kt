@@ -7,22 +7,27 @@ import android.os.SystemClock
 import android.view.KeyEvent
 import android.widget.Toast
 import androidx.compose.runtime.Composable
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.flx_apps.digitaldetox.OneMinuteInMs
 import com.flx_apps.digitaldetox.R
+import com.flx_apps.digitaldetox.data.DataStore
 import com.flx_apps.digitaldetox.data.DataStoreProperty
+import com.flx_apps.digitaldetox.data.loadValue
 import com.flx_apps.digitaldetox.feature_types.Feature
-import com.flx_apps.digitaldetox.feature_types.FeatureId
 import com.flx_apps.digitaldetox.feature_types.FeatureTexts
 import com.flx_apps.digitaldetox.feature_types.LockableFeature
 import com.flx_apps.digitaldetox.feature_types.PausableFeature
 import com.flx_apps.digitaldetox.features.PauseButtonFeature.hardwareKey
+import com.flx_apps.digitaldetox.rules.GroupId
+import com.flx_apps.digitaldetox.rules.RuleGroups
 import com.flx_apps.digitaldetox.rules.Rules
 import com.flx_apps.digitaldetox.system_integration.DetoxDroidAccessibilityService
 import com.flx_apps.digitaldetox.system_integration.PauseInteractionService
 import com.flx_apps.digitaldetox.system_integration.PauseTileService
+import com.flx_apps.digitaldetox.system_integration.ScreenTimeSurfaces
 import com.flx_apps.digitaldetox.ui.screens.feature.pause_button.PauseButtonFeatureSettingsSection
 import com.flx_apps.digitaldetox.util.TrustedClock
 import timber.log.Timber
@@ -33,9 +38,11 @@ import java.time.format.FormatStyle
 import java.util.concurrent.TimeUnit
 
 /**
- * The [PauseButtonFeature] can be used to pause DetoxDroid for a defined amount of time. It will
- * call [Feature.onPause] for all active features and DetoxDroid will ignore all accessibility
- * events until the pause is over.
+ * The [PauseButtonFeature] can be used to pause DetoxDroid for a defined amount of time. A pause
+ * suspends groups: every one but those in [pauseExemptGroupIds], and Do Not Disturb, which belongs
+ * to no group, unless [pausesDoNotDisturb] is off. A suspended group covers nothing until the pause
+ * is over (see [Rules.resolve]); a feature that has no other group left to work for is told to
+ * stop through [Feature.onPause], see [isFeaturePaused].
  *
  * The user can pause DetoxDroid:
  *
@@ -82,27 +89,67 @@ object PauseButtonFeature : Feature(), LockableFeature {
     )
 
     /**
-     * The ids of the [PausableFeature]s that a pause should *not* affect (i.e. features that keep
-     * running through a pause). Stored as an exclusion set so the default — an empty set — means "a
-     * pause affects every pausable feature", and features added in future are pausable by default.
-     * @see pausableFeatures
-     * @see isFeaturePaused
+     * The groups that keep running through a pause. The exceptions are stored rather than the
+     * groups a pause affects, so without any choice a pause suspends all of them, and a group made
+     * later is suspended as well.
      */
-    var pauseExemptFeatureIds: Set<FeatureId> by DataStoreProperty(
-        stringSetPreferencesKey("${id}_exemptFeatureIds"), setOf()
+    var pauseExemptGroupIds: Set<GroupId> by DataStoreProperty(
+        stringSetPreferencesKey("${id}_exemptGroupIds"), setOf()
     )
 
-    /** All features a pause can suspend, i.e. every [PausableFeature], in UI order. */
-    val pausableFeatures: List<Feature>
-        get() = FeaturesProvider.featureList.filter { it is PausableFeature }
+    /**
+     * Whether a pause also lifts Do Not Disturb. It has a schedule of its own and belongs to no
+     * group. Starts out as it was chosen when a pause affected features instead of groups.
+     */
+    var pausesDoNotDisturb: Boolean by DataStoreProperty(
+        booleanPreferencesKey("${id}_pausesDoNotDisturb"),
+        DataStore.loadValue<Set<String>>(stringSetPreferencesKey("${id}_exemptFeatureIds"))
+            ?.contains(DoNotDisturbFeatureId) != true
+    )
+
+    /** Whether a running pause suspends the group with [groupId]. */
+    fun isGroupPaused(groupId: GroupId): Boolean = isPausing() && groupId !in pauseExemptGroupIds
 
     /**
-     * Whether [feature] is currently suspended by an active pause — true only while a pause is
-     * running, for pausable features the user has not exempted. Consulted by the accessibility
-     * service before dispatching events to a feature.
+     * Whether a running pause leaves [feature] without anything to do: Do Not Disturb by the
+     * user's choice, a step feature once every switched-on group that uses it is suspended. While
+     * one still needs it, the feature runs and the groups' answers leave the suspended ones out.
+     * Consulted by the accessibility service before dispatching events to a feature.
      */
-    fun isFeaturePaused(feature: Feature): Boolean =
-        isPausing() && feature is PausableFeature && feature.id !in pauseExemptFeatureIds
+    fun isFeaturePaused(feature: Feature): Boolean {
+        if (!isPausing() || feature !is PausableFeature) return false
+        if (feature.id == DoNotDisturbFeatureId) return pausesDoNotDisturb
+        return RuleGroups.enabled().none { it.usesFeature(feature) && !isGroupPaused(it.id) }
+    }
+
+    /** The features the running pause has told to stop, and that are to be started again. */
+    private val suspendedFeatures = mutableSetOf<Feature>()
+
+    /** Starts [features], or leaves the ones a running pause suspends for its end. */
+    fun startUnlessPaused(context: Context, features: Collection<Feature>) = features.forEach {
+        if (isFeaturePaused(it)) {
+            suspendedFeatures += it
+        } else {
+            suspendedFeatures -= it
+            it.onStart(context)
+        }
+    }
+
+    /**
+     * Stops the running features the pause leaves without work and starts the ones that have some
+     * again: when a pause begins or ends, and when the groups change under one.
+     */
+    fun syncSuspendedFeatures(context: Context) {
+        val active = FeaturesProvider.activeFeatures
+        suspendedFeatures.filter { it !in active || !isFeaturePaused(it) }.forEach {
+            suspendedFeatures -= it
+            if (it in active) it.onStart(context)
+        }
+        active.filter { it != this && isFeaturePaused(it) && it !in suspendedFeatures }.forEach {
+            suspendedFeatures += it
+            it.onPause(context)
+        }
+    }
 
     /**
      * When the running pause ends, in [SystemClock.elapsedRealtime], 0 without one. No date or
@@ -160,7 +207,7 @@ object PauseButtonFeature : Feature(), LockableFeature {
     }
 
     /**
-     * Starts a user-initiated pause: all active features are suspended until [pauseUntil].
+     * Starts a user-initiated pause, which lasts until [pauseUntil].
      */
     private fun beginPause(context: Context) {
         pauseEndsAtElapsed = SystemClock.elapsedRealtime() + pauseDuration
@@ -210,18 +257,42 @@ object PauseButtonFeature : Feature(), LockableFeature {
 
     fun pauseFeatures(context: Context, stop: Boolean = false) {
         if (!isActivated && !stop) return
-        if (!stop) beginPause(context) // a user pause; a stop just suspends the features
-        FeaturesProvider.featureList.forEach {
-            // call onPause() only for active features; this feature manages itself via beginPause
-            if (it == this || !it.isActive()) return@forEach
-            // a user pause leaves exempt features running; a full stop suspends everything
-            if (!stop && it.id in pauseExemptFeatureIds) return@forEach
-            it.onPause(context)
+        if (stop) {
+            // a full stop suspends everything, whatever a pause would leave running
+            FeaturesProvider.featureList.forEach {
+                if (it != this && it.isActive()) it.onPause(context)
+            }
+            suspendedFeatures.clear()
+            // a stopped DetoxDroid sees no app switches that could end a budget's session later
+            Rules.onNothingInFront()
+            DetoxDroidAccessibilityService.updateState()
+            return
         }
-        // a stopped DetoxDroid sees no app switches that could end a budget's session later; a
-        // pause stops the budgets whose steps it pauses, see Rules.countsThroughPause
-        if (stop) Rules.onNothingInFront() else Rules.onPauseChanged()
+        beginPause(context)
         DetoxDroidAccessibilityService.updateState()
+        Rules.onPauseChanged()
+        syncSuspendedFeatures(context)
+        applyToRunningFeatures(context)
+    }
+
+    /** The user changed what the running pause suspends. */
+    fun onAffectedChanged(context: Context) {
+        if (!isPausing() || DetoxDroidAccessibilityService.instance == null) return
+        Rules.onPauseChanged()
+        syncSuspendedFeatures(context)
+        applyToRunningFeatures(context)
+    }
+
+    /**
+     * The features that go on through a pause judge the app in front and the locked apps again:
+     * the groups that count have changed, and no window event says so.
+     */
+    private fun applyToRunningFeatures(context: Context) {
+        Rules.reevaluateForeground()
+        DisableAppsFeature.onLocksChanged(context)
+        // the cards say which groups are paused
+        RuleGroups.onNumbersChanged()
+        ScreenTimeSurfaces.invalidate(context)
     }
 
     fun resume() {
@@ -230,18 +301,20 @@ object PauseButtonFeature : Feature(), LockableFeature {
         if (isPausing()) lastPauseEndsAt = TrustedClock.now()
         pauseEndsAtElapsed = 0L
         mainHandler.removeCallbacks(autoResumeRunnable)
-        DetoxDroidAccessibilityService.instance?.let { service ->
-            // restart the features the pause suspended; exempt features were never paused
-            FeaturesProvider.activeFeatures.forEach {
-                if (it.id in pauseExemptFeatureIds) return@forEach
-                it.onStart(service)
-            }
-            // Update the foreground notification to reflect resumed state
-            service.updateForegroundNotification()
+        val service = DetoxDroidAccessibilityService.instance
+        if (service == null) {
+            suspendedFeatures.clear()
+            DetoxDroidAccessibilityService.updateState()
+            return
         }
         DetoxDroidAccessibilityService.updateState()
+        Rules.onPauseChanged()
+        // restart what the pause suspended; everything else kept running
+        syncSuspendedFeatures(service)
+        // Update the foreground notification to reflect resumed state
+        service.updateForegroundNotification()
         // the app in front counts again, and the features judge it as if it had just come up
-        Rules.reevaluateForeground()
+        applyToRunningFeatures(service)
     }
 
     fun isPausing(): Boolean = SystemClock.elapsedRealtime() < pauseEndsAtElapsed

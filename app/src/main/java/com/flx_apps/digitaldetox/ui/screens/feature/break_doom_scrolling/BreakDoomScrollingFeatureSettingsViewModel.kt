@@ -1,5 +1,7 @@
 package com.flx_apps.digitaldetox.ui.screens.feature.break_doom_scrolling
 
+import com.flx_apps.digitaldetox.rules.ScrollBreakSettings
+import com.flx_apps.digitaldetox.rules.RuleGroup
 import androidx.lifecycle.ViewModel
 import com.flx_apps.digitaldetox.features.BreakDoomScrollingFeature
 import com.flx_apps.digitaldetox.features.DoomScrollingSensitivity
@@ -11,6 +13,17 @@ import javax.inject.Inject
 
 @HiltViewModel
 class BreakDoomScrollingFeatureSettingsViewModel @Inject constructor() : ViewModel() {
+    /** The group whose breaks are set here, or null for the shared settings, see [bind]. */
+    private var group: RuleGroup? = null
+    private val settings: ScrollBreakSettings get() = group?.scrollBreak ?: BreakDoomScrollingFeature
+
+    /** Shows and changes the settings of [group], or the ones new groups start out with. */
+    fun bind(group: RuleGroup?) {
+        this.group = group
+        _cooldownTime.value = TimeUnit.MILLISECONDS.toMinutes(settings.cooldownTime).toInt()
+        _detectionSensitivity.value = settings.detectionSensitivity
+    }
+
     private val _cooldownTime: MutableStateFlow<Int> = MutableStateFlow(
         TimeUnit.MILLISECONDS.toMinutes(BreakDoomScrollingFeature.cooldownTime).toInt()
     )
@@ -34,7 +47,7 @@ class BreakDoomScrollingFeatureSettingsViewModel @Inject constructor() : ViewMod
      */
     fun setCooldownTime(timeInMinutes: Int) {
         _cooldownTime.value = timeInMinutes
-        BreakDoomScrollingFeature.cooldownTime = TimeUnit.MINUTES.toMillis(timeInMinutes.toLong())
+        settings.cooldownTime = TimeUnit.MINUTES.toMillis(timeInMinutes.toLong())
     }
 
     private val _detectionSensitivity: MutableStateFlow<DoomScrollingSensitivity> =
@@ -46,6 +59,6 @@ class BreakDoomScrollingFeatureSettingsViewModel @Inject constructor() : ViewMod
      */
     fun setDetectionSensitivity(sensitivity: DoomScrollingSensitivity) {
         _detectionSensitivity.value = sensitivity
-        BreakDoomScrollingFeature.detectionSensitivity = sensitivity
+        settings.detectionSensitivity = sensitivity
     }
 }

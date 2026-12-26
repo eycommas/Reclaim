@@ -244,7 +244,9 @@ fun RuleGroupScreen(
                 if (showsPermissionNotes) {
                     item {
                         key(revision) {
-                            PermissionNotes(steps = missingPermissions, navViewModel = navViewModel)
+                            PermissionNotes(
+                                steps = missingPermissions, navViewModel = navViewModel, groupId = groupId
+                            )
                         }
                     }
                 }
@@ -313,7 +315,7 @@ fun RuleGroupScreen(
                         onGrayAfter = viewModel::setGrayAfterMs,
                         onScrollBreakAfter = viewModel::setScrollBreakAfterMs,
                         onOpenFeature = { feature ->
-                            navViewModel.openRoute(NavigationRoutes.ManageFeature(feature.id))
+                            navViewModel.openRoute(NavigationRoutes.ManageFeature(feature.id, groupId))
                         }
                     ) }
                 }
@@ -403,7 +405,7 @@ private fun RenameDialog(name: String, onRename: (String) -> Unit, onDismiss: ()
  * one, and three cards saying so would push the rule off the screen.
  */
 @Composable
-fun PermissionNotes(steps: Set<Step>, navViewModel: NavViewModel) {
+fun PermissionNotes(steps: Set<Step>, navViewModel: NavViewModel, groupId: GroupId? = null) {
     val context = LocalContext.current
     val byPermission = remember(steps) {
         steps.groupBy { (it.feature as NeedsPermissionsFeature).activationBlockedMessage(context) }
@@ -427,7 +429,9 @@ fun PermissionNotes(steps: Set<Step>, navViewModel: NavViewModel) {
                     if (hasAction) {
                         feature.requestPermissions(context, navViewModel)
                     } else {
-                        navViewModel.openRoute(NavigationRoutes.ManageFeature(waiting.first().feature.id))
+                        navViewModel.openRoute(
+                            NavigationRoutes.ManageFeature(waiting.first().feature.id, groupId)
+                        )
                     }
                 }
             )
@@ -803,8 +807,8 @@ private fun BudgetShapeBar(group: RuleGroup, usedMs: Long) {
 
 /**
  * The steps, in the order they take hold and only ever stricter: a row per step with its switch
- * and its value, and at the bottom the way to the screens that say how the steps work on this
- * phone, which is the same for every group.
+ * and its value, and at the bottom the way to the screens that say how the steps work in this
+ * group.
  */
 @Composable
 private fun StepsCard(
@@ -866,7 +870,7 @@ private fun StepsCard(
             onOpen = { showingHowItWorks = false; onOpenFeature(it) },
             onOpenUiHider = {
                 showingHowItWorks = false
-                navViewModel.openRoute(NavigationRoutes.UiHider)
+                navViewModel.openRoute(NavigationRoutes.UiHider(group.id))
             },
             onOpenReels = {
                 showingHowItWorks = false
@@ -1056,8 +1060,8 @@ private fun HowItWorksRow(onClick: () -> Unit) {
 
 /**
  * The three features behind the four steps, each leading to its settings: how a lock keeps apps
- * away, how gray looks, how scrolling is judged. Those are about the phone and shared by every
- * group, which is why they are not on the rows above. Each tile wears the color of its step so it
+ * away, how gray looks, how scrolling is judged. Each group has its own, too much of it for the
+ * rows above. Each tile wears the color of its step so it
  * reads as the same thing as the row on the card.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -1179,7 +1183,7 @@ private fun HidePartsRow(group: RuleGroup, enabled: Boolean) {
         modifier = Modifier
             .fillMaxWidth()
             .alpha(if (enabled) 1f else 0.5f)
-            .clickable(enabled = enabled) { navViewModel.openRoute(NavigationRoutes.UiHider) }
+            .clickable(enabled = enabled) { navViewModel.openRoute(NavigationRoutes.UiHider(group.id)) }
             .padding(horizontal = 20.dp, vertical = 10.dp)
     ) {
         val tone = brandTone(R.color.teal_700)

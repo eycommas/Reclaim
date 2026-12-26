@@ -428,8 +428,8 @@
     <string name="ruleGroups_step_onlySelectedApps">Only for a group of selected apps</string>
     <string name="ruleGroups_step_tune">How it works</string>
     <string name="ruleGroups_steps_featureSettings">Feature settings</string>
-    <string name="ruleGroups_steps_featureSettings_subtitle">Gray look, lock mode, scroll breaks. Same for every group.</string>
-    <string name="ruleGroups_steps_featureSettings_description">Phone-wide settings, the same for every group.</string>
+    <string name="ruleGroups_steps_featureSettings_subtitle">Gray look, lock mode, scroll breaks. Just for this group.</string>
+    <string name="ruleGroups_steps_featureSettings_description">These settings hold for this group\'s apps only. If an app is in several groups, the strictest wins.</string>
     <string name="ruleGroups_steps_featureSettings_lock">Block with a screen, suspend, or deactivate</string>
     <string name="ruleGroups_steps_featureSettings_gray">Real grayscale or a screen filter, and how strong</string>
     <string name="ruleGroups_steps_featureSettings_scroll">How easily a break kicks in, and how long it holds</string>
@@ -558,10 +558,6 @@
     <string name="feature_pause_fromNotification">Notification</string>
     <string name="feature_pause_fromNotification_description">Reclaim\'s notification has a pause button.</string>
     <string name="feature_pause_fromNotification_blocked">Allow notifications, and Reclaim\'s notification gets a pause button.</string>
-    <string name="feature_pause_affectedFeatures">Affected features</string>
-    <string name="feature_pause_affectedFeatures_all">All features</string>
-    <string name="feature_pause_affectedFeatures_count">%1$d of %2$d features</string>
-    <string name="feature_pause_affectedFeatures_dialogHint">Choose which features a pause turns off. Unchecked features keep running during a pause.</string>
     <!-- endregion -->
 
     <!-- region Feature: Emergency Brake -->
@@ -1076,7 +1072,7 @@
     <string name="about_debugLog_open">Open the debug log</string>
     <string name="about_section_backup">Backup</string>
     <string name="about_backup_export">Save settings to a file</string>
-    <string name="about_backup_export_subtitle">Everything you have configured, in one file you keep. Screen time history is not in it.</string>
+    <string name="about_backup_export_subtitle">Everything you have configured, in one file you keep. Usage history if you want it in there.</string>
     <string name="about_backup_export_saved">Saved as %s</string>
     <string name="about_backup_export_failed">Could not write the file.</string>
     <string name="about_backup_restore">Restore settings from a file</string>
@@ -1194,7 +1190,7 @@
     <string name="appearance_appIcon_subtitle">Your launcher picks up the new icon within a few seconds. Some launchers drop it from the home screen, then add it again from the app drawer.</string>
     <string name="uiHider_title">Hide parts of apps</string>
     <string name="uiHider_tile_subtitle">Cover feeds and tabs inside apps, like the Instagram feed or Explore</string>
-    <string name="uiHider_description">Covers parts of apps while they are in front: a feed, a tab, a row of suggestions. The rest of the app keeps working. A rule runs only when it is on here and a group that covers its app has \"Hide parts of apps\" on, and only while that group counts. Rules read the app\'s screen as it changes, which costs a little battery while that app is open and nothing otherwise. Apps change their layouts with updates, so a rule can stop working until it is adjusted.</string>
+    <string name="uiHider_description">Covers parts of apps while they are in front: a feed, a tab, a row of suggestions. The rest of the app keeps working. The rules you switch on here run for this group\'s apps, and only while the group counts. Rules read the app\'s screen as it changes, which costs a little battery while that app is open and nothing otherwise. Apps change their layouts with updates, so a rule can stop working until it is adjusted.</string>
     <string name="uiHider_active">Hide parts of apps</string>
     <string name="uiHider_active_subtitle">Runs while Reclaim runs; a pause stops it too</string>
     <string name="uiHider_presets">Ready-made rules</string>
@@ -1215,8 +1211,6 @@
     <string name="uiHider_preset_xForYou">X: hide For You, keep Following</string>
     <string name="uiHider_preset_snapStories">Snapchat: hide stories</string>
     <string name="uiHider_preset_pinterestFeed">Pinterest: hide the home feed</string>
-    <string name="uiHider_howToTurnOn">Switched on per group</string>
-    <string name="uiHider_howToTurnOn_subtitle">Open a group, and under \"What happens\" switch on \"Hide parts of apps\". The rules on this screen then run for that group\'s apps.</string>
     <string name="uiHider_step">Hide parts of apps</string>
     <string name="uiHider_step_on">With the rules switched on for these apps</string>
     <string name="uiHider_step_off">Covers feeds and tabs inside the apps</string>
@@ -1312,5 +1306,36 @@
     <plurals name="reels_stats_appLine">
         <item quantity="one">%1$d reel · %2$s</item>
         <item quantity="other">%1$d reels · %2$s</item>
+    </plurals>
+    <string name="feature_pause_affectedGroups">Affected groups</string>
+    <string name="feature_pause_affectedGroups_all">All groups</string>
+    <string name="feature_pause_affectedGroups_count">%1$d of %2$d groups</string>
+    <string name="feature_pause_affectedGroups_dialogHint">Choose which groups a pause suspends. Unchecked groups keep running during a pause, and their budgets keep counting.</string>
+    <string name="feature_pause_affectedGroups_none">You have no groups yet. A pause suspends every group you add.</string>
+    <string name="feature_settings_forGroup">These settings only hold for \"%s\".</string>
+    <string name="feature_settings_defaults">Every group has settings of its own, under \"Feature settings\" on its screen. What you set here is what new groups start with, and for gray also how apps outside your groups look during an emergency brake.</string>
+    <string name="uiHider_groupSwitch_subtitle">For this group\'s apps, with the rules below</string>
+    <string name="uiHider_presets_none">There are no ready-made rules for this group\'s apps.</string>
+    <string name="about_backup_export_dialog">The file holds all your groups and settings.</string>
+    <string name="about_backup_export_usage">Include usage history</string>
+    <string name="about_backup_export_usage_description">Screen time, unlocks, scrolling and reels of the last months, and time on websites if you have it counted. Anyone who gets the file can read it.</string>
+    <string name="about_backup_preview_excluded_withUsage">Not in the file: your commitment password, a running brake.</string>
+    <string name="updates_title">Check for updates</string>
+    <string name="updates_subtitle">Asks GitHub once a day whether there is a new version. This is the only thing Reclaim uses the internet for.</string>
+    <string name="updates_checkNow">Check now</string>
+    <string name="updates_checkNow_subtitle">Look for a new version on GitHub</string>
+    <string name="updates_checking">Checking…</string>
+    <string name="updates_available">Version %s is out</string>
+    <string name="updates_available_subtitle">Tap to open the download page</string>
+    <string name="updates_upToDate">You have the latest version.</string>
+    <string name="updates_failed">Could not reach GitHub.</string>
+    <string name="updates_channelName">New versions</string>
+    <string name="updates_notification_title">Reclaim %s is out</string>
+    <string name="updates_notification_message">Tap to see what is new and download it.</string>
+    <string name="reliability_pin_title">Pin the notification</string>
+    <string name="reliability_pin_subtitle">Swiping Reclaim\'s ongoing notification away brings it right back. Android 14 and later otherwise let you dismiss it.</string>
+    <plurals name="about_backup_preview_usage">
+        <item quantity="one">Restore the usage history too (%d day)</item>
+        <item quantity="other">Restore the usage history too (%d days)</item>
     </plurals>
 </resources>

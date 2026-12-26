@@ -108,12 +108,10 @@ object FeaturesProvider {
         previouslyActive.forEach {
             if (it !in active) it.onPause(DetoxDroidApplication.appContext)
         }
-        // a pause is supposed to leave everything off; PauseButtonFeature.resume() starts the
-        // features that are active by then
-        if (state != DetoxDroidState.Active) return
-        active.forEach {
-            if (it !in previouslyActive) it.onStart(DetoxDroidApplication.appContext)
-        }
+        // what a running pause suspends stays off; PauseButtonFeature.resume() starts it then
+        PauseButtonFeature.startUnlessPaused(
+            DetoxDroidApplication.appContext, active - previouslyActive
+        )
     }
 
     /**
@@ -126,11 +124,13 @@ object FeaturesProvider {
      */
     fun startOrStopFeature(feature: Feature) {
         reloadActiveFeatures()
-        if (DetoxDroidAccessibilityService.updateState() == DetoxDroidState.Active) {
+        if (DetoxDroidAccessibilityService.updateState() != DetoxDroidState.Inactive) {
             // if DetoxDroid is running, call onStart() or onPause() for the feature
-            if (feature.isActive()) feature.onStart(DetoxDroidApplication.appContext) else feature.onPause(
-                DetoxDroidApplication.appContext
-            )
+            if (feature.isActive()) {
+                PauseButtonFeature.startUnlessPaused(DetoxDroidApplication.appContext, setOf(feature))
+            } else {
+                feature.onPause(DetoxDroidApplication.appContext)
+            }
         }
         // the Pause feature decides whether the notification shows and whether it offers a pause
         DetoxDroidAccessibilityService.instance?.updateForegroundNotification()

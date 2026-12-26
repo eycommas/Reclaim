@@ -21,6 +21,7 @@ import com.flx_apps.digitaldetox.system_integration.AccessibilityGuard
 import com.flx_apps.digitaldetox.system_integration.AccessibilityServiceController
 import com.flx_apps.digitaldetox.system_integration.ForceStopRecovery
 import com.flx_apps.digitaldetox.system_integration.ScreenTimeSurfaces
+import com.flx_apps.digitaldetox.updates.UpdateChecker
 import com.flx_apps.digitaldetox.util.DebugLog
 import com.flx_apps.digitaldetox.util.DebugLogTree
 import com.flx_apps.digitaldetox.util.TrustedClock
@@ -48,6 +49,9 @@ class DetoxDroidApplication : Application(), Configuration.Provider {
          * whose whole point is to stay out of the way.
          */
         const val ALERT_CHANNEL_ID = "detox_droid_alert_channel"
+
+        /** For a new version of the app: news, nothing that needs acting on, so without a sound. */
+        const val UPDATE_CHANNEL_ID = "reclaim_update_channel"
     }
 
     @Inject
@@ -105,6 +109,7 @@ class DetoxDroidApplication : Application(), Configuration.Provider {
         // a date set forward right after a reboot would count until the first brake or recovery
         TrustedClock.sync()
         scheduleUsageStatsSnapshot()
+        UpdateChecker.schedule(this)
         // before anything reads the secure setting as "DetoxDroid is off"
         ForceStopRecovery.onAppStart(this)
         // "force enable": back on the list if something other than the user took it off
@@ -186,6 +191,12 @@ class DetoxDroidApplication : Application(), Configuration.Provider {
             val notificationManager: NotificationManager =
                 getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             notificationManager.createNotificationChannel(alertChannel)
+            notificationManager.createNotificationChannel(
+                NotificationChannel(
+                    UPDATE_CHANNEL_ID, getString(R.string.updates_channelName),
+                    NotificationManager.IMPORTANCE_LOW
+                )
+            )
             notificationManager.createNotificationChannel(channel)
         }
     }

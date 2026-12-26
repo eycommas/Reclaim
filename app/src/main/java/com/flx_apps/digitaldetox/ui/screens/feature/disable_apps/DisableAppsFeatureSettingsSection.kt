@@ -1,5 +1,6 @@
 package com.flx_apps.digitaldetox.ui.screens.feature.disable_apps
 
+import com.flx_apps.digitaldetox.ui.screens.feature.LocalSettingsGroup
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
@@ -57,6 +58,10 @@ fun OperationModeCards(
     navViewModel: NavViewModel = NavViewModel.navViewModel(),
 ) {
     val context = LocalContext.current
+    val group = LocalSettingsGroup.current
+    remember(disableAppsFeatureSettingsViewModel, group) {
+        disableAppsFeatureSettingsViewModel.bind(group)
+    }
     // the Shizuku setup comes back to this screen, so what the modes need is re-read on resume
     val lifecycleState = LocalLifecycleOwner.current.lifecycle.observeAsState().value
     val canSuspend = remember(lifecycleState) { AppSuspender.isAvailable }

@@ -9,7 +9,6 @@ import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
 import android.widget.Toast
 import com.flx_apps.digitaldetox.R
-import com.flx_apps.digitaldetox.features.PauseButtonFeature
 import com.flx_apps.digitaldetox.rules.GroupBudgets
 import com.flx_apps.digitaldetox.rules.RuleGroups
 import timber.log.Timber
@@ -205,7 +204,6 @@ class ReelsEngine {
 
     private fun maybeClose(pkg: String, detection: ReelDetection) {
         val service = service ?: return
-        if (PauseButtonFeature.isPausing()) return
         if (detection.isInstagramReelOpenedFromDmInbox && ReelsSettings.allowDmReels.value) return
         if (isWaitingForHomeFeedScroll(pkg, detection)) return
         val reason = closingReason(service, pkg) ?: return

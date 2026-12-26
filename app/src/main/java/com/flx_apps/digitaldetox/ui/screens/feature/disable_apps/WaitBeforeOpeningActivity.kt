@@ -29,6 +29,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.flx_apps.digitaldetox.R
 import com.flx_apps.digitaldetox.features.DisableAppsFeature
 import com.flx_apps.digitaldetox.features.PauseButtonFeature
+import com.flx_apps.digitaldetox.rules.Rules
 import com.flx_apps.digitaldetox.system_integration.DetoxDroidAccessibilityService
 import com.flx_apps.digitaldetox.system_integration.DetoxDroidState
 import com.flx_apps.digitaldetox.system_integration.OverlayService
@@ -118,9 +119,12 @@ class WaitBeforeOpeningActivity : ComponentActivity() {
             BackHandler(onBack = ::leave)
             val detoxDroidState by DetoxDroidAccessibilityService.state.collectAsState()
             LaunchedEffect(detoxDroidState) {
-                // a pause (or DetoxDroid stopping) lets the app through right away
+                // DetoxDroid stopping lets the app through right away, and so does a pause of the
+                // group that made it wait
+                val app = heldBackApp?.packageName
                 if (detoxDroidState == DetoxDroidState.Inactive ||
-                    PauseButtonFeature.isFeaturePaused(DisableAppsFeature)
+                    PauseButtonFeature.isPausing() && app != null &&
+                    Rules.lockDecision(app) !is Rules.LockDecision.Wait
                 ) finish()
             }
             heldBackApp?.let { app ->

@@ -1,5 +1,8 @@
 package com.flx_apps.digitaldetox.data.repository
 
+import com.flx_apps.digitaldetox.reels.ReelsStore
+import com.flx_apps.digitaldetox.data.UsageBackup
+import com.flx_apps.digitaldetox.DetoxDroidApplication
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.flx_apps.digitaldetox.data.DailyAppUsage
 import com.flx_apps.digitaldetox.data.DailyAppUsageDao
@@ -464,6 +467,77 @@ class UsageStatsRepository @Inject constructor(
         return deviceStatsDao.getTotalUnlocksInRange(start, end) ?: 0
     }
 
+    /** Everything persisted, today up to this moment included, for a settings file. */
+    suspend fun exportUsage(): UsageBackup {
+        runCatching { snapshotTodayCountersOnly() }
+        return snapshotMutex.withLock {
+            UsageBackup(
+                apps = dao.getRange(FIRST_DAY, LAST_DAY),
+                device = deviceStatsDao.getRange(FIRST_DAY, LAST_DAY),
+                grayscale = grayscaleDao.getAll(),
+                selfMeasured = selfMeasuredDao.getRange(FIRST_DAY, LAST_DAY),
+                websites = websiteDao.getRange(FIRST_DAY, LAST_DAY),
+                reels = ReelsStore.export(DetoxDroidApplication.appContext)
+            )
+        }
+    }
+
+    /**
+     * Merges [backup] into what is persisted, see [UsageBackup]. The live counters of today are not
+     * told: the process restarts after a restore and reads them from here.
+     */
+    suspend fun importUsage(backup: UsageBackup) = snapshotMutex.withLock {
+        val apps = dao.getRange(FIRST_DAY, LAST_DAY).associateBy { it.rowId }
+        dao.upsertAll(backup.apps.map { new ->
+            val old = apps[new.rowId] ?: return@map new
+            new.copy(
+                totalTimeMs = maxOf(new.totalTimeMs, old.totalTimeMs),
+                sessionCount = maxOf(new.sessionCount, old.sessionCount),
+                launchCount = maxOf(new.launchCount, old.launchCount),
+                scrollCount = maxOf(new.scrollCount, old.scrollCount),
+                scrollDistancePx = maxOf(new.scrollDistancePx, old.scrollDistancePx),
+                breakCount = maxOf(new.breakCount, old.breakCount),
+                blockCount = maxOf(new.blockCount, old.blockCount)
+            )
+        })
+        val device = deviceStatsDao.getRange(FIRST_DAY, LAST_DAY).associateBy { it.date }
+        backup.device.forEach { new ->
+            val old = device[new.date]
+            fun larger(a: IntArray, b: IntArray?) =
+                IntArray(24) { maxOf(a.getOrElse(it) { 0 }, b?.getOrNull(it) ?: 0) }
+            deviceStatsDao.upsert(
+                DailyDeviceStats(
+                    date = new.date,
+                    unlockCount = maxOf(new.unlockCount, old?.unlockCount ?: 0),
+                    unlockHourBuckets = larger(new.unlockHourBuckets, old?.unlockHourBuckets),
+                    launchHourBuckets = larger(new.launchHourBuckets, old?.launchHourBuckets)
+                )
+            )
+        }
+        val grayscale = grayscaleDao.getAll().associateBy { it.date }
+        backup.grayscale.forEach { new ->
+            val oldMs = grayscale[new.date]?.grayscaleTimeMs ?: 0L
+            grayscaleDao.upsert(new.copy(grayscaleTimeMs = maxOf(new.grayscaleTimeMs, oldMs)))
+        }
+        val selfMeasured = selfMeasuredDao.getRange(FIRST_DAY, LAST_DAY).associateBy { it.rowId }
+        selfMeasuredDao.upsertAll(backup.selfMeasured.map { new ->
+            val old = selfMeasured[new.rowId] ?: return@map new
+            new.copy(
+                foregroundTimeMs = maxOf(new.foregroundTimeMs, old.foregroundTimeMs),
+                launchCount = maxOf(new.launchCount, old.launchCount)
+            )
+        })
+        val websites = websiteDao.getRange(FIRST_DAY, LAST_DAY).associateBy { it.rowId }
+        websiteDao.upsertAll(backup.websites.map { new ->
+            val old = websites[new.rowId] ?: return@map new
+            new.copy(
+                timeMs = maxOf(new.timeMs, old.timeMs),
+                visitCount = maxOf(new.visitCount, old.visitCount)
+            )
+        })
+        backup.reels?.let { ReelsStore.merge(DetoxDroidApplication.appContext, it) }
+    }
+
     /**
      * Restores today's persisted per-app counts from Room into the live in-memory counters
      * (scrolls, doom-scroll breaks, app blocks) after a process restart, and records matching
@@ -509,6 +583,10 @@ class UsageStatsRepository @Inject constructor(
     }
 
     companion object {
+        /** Every day there can be a row for: the dates are compared as text. */
+        private val FIRST_DAY: LocalDate = LocalDate.of(2000, 1, 1)
+        private val LAST_DAY: LocalDate = LocalDate.of(9999, 12, 31)
+
         /** How many months of historical usage snapshots are retained before pruning. */
         const val HISTORY_RETENTION_MONTHS = 3L
     }
