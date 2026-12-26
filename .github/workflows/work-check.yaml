@@ -1,0 +1,82 @@
+name: Work check
+on:
+  push:
+    branches: [ 'work/3.11' ]
+permissions:
+  contents: write
+env:
+  OUT_BRANCH: work/3.11-out
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      tree: ${{ steps.tree.outputs.tree }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - id: tree
+        run: |
+          t=$(git rev-parse HEAD:app); echo "tree=$t" >> $GITHUB_OUTPUT
+          git fetch -q origin $OUT_BRANCH && git cat-file -e FETCH_HEAD:apk/$t.apk && echo "have=1" >> $GITHUB_OUTPUT || true
+      - uses: actions/setup-java@v4
+        if: steps.tree.outputs.have != '1'
+        with: { distribution: temurin, java-version: '17', cache: gradle }
+      - name: Unit tests and unsigned release
+        if: steps.tree.outputs.have != '1'
+        run: |
+          chmod +x gradlew
+          ./gradlew testFossDebugUnitTest assembleFossRelease --continue || {
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as E
+          for f in glob.glob('app/build/test-results/**/*.xml', recursive=True):
+              for c in E.parse(f).getroot().iter('testcase'):
+                  for x in c.findall('failure') + c.findall('error'):
+                      print('FAILED', c.get('classname'), c.get('name')); print('\n'.join((x.text or '').splitlines()[:14]))
+          PY
+          exit 1; }
+      - name: Keep the APK on the output branch
+        if: steps.tree.outputs.have != '1'
+        run: |
+          mkdir -p /tmp/o/apk && cp app/build/outputs/apk/foss/release/*.apk /tmp/o/apk/${{ steps.tree.outputs.tree }}.apk
+          cd /tmp/o && git init -q && git config user.name ci && git config user.email ci@localhost
+          git add -A && git commit -qm "unsigned build" && git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} HEAD:refs/heads/$OUT_BRANCH
+  emulator:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix: { api: [34] }
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Sign with a throwaway key
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          git fetch -q origin $OUT_BRANCH; mkdir -p /tmp/apks; cd /tmp/apks
+          git -C $GITHUB_WORKSPACE show FETCH_HEAD:apk/${{ needs.build.outputs.tree }}.apk > un.apk
+          B=$(ls -d $ANDROID_HOME/build-tools/3[456]* | tail -1)
+          keytool -genkeypair -keystore t.p12 -storetype PKCS12 -storepass throwaway -alias t -keyalg RSA -validity 100 -dname CN=t 2>/dev/null
+          $B/zipalign -f 4 un.apk al.apk; $B/apksigner sign --ks t.p12 --ks-pass pass:throwaway --out new.apk al.apk; ls -l
+      - name: Emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          which convert || (sudo apt-get update -q && sudo apt-get install -yq imagemagick) > /dev/null
+          S=$ANDROID_HOME/cmdline-tools/latest/bin; I='system-images;android-${{ matrix.api }};google_apis;x86_64'
+          yes | $S/sdkmanager --install emulator platform-tools "$I" > /dev/null
+          export ANDROID_AVD_HOME=/tmp/avd; mkdir -p /tmp/avd /tmp/shots
+          echo no | $S/avdmanager create avd -n t -k "$I" -d pixel_5 --force
+          export PATH=$ANDROID_HOME/platform-tools:$PATH
+          (nohup $ANDROID_HOME/emulator/emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 > /tmp/emu.log 2>&1 &)
+          timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -40 /tmp/emu.log; $ANDROID_HOME/emulator/emulator -accel-check; exit 1; }
+          sleep 20
+          timeout 1700 python3 ci/emulator_test.py /tmp/shots /tmp/apks || echo "script ended with $?"
+      - name: Keep the pictures
+        if: always()
+        run: |
+          mkdir -p /tmp/o && cd /tmp/o && git clone -q --depth 1 -b $OUT_BRANCH https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} r && cd r
+          git config user.name ci && git config user.email ci@localhost
+          rm -rf shots shots-${{ matrix.api }} && cp -r /tmp/shots shots-${{ matrix.api }}
+          git add -A && git commit -qm "emulator run" && git push -qf origin HEAD
