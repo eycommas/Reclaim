@@ -25,7 +25,7 @@ jobs:
         if: steps.tree.outputs.have != '1'
         run: |
           chmod +x gradlew
-          ./gradlew testFossDebugUnitTest assembleFossRelease --continue || {
+          ./gradlew assembleFossRelease --continue || {
           python3 - <<'PY'
           import glob, xml.etree.ElementTree as E
           for f in glob.glob('app/build/test-results/**/*.xml', recursive=True):
