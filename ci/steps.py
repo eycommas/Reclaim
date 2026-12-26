@@ -132,12 +132,12 @@ def s_readme():
     sh(f'am force-stop {PKG}'); time.sleep(1); start(); service(); demo()
     def snap(n): demo(); shot('readme-' + n)
     def low_tab(name):
-        b = [b for t, b, _ in nodes() if t == name]; click(max(b, key=lambda x: x[1])); time.sleep(6)   # the dump stops the service for a moment
+        x = {'Today': 175, 'Groups': 420, 'Statistics': 663, 'Settings': 905}[name]; raw(x, 2190, 4)   # the dump stops the service for a moment
     def swipe(): sh('input swipe 930 960 150 960 200'); time.sleep(1.6)
     time.sleep(8); snap('today'); low_tab('Groups'); snap('groups'); tap('Social feeds', scroll=0); time.sleep(6); snap('group'); back(); tap('Shopping', scroll=0); time.sleep(6); snap('locked'); back()
-    low_tab('Statistics'); snap('stats-today'); cur = [t for t, b, _ in nodes() if t in ('7 days', '14 days', '30 days', 'This month', '3 months') and b[1] < 640]; tap(cur[0], scroll=0); tap('14 days', scroll=0); time.sleep(6); snap('stats')
+    low_tab('Statistics'); snap('stats-today'); cur = [t for t, b, _ in nodes() if t in ('7 days', '14 days', '30 days', 'This month', '3 months') and b[1] < 640]; tap(cur[0], scroll=0); time.sleep(3); tap('14 days'); time.sleep(6); snap('stats')
     for i in range(7): swipe(); snap(f'stats-{i + 1}')
-    low_tab('Settings'); snap('settings'); low_tab('Today'); tap('Edit home page', scroll=1); time.sleep(5); snap('edit'); back(); low_tab('Settings'); tap('Midnight', scroll=0); sh('cmd uimode night yes'); time.sleep(4); low_tab('Today'); time.sleep(5); snap('dark-today'); low_tab('Groups'); snap('dark-groups'); low_tab('Statistics'); snap('dark-stats')
+    low_tab('Settings'); snap('settings'); low_tab('Today'); sh('input swipe 500 1100 500 1100 900'); time.sleep(5); snap('edit'); tap('Done', must=False); time.sleep(3); low_tab('Settings'); tap('Midnight', scroll=0); sh('cmd uimode night yes'); time.sleep(4); low_tab('Today'); time.sleep(5); snap('dark-today'); low_tab('Groups'); snap('dark-groups'); low_tab('Statistics'); snap('dark-stats')
     low_tab('Settings'); tap('Sunset', scroll=0); low_tab('Today'); time.sleep(4); snap('sunset-today'); low_tab('Settings'); tap('Forest', scroll=0); sh('cmd uimode night no'); time.sleep(4); low_tab('Today'); time.sleep(4); snap('forest-today'); low_tab('Settings'); tap('Grape', scroll=0); low_tab('Today'); time.sleep(4); snap('grape-today'); tap('Reclaim', scroll=0, must=False)
 def s_groups2():
     newgroup('Videos and games'); newgroup('Social feeds'); newgroup('Shopping'); newgroup('Gambling and porn')
@@ -146,5 +146,4 @@ def s_graygroup():
 def s_history2():
     s_history()
 for name, f in (('setup', s_setup), ('groups', s_groups2), ('history', s_history2), ('readme', s_readme)): step(name, f)
-sh('settings put global reclaim_demo 0; am broadcast -a com.android.systemui.demo -e command exit; wm size reset; wm density reset; cmd uimode night no; cmd alarm set-timezone UTC'); sh('wm size 720x1560; wm density 300'); time.sleep(6); sh(f'am force-stop {PKG}'); start(); service()
-for name, f in (('edit', s_edit), ('cards', s_cards), ('mascot', s_mascot), ('graygroup', s_graygroup), ('gray', s_gray), ('moments', s_moments), ('turkish', s_turkish)): step(name, f)
+0
