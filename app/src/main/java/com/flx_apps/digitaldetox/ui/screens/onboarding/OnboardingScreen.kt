@@ -55,6 +55,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.flx_apps.digitaldetox.R
+import com.flx_apps.digitaldetox.ui.theme.pageAppBarColors
 import com.flx_apps.digitaldetox.ui.screens.nav_host.NavViewModel
 import com.flx_apps.digitaldetox.ui.widgets.AccessibilityDisclosureSupport
 import com.flx_apps.digitaldetox.ui.widgets.InfoCard
@@ -105,7 +106,7 @@ fun OnboardingScreen(
     }
 
     Scaffold(topBar = {
-        TopAppBar(title = {
+        TopAppBar(colors = pageAppBarColors(), title = {
             val stepNumber = step.ordinal + 1
             val stepCount = OnboardingStep.entries.size
             val progress by animateFloatAsState(

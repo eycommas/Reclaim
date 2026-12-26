@@ -35,6 +35,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.flx_apps.digitaldetox.R
+import com.flx_apps.digitaldetox.ui.theme.pageAppBarColors
 import com.flx_apps.digitaldetox.ui.screens.nav_host.NavViewModel
 import com.flx_apps.digitaldetox.ui.screens.nav_host.NavigationRoutes
 import com.flx_apps.digitaldetox.ui.screens.shizuku_setup.ShizukuSetupGoal
@@ -67,7 +68,7 @@ fun PermissionsRequiredScreen(
     navViewModel: NavViewModel = NavViewModel.navViewModel()
 ) {
     Scaffold(topBar = {
-        TopAppBar(title = {
+        TopAppBar(colors = pageAppBarColors(), title = {
             Text(text = stringResource(R.string.noPermissions_title))
         }, navigationIcon = {
             IconButton(onClick = {

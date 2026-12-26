@@ -36,12 +36,14 @@ import com.flx_apps.digitaldetox.ui.screens.app_exceptions.joinedNames
  * open the same details.
  *
  * @param websites The sites to show, in the order the list is sorted in.
+ * @param value What the rows show: their time, or their visits.
  * @param onCountWebsites Starts (true) or stops (false) the counting.
  */
 @Composable
 fun WebsiteUsageCard(
     state: UsageStatsUiState,
     websites: List<AppUsageStat>,
+    value: RowValue,
     onOpen: (AppUsageStat) -> Unit,
     onCountWebsites: (Boolean) -> Unit,
 ) {
@@ -63,14 +65,13 @@ fun WebsiteUsageCard(
             )
         } else {
             val shown = if (expanded) websites else websites.take(TOP_ITEMS_PREVIEW_COUNT)
-            shown.forEachIndexed { index, site ->
-                AppUsageRow(app = site, onClick = { onOpen(site) })
-                if (index < shown.lastIndex) {
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 2.dp))
-                }
+            val most = websites.maxOf { value.of(it) }.coerceAtLeast(1f)
+            shown.forEach { site ->
+                AppUsageRow(
+                    app = site, onClick = { onOpen(site) }, share = value.of(site) / most, value = value
+                )
             }
             if (websites.size > TOP_ITEMS_PREVIEW_COUNT) {
-                HorizontalDivider(modifier = Modifier.padding(vertical = 2.dp))
                 TextButton(onClick = { expanded = !expanded }, modifier = Modifier.fillMaxWidth()) {
                     Text(
                         stringResource(

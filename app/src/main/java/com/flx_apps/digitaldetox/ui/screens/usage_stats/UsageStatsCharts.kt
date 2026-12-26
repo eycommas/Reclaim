@@ -44,7 +44,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.flx_apps.digitaldetox.R
 import com.flx_apps.digitaldetox.util.formatDurationMsCompact
-import com.flx_apps.digitaldetox.util.formatDurationMsShort
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -91,123 +90,6 @@ private fun barIndexAt(tapX: Float, chartLeft: Float, slotWidth: Float, barCount
     val index = floor((tapX - chartLeft) / slotWidth).toInt()
     return if (index in 0 until barCount) index else -1
 }
-
-@Composable
-fun ByDayBarChart(
-    dailyUsage: List<DailyUsage>,
-    selectedDay: LocalDate?,
-    onDaySelected: (LocalDate?) -> Unit = {}
-) {
-    val context = LocalContext.current
-    if (dailyUsage.size < 2) return
-
-    val maxValue = dailyUsage.maxOf { it.totalTimeMs }.toFloat().coerceAtLeast(1f)
-    val textMeasurer = rememberTextMeasurer()
-    val labelStyle = MaterialTheme.typography.labelSmall.copy(
-        textAlign = TextAlign.Center,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
-    )
-    val barColor = colorResource(id = R.color.blue)
-    val accentColor = MaterialTheme.colorScheme.primary
-    val surfaceVariant = MaterialTheme.colorScheme.surfaceVariant
-    val tooltipStyle = MaterialTheme.typography.labelSmall.copy(
-        color = MaterialTheme.colorScheme.inverseOnSurface
-    )
-    val tooltipBgColor = MaterialTheme.colorScheme.inverseSurface
-
-    // Every n-th bar gets an axis label so they don't overlap on long ranges.
-    val labelStep = if (dailyUsage.size > 14) dailyUsage.size / 7 else 1
-    val dayFormatter = remember(dailyUsage.size) {
-        DateTimeFormatter.ofPattern(if (dailyUsage.size > 14) "d" else "E", Locale.getDefault())
-    }
-
-    Canvas(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(220.dp)
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-            .pointerInput(dailyUsage, selectedDay) {
-                detectTapGestures { tapOffset ->
-                    val chartLeft = BY_DAY_GUTTER.toPx()
-                    val chartWidth = size.width - chartLeft - 8.dp.toPx()
-                    val index = barIndexAt(
-                        tapOffset.x, chartLeft, chartWidth / dailyUsage.size, dailyUsage.size
-                    )
-                    val tappedDay = dailyUsage.getOrNull(index)?.date
-                    onDaySelected(if (tappedDay == selectedDay) null else tappedDay)
-                }
-            }
-    ) {
-        val chartLeft = BY_DAY_GUTTER.toPx()
-        val chartBottom = size.height - 32.dp.toPx()
-        val chartTop = 12.dp.toPx()
-        val chartRight = size.width - 8.dp.toPx()
-        val chartWidth = chartRight - chartLeft
-        val chartHeight = chartBottom - chartTop
-
-        val horizontalGridLines = 4
-        for (i in 0..horizontalGridLines) {
-            val y = chartTop + (chartHeight * i / horizontalGridLines)
-            drawLine(
-                color = surfaceVariant,
-                start = Offset(chartLeft, y),
-                end = Offset(chartRight, y),
-                strokeWidth = 1f
-            )
-            val gridLabel = formatDurationMsShort(
-                context, (maxValue - maxValue * i / horizontalGridLines).toLong()
-            )
-            drawText(
-                textMeasurer = textMeasurer,
-                text = gridLabel,
-                topLeft = Offset(0f, y - 6.dp.toPx()),
-                style = labelStyle
-            )
-        }
-
-        val barCount = dailyUsage.size
-        val slotWidth = chartWidth / barCount
-        val barWidth = (slotWidth - 2.dp.toPx()).coerceAtMost(24.dp.toPx()).coerceAtLeast(1f)
-
-        var selectedBarTop: Offset? = null
-        for ((index, du) in dailyUsage.withIndex()) {
-            val fraction = du.totalTimeMs.toFloat() / maxValue
-            val barHeight = fraction * chartHeight
-            val x = chartLeft + index * slotWidth + (slotWidth - barWidth) / 2f
-            val y = chartBottom - barHeight
-
-            val isSelected = du.date == selectedDay
-            if (isSelected) selectedBarTop = Offset(x + barWidth / 2f, y)
-
-            drawRoundRect(
-                color = if (isSelected) accentColor else barColor.copy(alpha = 0.6f),
-                topLeft = Offset(x, y),
-                size = Size(barWidth, barHeight.coerceAtLeast(2f)),
-                cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx())
-            )
-
-            if (labelStep > 1 && index % labelStep != 0 && index != barCount - 1) continue
-            val textLayoutResult = textMeasurer.measure(du.date.format(dayFormatter), style = labelStyle)
-            drawText(
-                textLayoutResult = textLayoutResult,
-                topLeft = Offset(
-                    x + barWidth / 2 - textLayoutResult.size.width / 2f,
-                    chartBottom + 6.dp.toPx()
-                ),
-            )
-        }
-
-        selectedBarTop?.let { barTop ->
-            val selected = dailyUsage.first { it.date == selectedDay }
-            val tooltipLayout = textMeasurer.measure(
-                formatDurationMsCompact(context, selected.totalTimeMs), style = tooltipStyle
-            )
-            drawTooltip(tooltipLayout, barTop.x, barTop.y, tooltipBgColor)
-        }
-    }
-}
-
-private val BY_DAY_GUTTER = 44.dp
 
 @Composable
 fun TimeOfDayBarChart(hourBuckets: IntArray) {

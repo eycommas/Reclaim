@@ -1,50 +1,40 @@
 package com.flx_apps.digitaldetox.ui.screens.about
 
-import kotlinx.coroutines.launch
-import com.flx_apps.digitaldetox.updates.UpdateChecker
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.material.icons.filled.Update
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.PushPin
-import androidx.compose.material.icons.filled.Download
 import android.app.Activity
 import android.widget.Toast
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ReceiptLong
-import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.BugReport
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.RestartAlt
-import androidx.compose.material.icons.filled.Terminal
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,227 +42,276 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import androidx.activity.compose.LocalActivity
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.flx_apps.digitaldetox.BuildConfig
 import com.flx_apps.digitaldetox.R
 import com.flx_apps.digitaldetox.features.CommitmentPasswordFeature
 import com.flx_apps.digitaldetox.features.EmergencyBrakeFeature
+import com.flx_apps.digitaldetox.features.FeaturesProvider
+import com.flx_apps.digitaldetox.rules.Step
 import com.flx_apps.digitaldetox.system_integration.AccessibilityGuard
 import com.flx_apps.digitaldetox.system_integration.DetoxDroidAccessibilityService
+import com.flx_apps.digitaldetox.system_integration.DetoxDroidDeviceAdminReceiver
 import com.flx_apps.digitaldetox.system_integration.ReliabilitySettings
+import com.flx_apps.digitaldetox.ui.screens.home.HomeViewModel
+import com.flx_apps.digitaldetox.ui.screens.home.SleepyDroid
+import com.flx_apps.digitaldetox.ui.screens.home.SleepyDroidState
 import com.flx_apps.digitaldetox.ui.screens.nav_host.NavViewModel
 import com.flx_apps.digitaldetox.ui.screens.nav_host.NavigationRoutes
 import com.flx_apps.digitaldetox.ui.screens.onboarding.OnboardingState
 import com.flx_apps.digitaldetox.ui.theme.AppearanceSettings
-import com.flx_apps.digitaldetox.ui.widgets.SectionHeader
-import com.flx_apps.digitaldetox.ui.widgets.SettingsGroup
-import com.flx_apps.digitaldetox.ui.widgets.ThemeModeSelector
+import com.flx_apps.digitaldetox.ui.theme.appIconPainter
+import com.flx_apps.digitaldetox.ui.theme.reclaim
+import com.flx_apps.digitaldetox.ui.widgets.PageGap
+import com.flx_apps.digitaldetox.ui.widgets.PageHeader
+import com.flx_apps.digitaldetox.ui.widgets.PageMargin
+import com.flx_apps.digitaldetox.ui.widgets.SegmentSwitch
+import com.flx_apps.digitaldetox.ui.widgets.Tile
+import com.flx_apps.digitaldetox.ui.widgets.TileHeading
+import com.flx_apps.digitaldetox.ui.widgets.labelRes
+import com.flx_apps.digitaldetox.updates.UpdateChecker
 import com.flx_apps.digitaldetox.util.DebugLog
 import java.text.NumberFormat
+import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * The settings page: Reclaim itself, how it looks, the features that belong to no single group,
+ * what keeps it running, backups and the project.
+ */
 @Composable
-fun AboutScreen(navViewModel: NavViewModel = NavViewModel.navViewModel()) {
-    val uriHandler = LocalUriHandler.current
+internal fun SettingsTab(
+    droidState: SleepyDroidState,
+    navViewModel: NavViewModel = NavViewModel.navViewModel(),
+) {
     val activity = LocalActivity.current
-    val websiteLink = stringResource(id = R.string.about_website_link)
-    val reportIssueLink = stringResource(id = R.string.about_reportIssue_link)
-    val websiteTitle = stringResource(id = R.string.about_website)
-    val websiteSubtitle = stringResource(id = R.string.about_website_subtitle)
-    val onboardingTitle = stringResource(id = R.string.about_onboarding)
-    val onboardingSubtitle = stringResource(id = R.string.about_onboarding_subtitle)
-    val onboardingLockedSubtitle = stringResource(id = R.string.about_onboarding_locked_subtitle)
-    val keepAliveTitle = stringResource(id = R.string.reliability_keepAlive_title)
-    val keepAliveSubtitle = stringResource(id = R.string.reliability_keepAlive_subtitle)
-    val keepAliveLockedSubtitle = stringResource(id = R.string.reliability_keepAlive_locked_subtitle)
-    val brakingSubtitle = stringResource(id = R.string.settings_lockedByBrake_subtitle)
-    val settingsSection = stringResource(id = R.string.about_section_settings)
-    val backupSection = stringResource(id = R.string.about_section_backup)
-    val projectSection = stringResource(id = R.string.about_section_project)
+    val versionTaps = remember(activity) { VersionTapCountdown(activity) }
+    LazyColumn(
+        contentPadding = PaddingValues(start = PageMargin, end = PageMargin, bottom = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(PageGap),
+        modifier = Modifier.fillMaxSize()
+    ) {
+        item { PageHeader(stringResource(id = R.string.tab_settings)) }
+        item { ReclaimTile(versionTaps) }
+        item { TileHeading(stringResource(id = R.string.settings_section_look)) }
+        item {
+            RowsTile {
+                ThemeTile()
+                PureBlackTile()
+                PaletteTile()
+                AppIconTile()
+            }
+        }
+        item { TileHeading(stringResource(id = R.string.settings_section_features)) }
+        item {
+            RowsTile {
+                // the step features are switched on and off by the groups and reached from them
+                FeaturesProvider.featureList
+                    .filter { feature -> Step.entries.none { it.feature == feature } }
+                    .forEach { feature ->
+                        LinkTile(
+                            title = stringResource(id = feature.texts.title),
+                            subtitle = stringResource(id = feature.texts.subtitle),
+                            value = stringResource(id = if (feature.isActivated) R.string.state_on else R.string.state_off),
+                            onClick = { navViewModel.openRoute(NavigationRoutes.ManageFeature(featureId = feature.id)) }
+                        )
+                    }
+            }
+        }
+        item { TileHeading(stringResource(id = R.string.settings_section_reliability)) }
+        item { RowsTile { ReliabilityTiles() } }
+        item { TileHeading(stringResource(id = R.string.about_section_backup)) }
+        item { RowsTile { ConfigBackupTiles() } }
+        item { TileHeading(stringResource(id = R.string.settings_section_project)) }
+        item { RowsTile { ProjectTiles(navViewModel) } }
+        item {
+            SleepyDroid(
+                state = droidState,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 16.dp)
+            )
+        }
+    }
+}
+
+/** A tile that is a list of rows, which bring their own margins. */
+@Composable
+private fun RowsTile(content: @Composable ColumnScope.() -> Unit) =
+    Tile(contentPadding = PaddingValues(vertical = 8.dp), content = content)
+
+/** The app's icon, as it was picked for the launcher, its name and its version. */
+@Composable
+private fun ReclaimTile(versionTaps: VersionTapCountdown) {
+    Tile(contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Image(
+                painter = appIconPainter(), contentDescription = null, modifier = Modifier.size(64.dp)
+            )
+            Column {
+                Text(
+                    text = stringResource(id = R.string.app_displayName),
+                    style = MaterialTheme.typography.titleLarge
+                )
+                Text(
+                    text = stringResource(id = R.string.about_version, BuildConfig.VERSION_NAME),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    // a gesture detector rather than clickable: no ripple, and screen readers
+                    // keep reading it as plain text
+                    modifier = Modifier.pointerInput(versionTaps) {
+                        detectTapGestures { versionTaps.onTap() }
+                    }
+                )
+            }
+        }
+    }
+}
+
+/** What keeps Reclaim running: its notification, and the service the phone may switch off. */
+@Composable
+private fun ReliabilityTiles() {
     var keepAlive by remember { mutableStateOf(ReliabilitySettings.keepServiceAliveEnabled) }
+    var pinned by remember { mutableStateOf(ReliabilitySettings.pinNotification) }
     // observed so the tiles open up the moment the passphrase is entered on a feature screen or
     // the brake ends, and close again when either comes back
     val commitmentPasswordToken by CommitmentPasswordFeature.stateToken.collectAsState()
     val brakeToken by EmergencyBrakeFeature.stateToken.collectAsState()
-    val onboardingLocked = remember(commitmentPasswordToken, brakeToken) {
-        OnboardingState.isOnboardingLocked
-    }
-    // switching the keep-alive off and swiping DetoxDroid away is a way to stop it, which the
-    // password and the brake both refuse on the home screen, so the switch follows their lock
+    // switching the keep-alive off and swiping Reclaim away is a way to stop it, which the
+    // password and the brake both refuse on the first page, so the switch follows their lock
     val braking = remember(brakeToken) { EmergencyBrakeFeature.isBraking() }
-    val keepAliveLocked = remember(commitmentPasswordToken, braking) {
+    val locked = remember(commitmentPasswordToken, braking) {
         braking || CommitmentPasswordFeature.isFeatureLocked(CommitmentPasswordFeature.id)
     }
+    SwitchTile(
+        title = stringResource(id = R.string.reliability_keepAlive_title),
+        subtitle = stringResource(
+            id = when {
+                braking -> R.string.settings_lockedByBrake_subtitle
+                locked -> R.string.reliability_keepAlive_locked_subtitle
+                else -> R.string.reliability_keepAlive_subtitle
+            }
+        ),
+        checked = keepAlive,
+        enabled = !locked,
+        onCheckedChange = {
+            keepAlive = it
+            ReliabilitySettings.keepServiceAliveEnabled = it
+            DetoxDroidAccessibilityService.instance?.updateForegroundNotification()
+        }
+    )
+    SwitchTile(
+        title = stringResource(id = R.string.reliability_pin_title),
+        subtitle = stringResource(
+            id = when {
+                braking -> R.string.settings_lockedByBrake_subtitle
+                locked -> R.string.about_backup_restore_locked_subtitle
+                else -> R.string.reliability_pin_subtitle
+            }
+        ),
+        checked = pinned,
+        enabled = !locked,
+        onCheckedChange = {
+            pinned = it
+            ReliabilitySettings.pinNotification = it
+            DetoxDroidAccessibilityService.instance?.updateForegroundNotification()
+        }
+    )
+    ForceAccessibilityTile()
+}
+
+/** Updates, the project's page, bug reports with their log, and starting over or leaving. */
+@Composable
+private fun ProjectTiles(navViewModel: NavViewModel) {
+    val uriHandler = LocalUriHandler.current
+    val websiteLink = stringResource(id = R.string.about_website_link)
+    val reportIssueLink = stringResource(id = R.string.about_reportIssue_link)
+    val commitmentPasswordToken by CommitmentPasswordFeature.stateToken.collectAsState()
+    val brakeToken by EmergencyBrakeFeature.stateToken.collectAsState()
+    val onboardingLocked = remember(commitmentPasswordToken, brakeToken) { OnboardingState.isOnboardingLocked }
     var debugLog by remember { mutableStateOf(DebugLog.isEnabled) }
-    val versionTaps = remember(activity) { VersionTapCountdown(activity) }
-
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(id = R.string.navigation_about)) },
-                navigationIcon = {
-                    IconButton(onClick = { navViewModel.onBackPress() }) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(id = R.string.action_back)
-                        )
-                    }
-                }
-            )
+    UpdateTiles()
+    LinkTile(
+        title = stringResource(id = R.string.about_website),
+        subtitle = stringResource(id = R.string.about_website_subtitle),
+        onClick = { uriHandler.openUri(websiteLink) }
+    )
+    LinkTile(
+        title = stringResource(id = R.string.navigation_reportIssue),
+        subtitle = stringResource(id = R.string.about_reportIssue_subtitle),
+        onClick = { uriHandler.openUri(reportIssueLink) }
+    )
+    SwitchTile(
+        title = stringResource(id = R.string.debugLog_title),
+        subtitle = stringResource(id = R.string.about_debugLog_subtitle),
+        checked = debugLog,
+        onCheckedChange = {
+            debugLog = it
+            DebugLog.isEnabled = it
         }
-    ) { paddingValues ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues),
-            contentPadding = PaddingValues(bottom = 24.dp),
-        ) {
-            item {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Image(
-                        painter = com.flx_apps.digitaldetox.ui.theme.appIconPainter(),
-                        contentDescription = null,
-                        modifier = Modifier.size(84.dp)
-                    )
-                    Text(
-                        text = stringResource(id = R.string.app_displayName),
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(top = 8.dp)
-                    )
-                    Text(
-                        text = stringResource(
-                            id = R.string.about_version,
-                            BuildConfig.VERSION_NAME
-                        ),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        // a gesture detector rather than clickable: no ripple, and screen readers
-                        // keep reading it as plain text
-                        modifier = Modifier.pointerInput(versionTaps) {
-                            detectTapGestures { versionTaps.onTap() }
-                        }
-                    )
-                    Text(
-                        text = stringResource(id = R.string.about_summary),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 8.dp)
-                    )
-                }
-            }
-
-            item {
-                SectionHeader(settingsSection)
-                SettingsGroup {
-                    ThemeTile()
-                    PaletteTile()
-                    PureBlackTile()
-                    AppIconTile()
-                    SwitchTile(
-                        icon = if (keepAliveLocked) Icons.Default.Lock else Icons.Default.Notifications,
-                        title = keepAliveTitle,
-                        subtitle = when {
-                            braking -> brakingSubtitle
-                            keepAliveLocked -> keepAliveLockedSubtitle
-                            else -> keepAliveSubtitle
-                        },
-                        checked = keepAlive,
-                        enabled = !keepAliveLocked,
-                        onCheckedChange = {
-                            keepAlive = it
-                            ReliabilitySettings.keepServiceAliveEnabled = it
-                            DetoxDroidAccessibilityService.instance?.updateForegroundNotification()
-                        }
-                    )
-                    var pinned by remember { mutableStateOf(ReliabilitySettings.pinNotification) }
-                    SwitchTile(
-                        icon = if (keepAliveLocked) Icons.Default.Lock else Icons.Default.PushPin,
-                        title = stringResource(id = R.string.reliability_pin_title),
-                        subtitle = when {
-                            braking -> brakingSubtitle
-                            keepAliveLocked -> stringResource(
-                                id = R.string.about_backup_restore_locked_subtitle
-                            )
-                            else -> stringResource(id = R.string.reliability_pin_subtitle)
-                        },
-                        checked = pinned,
-                        enabled = !keepAliveLocked,
-                        onCheckedChange = {
-                            pinned = it
-                            ReliabilitySettings.pinNotification = it
-                            DetoxDroidAccessibilityService.instance?.updateForegroundNotification()
-                        }
-                    )
-                    ForceAccessibilityTile()
-                    // the wizard rewrites the app lists and budgets of the very features the
-                    // commitment password protects, so it is out of reach while they are locked
-                    LinkTile(
-                        icon = if (onboardingLocked) Icons.Default.Lock else Icons.Default.RestartAlt,
-                        title = onboardingTitle,
-                        subtitle = if (onboardingLocked) onboardingLockedSubtitle else onboardingSubtitle,
-                        enabled = !onboardingLocked,
-                        onClick = { navViewModel.openRoute(NavigationRoutes.Onboarding) }
-                    )
-                }
-
-                SectionHeader(backupSection)
-                SettingsGroup {
-                    ConfigBackupTiles()
-                }
-
-                SectionHeader(projectSection)
-                SettingsGroup {
-                    UpdateTiles()
-                    LinkTile(
-                        icon = Icons.Default.Language,
-                        title = websiteTitle,
-                        subtitle = websiteSubtitle,
-                        onClick = { uriHandler.openUri(websiteLink) }
-                    )
-                    LinkTile(
-                        icon = Icons.Default.BugReport,
-                        title = stringResource(id = R.string.navigation_reportIssue),
-                        subtitle = stringResource(id = R.string.about_reportIssue_subtitle),
-                        onClick = { uriHandler.openUri(reportIssueLink) }
-                    )
-                    SwitchTile(
-                        icon = Icons.Default.Terminal,
-                        title = stringResource(id = R.string.debugLog_title),
-                        subtitle = stringResource(id = R.string.about_debugLog_subtitle),
-                        checked = debugLog,
-                        onCheckedChange = {
-                            debugLog = it
-                            DebugLog.isEnabled = it
-                        }
-                    )
-                    if (debugLog) {
-                        val entryCount = DebugLog.entries.collectAsState().value.size
-                        LinkTile(
-                            icon = Icons.AutoMirrored.Filled.ReceiptLong,
-                            title = stringResource(id = R.string.about_debugLog_open),
-                            subtitle = pluralStringResource(
-                                id = R.plurals.debugLog_entries,
-                                count = entryCount,
-                                NumberFormat.getIntegerInstance().format(entryCount)
-                            ),
-                            onClick = { navViewModel.openRoute(NavigationRoutes.LogViewer) }
-                        )
-                    }
-                }
-            }
-        }
+    )
+    if (debugLog) {
+        val entryCount = DebugLog.entries.collectAsState().value.size
+        LinkTile(
+            title = stringResource(id = R.string.about_debugLog_open),
+            subtitle = pluralStringResource(
+                id = R.plurals.debugLog_entries, count = entryCount,
+                NumberFormat.getIntegerInstance().format(entryCount)
+            ),
+            onClick = { navViewModel.openRoute(NavigationRoutes.LogViewer) }
+        )
     }
+    // the wizard rewrites the app lists and budgets of the very features the commitment password
+    // protects, so it is out of reach while they are locked
+    LinkTile(
+        title = stringResource(id = R.string.about_onboarding),
+        subtitle = stringResource(
+            id = if (onboardingLocked) R.string.about_onboarding_locked_subtitle else R.string.about_onboarding_subtitle
+        ),
+        enabled = !onboardingLocked,
+        onClick = { navViewModel.openRoute(NavigationRoutes.Onboarding) }
+    )
+    UninstallTile()
+}
+
+/**
+ * Uninstalls Reclaim. Only shown while it is a device admin, which Android refuses to uninstall;
+ * a dialog asks before that is given up.
+ */
+@Composable
+private fun UninstallTile(viewModel: HomeViewModel = viewModel()) {
+    if (!DetoxDroidDeviceAdminReceiver.isGranted(LocalContext.current)) return
+    var asking by remember { mutableStateOf(false) }
+    val commitmentPasswordToken by CommitmentPasswordFeature.stateToken.collectAsState()
+    val blocked = remember(commitmentPasswordToken) { CommitmentPasswordFeature.isActivated }
+    LaunchedEffect(blocked) { if (blocked) asking = false }
+    if (asking) {
+        AlertDialog(
+            title = { Text(text = stringResource(id = R.string.home_uninstall_dialog_title)) },
+            text = { Text(text = stringResource(id = R.string.home_uninstall_dialog_message)) },
+            onDismissRequest = { asking = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.uninstallDetoxDroid()
+                    asking = false
+                }) { Text(text = stringResource(id = R.string.home_uninstall)) }
+            }
+        )
+    }
+    LinkTile(
+        title = stringResource(id = R.string.home_uninstall),
+        subtitle = stringResource(
+            id = if (blocked) R.string.home_uninstall_blocked_hint else R.string.home_uninstall_hint
+        ),
+        enabled = !blocked,
+        onClick = { asking = true }
+    )
 }
 
 /**
@@ -312,42 +351,90 @@ private class VersionTapCountdown(private val activity: Activity?) {
     }
 }
 
+/** A row that leads somewhere or does something, with an arrow, or [value] before it. */
 @Composable
 internal fun LinkTile(
-    icon: ImageVector,
     title: String,
     subtitle: String? = null,
+    value: String? = null,
     enabled: Boolean = true,
     onClick: () -> Unit,
-) {
-    ListItem(
-        headlineContent = { Text(title) },
-        supportingContent = subtitle?.let { { Text(it) } },
-        leadingContent = { Icon(icon, contentDescription = null) },
-        modifier = Modifier
-            .alpha(if (enabled) 1f else 0.5f)
-            .clickable(enabled = enabled, onClick = onClick)
+) = SettingRow(title = title, subtitle = subtitle, enabled = enabled, onClick = onClick) {
+    value?.let {
+        Text(
+            text = it, style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+    Icon(
+        Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null,
+        tint = MaterialTheme.colorScheme.onSurfaceVariant
     )
 }
 
 @Composable
-private fun SwitchTile(
-    icon: ImageVector,
+internal fun SwitchTile(
     title: String,
     subtitle: String? = null,
     checked: Boolean,
     enabled: Boolean = true,
     onCheckedChange: (Boolean) -> Unit,
-) {
-    ListItem(
-        headlineContent = { Text(title) },
-        supportingContent = subtitle?.let { { Text(it) } },
-        leadingContent = { Icon(icon, contentDescription = null) },
-        trailingContent = {
-            Switch(checked = checked, enabled = enabled, onCheckedChange = onCheckedChange)
-        },
-        modifier = Modifier.clickable(enabled = enabled) { onCheckedChange(!checked) }
+) = SettingRow(
+    title = title, subtitle = subtitle, enabled = enabled,
+    modifier = Modifier.toggleable(
+        value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange
     )
+) { Switch(checked = checked, enabled = enabled, onCheckedChange = null) }
+
+/** The rows of the settings: a bold name, a quiet line below it, and a control at the end. */
+@Composable
+private fun SettingRow(
+    title: String,
+    subtitle: String?,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    end: @Composable RowScope.() -> Unit,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .alpha(if (enabled) 1f else 0.5f)
+            .then(modifier)
+            .then(if (onClick != null) Modifier.clickable(enabled = enabled, onClick = onClick) else Modifier)
+            .padding(horizontal = 20.dp, vertical = 10.dp)
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = title, style = MaterialTheme.typography.titleMedium)
+            subtitle?.let {
+                Text(
+                    text = it, style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        end()
+    }
+}
+
+/** A setting that takes a row of its own below its name, with what is picked behind it. */
+@Composable
+internal fun ChoiceRow(title: String, picked: String? = null, content: @Composable ColumnScope.() -> Unit) {
+    Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(text = title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.alignByBaseline())
+            picked?.let {
+                Text(
+                    text = it, style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.alignByBaseline()
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        content()
+    }
 }
 
 /**
@@ -365,7 +452,6 @@ private fun UpdateTiles() {
     val upToDate = stringResource(id = R.string.updates_upToDate)
     val failed = stringResource(id = R.string.updates_failed)
     SwitchTile(
-        icon = Icons.Default.Update,
         title = stringResource(id = R.string.updates_title),
         subtitle = stringResource(id = R.string.updates_subtitle),
         checked = enabled,
@@ -373,7 +459,6 @@ private fun UpdateTiles() {
     )
     val newer = available
     LinkTile(
-        icon = if (newer != null) Icons.Default.Download else Icons.Default.Refresh,
         title = if (newer != null) {
             stringResource(id = R.string.updates_available, newer)
         } else {
@@ -414,17 +499,16 @@ private fun UpdateTiles() {
 @Composable
 private fun ThemeTile() {
     val mode by AppearanceSettings.themeMode.collectAsState()
-    ListItem(
-        headlineContent = { Text(stringResource(id = R.string.about_theme)) },
-        leadingContent = { Icon(Icons.Default.Palette, contentDescription = null) },
-        supportingContent = {
-            ThemeModeSelector(
-                mode = mode,
-                onModeSelected = AppearanceSettings::setThemeMode,
-                modifier = Modifier.padding(top = 8.dp)
-            )
-        }
-    )
+    ChoiceRow(title = stringResource(id = R.string.about_theme)) {
+        SegmentSwitch(
+            options = AppearanceSettings.ThemeMode.entries,
+            selected = mode,
+            label = { stringResource(id = it.labelRes) },
+            onSelected = AppearanceSettings::setThemeMode,
+            track = MaterialTheme.reclaim.onTile,
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
 }
 
 /**
@@ -437,7 +521,6 @@ private fun ForceAccessibilityTile() {
     var enabled by remember { mutableStateOf(AccessibilityGuard.isEnabled(context)) }
     val needsShizuku = stringResource(id = R.string.about_forceAccessibility_needsShizuku)
     SwitchTile(
-        icon = Icons.Default.Shield,
         title = stringResource(id = R.string.about_forceAccessibility),
         subtitle = stringResource(id = R.string.about_forceAccessibility_subtitle),
         checked = enabled,

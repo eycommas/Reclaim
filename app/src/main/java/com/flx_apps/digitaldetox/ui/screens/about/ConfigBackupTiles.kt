@@ -1,16 +1,12 @@
 package com.flx_apps.digitaldetox.ui.screens.about
 
-import dagger.hilt.android.EntryPointAccessors
-import com.flx_apps.digitaldetox.system_integration.UsageStatsSnapshotEntryPoint
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.material3.Checkbox
-import androidx.compose.foundation.clickable
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,11 +18,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.filled.SettingsBackupRestore
 import androidx.compose.material.icons.filled.Update
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -39,6 +33,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,12 +47,14 @@ import com.flx_apps.digitaldetox.data.ConfigBackup
 import com.flx_apps.digitaldetox.features.CommitmentPasswordFeature
 import com.flx_apps.digitaldetox.features.EmergencyBrakeFeature
 import com.flx_apps.digitaldetox.features.FeaturesProvider
+import com.flx_apps.digitaldetox.system_integration.UsageStatsSnapshotEntryPoint
+import dagger.hilt.android.EntryPointAccessors
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 
 /**
  * Saves the configuration to a file of the user's choosing and reads it back.
@@ -142,14 +139,12 @@ fun ConfigBackupTiles() {
     }
 
     LinkTile(
-        icon = Icons.Default.Save,
         title = stringResource(id = R.string.about_backup_export),
         subtitle = stringResource(id = R.string.about_backup_export_subtitle),
         enabled = !busy,
         onClick = { choosingExport = true }
     )
     LinkTile(
-        icon = if (restoreLocked) Icons.Default.Lock else Icons.Default.SettingsBackupRestore,
         title = stringResource(id = R.string.about_backup_restore),
         subtitle = stringResource(
             id = if (braking) {

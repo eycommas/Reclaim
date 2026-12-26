@@ -47,7 +47,7 @@ remembers whether you started or stopped the service yourself and puts it back o
 something else turns it off. It reacts immediately while the app is alive, and the background check
 catches the rest every 15 minutes. Switching it on uses Shizuku once to grant
 `WRITE_SECURE_SETTINGS`; after that the repair works without Shizuku, across reboots. Stopping
-Reclaim from its own home screen always wins.
+Reclaim from its own first page always wins.
 
 One thing no app can get around: when the phone force-stops an app, nothing of it may run until it
 is opened again. The service then comes back the next time Reclaim starts.
@@ -55,6 +55,10 @@ is opened again. The service then comes back the next time Reclaim starts.
 **Other changes**
 
 - New name, new icon, and its own package name, `com.reclaimapp`.
+- **A design of its own.** Four pages behind a bar at the bottom: Today, Groups, Statistics and
+  Settings. A group's card is filled as high as the time it has left, and its bar shows how far it
+  is from turning gray and from its lock. Statistics lead with one large number and its chart, for
+  today, 7, 14 or 30 days, this month, 3 months or any range you pick.
 - Turkish translation.
 - No premium tier: longer usage history and every other extra are always available.
 - **Settings per group.** How gray looks, how a lock keeps an app away, how easily a scroll break
@@ -70,11 +74,11 @@ is opened again. The service then comes back the next time Reclaim starts.
   you if there is a newer one. It can be switched off, and nothing is downloaded or installed for
   you. This is the only thing the internet permission is for; nothing about you, your phone or your
   use is sent.
-- **Hide parts of apps**, ported from [Curbox](https://github.com/curbox-app/curbox-android)'s UI hider: covers the Instagram feed or Explore grid, the YouTube feed and more, with its script engine and element picker for your own rules. It is switched on per group, as a step under "What happens", and runs only while that group counts. Reclaim only listens to screen changes while an app with an enabled rule is in front, and runs rules at most every 250 ms.
-- **Reels and short videos**, from Curbox: recognised and counted in Instagram, YouTube Shorts, TikTok, Facebook and Snapchat, shown in App usage, limited in the groups you choose (a daily number you type, or every reel blocked), a counter on screen you can place and style, and a lock can close only the reels instead of the whole app.
+- **Hide parts of apps**, ported from [Curbox](https://github.com/curbox-app/curbox-android)'s UI hider: covers the Instagram feed or Explore grid, the YouTube feed and more, with its script engine and element picker for your own rules. It is switched on per group, as a row on its page, and runs only while that group counts. Reclaim only listens to screen changes while an app with an enabled rule is in front, and runs rules at most every 250 ms.
+- **Reels and short videos**, from Curbox: recognised and counted in Instagram, YouTube Shorts, TikTok, Facebook and Snapchat, shown under Statistics, limited in the groups you choose (a daily number you type, or every reel blocked), a counter on screen you can place and style, and a lock can close only the reels instead of the whole app.
 - Color palettes (Reclaim, Sunset, Forest, Grape, Midnight, Graphite, or Auto from the wallpaper), a pure black dark theme, and six matching launcher icons.
 - Shipped as an optimized release build (R8, resource shrinking), so it starts and scrolls faster and the APK is smaller.
-- The About screen links to this repository. The donation, premium, contact and issue links that
+- The settings link to this repository. The donation, premium, contact and issue links that
   pointed at the original project are gone, so nobody bothers its author about this fork.
 - Every push to `master` builds an APK with GitHub Actions and publishes it as a release, with
   the notes from `RELEASE_NOTES.md`, signed with a key that is not in the repository.
@@ -132,7 +136,9 @@ Reclaim is built on [DetoxDroid](https://github.com/flxapps/DetoxDroid) by
 The features, the design and nearly all of the code are theirs. If Reclaim is useful to you,
 consider [supporting the original project](https://ko-fi.com/flxapps). "Hide parts of apps" and the reel recognition and counting come from
 [Curbox](https://github.com/curbox-app/curbox-android) by its contributors (GPL-3.0-or-later),
-used here under GPL-3.0; the ported files keep their credit. The Shizuku hiding approach
+used here under GPL-3.0; the ported files keep their credit. The typeface is
+[Bricolage Grotesque](https://github.com/ateliertriay/bricolage) by Mathieu Triay, under the
+[SIL Open Font License](licenses/BricolageGrotesque-OFL.txt). The Shizuku hiding approach
 follows [Amarok](https://github.com/deltazefiro/Amarok-Hider) and
 [Hail](https://github.com/aistra0528/Hail).
 

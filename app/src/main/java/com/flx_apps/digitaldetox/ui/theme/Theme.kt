@@ -8,18 +8,20 @@ import androidx.activity.compose.LocalActivity
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
-import androidx.compose.material3.ColorScheme
-import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 
@@ -49,8 +51,13 @@ private fun ColorScheme.pureBlack(): ColorScheme = copy(
     inverseOnSurface = ComposeColor.Black,
 )
 
-/** Cards come out a little rounder than Material's defaults, closer to the grouped lists. */
-private val DetoxDroidShapes = Shapes(medium = RoundedCornerShape(16.dp))
+/** Everything is round: cards, sheets and dialogs share the generous corners of the tiles. */
+private val DetoxDroidShapes = Shapes(
+    small = RoundedCornerShape(14.dp),
+    medium = RoundedCornerShape(24.dp),
+    large = RoundedCornerShape(28.dp),
+    extraLarge = RoundedCornerShape(32.dp),
+)
 
 /**
  * Whether the app is in its dark theme: the user's choice, or the system's when they have not made
@@ -105,14 +112,17 @@ fun DetoxDroidTheme(
         AppearanceSettings.ColorPalette.GRAPHITE ->
             if (darkTheme) ReclaimSchemes.graphiteDark else ReclaimSchemes.graphiteLight
     }
-    val colorScheme = if (darkTheme && pureBlack) base.pureBlack() else base
+    val scheme = if (darkTheme && pureBlack) base.pureBlack() else base
+    val colors = remember(scheme, darkTheme) { reclaimColorsOf(scheme, darkTheme) }
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        shapes = DetoxDroidShapes,
-        content = content
-    )
+    CompositionLocalProvider(LocalReclaimColors provides colors) {
+        MaterialTheme(
+            colorScheme = remember(scheme, colors) { scheme.onPage(colors, darkTheme) },
+            typography = Typography,
+            shapes = DetoxDroidShapes,
+            content = content
+        )
+    }
 }
 
 /**

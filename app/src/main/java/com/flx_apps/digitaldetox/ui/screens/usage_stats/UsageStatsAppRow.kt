@@ -8,16 +8,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Language
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -25,82 +24,112 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextOverflow
 import com.flx_apps.digitaldetox.R
 import com.flx_apps.digitaldetox.ui.screens.rule_groups.colorRes
 import com.flx_apps.digitaldetox.ui.theme.brandTone
-import com.flx_apps.digitaldetox.util.toHrMinString
-import com.flx_apps.digitaldetox.util.formatDistance
+import com.flx_apps.digitaldetox.ui.theme.reclaim
 import com.flx_apps.digitaldetox.ui.widgets.AppIcon
+import com.flx_apps.digitaldetox.util.formatDistance
+import com.flx_apps.digitaldetox.util.toHrMinString
 import kotlin.time.Duration.Companion.milliseconds
 
+/** What a row's number and bar are about, which is what the list is sorted by. */
+enum class RowValue {
+    TIME, OPENS, SCROLLING;
+
+    /** The number the bars compare. */
+    fun of(app: AppUsageStat): Float = when (this) {
+        TIME -> app.totalTimeMs.toFloat()
+        OPENS -> app.launchCount.toFloat()
+        SCROLLING -> app.scrollIntensityScore
+    }
+}
+
+/**
+ * An app or website with its number and a bar next to the one that has the most.
+ * @param share its part of the longest bar, from 0 to 1
+ */
 @Composable
 fun AppUsageRow(
     app: AppUsageStat,
     onClick: () -> Unit,
-    showScrollInfo: Boolean = false
+    share: Float,
+    value: RowValue = RowValue.TIME,
 ) {
     val context = LocalContext.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
             .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        UsageItemIcon(item = app, size = 36.dp)
-        Spacer(modifier = Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(app.label, style = MaterialTheme.typography.bodyMedium)
-            @OptIn(ExperimentalLayoutApi::class)
-            FlowRow(
-                modifier = Modifier.padding(top = 2.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                app.groups.forEach { GroupChip(it) }
-            }
-        }
-        Column(horizontalAlignment = Alignment.End) {
-            Text(
-                app.totalTimeMs.milliseconds.toHrMinString(context),
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.SemiBold
-            )
-            if (showScrollInfo && app.scrollEventCount > 0) {
-                val scrollInfo = stringResource(
-                    R.string.usageStats_scrollIntensity_detail,
-                    app.scrollEventCount,
-                    app.scrollsPerMinute
+        UsageItemIcon(item = app, size = 40.dp)
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = 12.dp)
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = app.label, style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
                 )
                 Text(
-                    if (app.scrollDistanceMeters >= 1.0) {
-                        "$scrollInfo · ${formatDistance(context, app.scrollDistanceMeters)}"
-                    } else {
-                        scrollInfo
-                    },
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            } else if (!showScrollInfo && app.launchCount > 0) {
-                Text(
-                    if (app.isWebsite) {
-                        pluralStringResource(
-                            R.plurals.usageStats_visits, app.launchCount, app.launchCount
+                    text = when (value) {
+                        RowValue.TIME -> app.totalTimeMs.milliseconds.toHrMinString(context)
+                        RowValue.OPENS -> if (app.isWebsite) {
+                            pluralStringResource(R.plurals.usageStats_visits, app.launchCount, app.launchCount)
+                        } else {
+                            stringResource(R.string.usageStats_launches, app.launchCount)
+                        }
+
+                        RowValue.SCROLLING -> stringResource(
+                            R.string.usageStats_scrollIntensity_detail, app.scrollEventCount, app.scrollsPerMinute
                         )
-                    } else {
-                        stringResource(R.string.usageStats_launches, app.launchCount)
                     },
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = MaterialTheme.typography.bodyMedium, maxLines = 1
                 )
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 6.dp)
+                    .height(8.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.reclaim.onTile)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(share.coerceIn(0.02f, 1f))
+                        .fillMaxHeight()
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary)
+                )
+            }
+            val scrolled = value == RowValue.SCROLLING && app.scrollDistanceMeters >= 1.0
+            if (app.groups.isNotEmpty() || scrolled) {
+                @OptIn(ExperimentalLayoutApi::class)
+                FlowRow(
+                    modifier = Modifier.padding(top = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    app.groups.forEach { GroupChip(it) }
+                    if (scrolled) Text(
+                        text = formatDistance(context, app.scrollDistanceMeters),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
     }

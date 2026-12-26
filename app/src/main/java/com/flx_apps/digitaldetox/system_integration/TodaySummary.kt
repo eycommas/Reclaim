@@ -125,8 +125,8 @@ data class TodaySummary(
          * day's event log is walked once and gives the time per app, the unlocks and today's side
          * of the comparison with a usual day; where usage access was not granted, and on some ROMs
          * a sideloaded app never gets it, the time DetoxDroid measured itself while it ran stands
-         * in (see [ForegroundTimeRecorder]). A [detailed] reading also has the unlocks and the
-         * comparison, which only the widget shows; the comparison walks the week before once a day.
+         * in (see [ForegroundTimeRecorder]). A [detailed] reading also has the comparison, which only
+         * the widget shows; it walks the week before once a day.
          */
         fun read(context: Context, detailed: Boolean): TodaySummary {
             val today = LocalDate.now()
@@ -142,9 +142,9 @@ data class TodaySummary(
             val byPackage = used.filterKeys { !exclusions.excludes(it) }
             var unlocks: Int? = null
             var vsUsual: VsUsual? = null
+            // the event the unlocks are counted from exists from Android 9 on
+            if (events != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) unlocks = events.unlockCount
             if (detailed && events != null) {
-                // the event the unlocks are counted from exists from Android 9 on
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) unlocks = events.unlockCount
                 vsUsual = UsualScreenTime.byNow(exclusions, today, nowMs - startMs)?.let {
                     VsUsual(todayMs = byPackage.values.sum(), it)
                 }

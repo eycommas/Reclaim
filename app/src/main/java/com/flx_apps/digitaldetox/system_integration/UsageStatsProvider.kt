@@ -100,6 +100,23 @@ object UsageStatsProvider {
             return totals
         }
 
+        /** The time in front per hour of the day that began at [dayStartMs], over all apps. */
+        fun screenTimeByHour(dayStartMs: Long): LongArray {
+            val hourMs = 60L * 60L * 1000L
+            val hours = LongArray(24)
+            sessions.forEach { session ->
+                var from = maxOf(session.startTimeMs, dayStartMs)
+                while (from < session.endTimeMs) {
+                    // a day the clocks change on is an hour longer or shorter: the last bar takes it
+                    val hour = ((from - dayStartMs) / hourMs).toInt()
+                    val until = minOf(session.endTimeMs, dayStartMs + (hour + 1) * hourMs)
+                    hours[hour.coerceIn(0, 23)] += until - from
+                    from = until
+                }
+            }
+            return hours
+        }
+
         companion object {
             /** What the event log amounts to when there is no permission to read it. */
             val EMPTY = EventCounts(emptyMap(), IntArray(24), 0, IntArray(24), emptyList())

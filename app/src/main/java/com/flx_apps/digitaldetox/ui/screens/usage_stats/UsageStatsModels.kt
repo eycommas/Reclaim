@@ -80,7 +80,11 @@ data class UsageStatsUiState(
     val totalDelta: Long? = null,
     val topApps: List<AppUsageStat> = emptyList(),
     val byDay: List<DailyUsage> = emptyList(),
+    /** Screen time per hour of today; empty for longer periods, and where the phone has no log. */
+    val screenTimeByHour: LongArray = LongArray(0),
     val hourBuckets: IntArray = IntArray(24),
+    /** Unlocks per day of the period, for the days there is a count of. */
+    val unlocksByDay: Map<LocalDate, Int> = emptyMap(),
     val unlockCount: Int = 0,
     val unlockDelta: Int? = null,
     val unlockHourBuckets: IntArray = IntArray(24),

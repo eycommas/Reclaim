@@ -29,12 +29,12 @@ import com.flx_apps.digitaldetox.util.formatDurationMsShort
 import java.time.LocalDate
 
 /** The days the screen shows, from [this] state's time frame. */
-private fun UsageStatsUiState.reelDays(): Pair<LocalDate, LocalDate> {
+internal fun UsageStatsUiState.reelDays(): Pair<LocalDate, LocalDate> {
     val today = LocalDate.now()
     return when (timeFrame) {
         TimeFrame.TODAY -> today to today
         TimeFrame.CUSTOM -> customStart to customEnd
-        else -> today.minusDays(timeFrame.days - 1L) to today
+        else -> timeFrame.startsOn(today) to today
     }
 }
 

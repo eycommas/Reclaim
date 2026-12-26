@@ -8,15 +8,15 @@ import androidx.lifecycle.viewModelScope
 import com.flx_apps.digitaldetox.R
 import com.flx_apps.digitaldetox.data.DailyAppUsage
 import com.flx_apps.digitaldetox.data.DailyWebsiteUsage
+import com.flx_apps.digitaldetox.data.repository.UsageSource
 import com.flx_apps.digitaldetox.data.repository.UsageStatsRepository
 import com.flx_apps.digitaldetox.data.repository.UsageStatsRepository.Companion.HISTORY_RETENTION_MONTHS
-import com.flx_apps.digitaldetox.data.repository.UsageSource
 import com.flx_apps.digitaldetox.features.BreakDoomScrollingFeature
 import com.flx_apps.digitaldetox.features.DisableAppsFeature
 import com.flx_apps.digitaldetox.features.GrayscaleAppsFeature
+import com.flx_apps.digitaldetox.features.UsageStatsTracker
 import com.flx_apps.digitaldetox.rules.RuleGroup
 import com.flx_apps.digitaldetox.rules.RuleGroups
-import com.flx_apps.digitaldetox.features.UsageStatsTracker
 import com.flx_apps.digitaldetox.system_integration.TodaySummary
 import com.flx_apps.digitaldetox.system_integration.UsageStatsProvider
 import com.flx_apps.digitaldetox.system_integration.screenTimeMs
@@ -30,6 +30,10 @@ import com.flx_apps.digitaldetox.websites.InstalledBrowsers
 import com.flx_apps.digitaldetox.websites.WebsiteCollections
 import com.flx_apps.digitaldetox.websites.Websites
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.LocalDate
+import java.time.ZoneId
+import javax.inject.Inject
+import kotlin.math.sqrt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -37,10 +41,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-import java.time.LocalDate
-import java.time.ZoneId
-import javax.inject.Inject
-import kotlin.math.sqrt
 
 @HiltViewModel
 class UsageStatsViewModel @Inject constructor(
@@ -204,7 +204,7 @@ class UsageStatsViewModel @Inject constructor(
             TimeFrame.TODAY -> loadToday(today)
             TimeFrame.CUSTOM -> loadRange(state.customStart, state.customEnd, computeDeltas = false)
             else -> loadRange(
-                start = today.minusDays(state.timeFrame.days - 1L),
+                start = state.timeFrame.startsOn(today),
                 end = today,
                 computeDeltas = true
             )
@@ -245,15 +245,17 @@ class UsageStatsViewModel @Inject constructor(
         val yesterdayStartMs =
             today.minusDays(1).startOfDayMillis(zone)
         val yesterday = today.minusDays(1)
+        // yesterday up to this time of day: against the whole of it, every morning looks good
+        val yesterdayNowMs = yesterdayStartMs + (nowMs - startMs)
         val yesterdayTotal = if (readsOs) {
-            UsageStatsProvider.foregroundTimeByPackage(yesterdayStartMs, startMs)
+            UsageStatsProvider.foregroundTimeByPackage(yesterdayStartMs, yesterdayNowMs)
                 .filterKeys { !exclusions.excludes(it) }.values.sum()
         } else {
             repository.getHistorical(yesterday, yesterday, source)
                 .filterNot { exclusions.excludes(it.packageName) }.sumOf { it.totalTimeMs }
         }
         val yesterdayUnlocks = if (readsOs) {
-            UsageStatsProvider.queryEventCounts(yesterdayStartMs, startMs).unlockCount
+            UsageStatsProvider.queryEventCounts(yesterdayStartMs, yesterdayNowMs).unlockCount
         } else 0
 
         // break/block counts come from Room (refreshed by the snapshot above): unlike the live
@@ -272,7 +274,9 @@ class UsageStatsViewModel @Inject constructor(
                 totalDelta = if (yesterdayTotal > 0) total - yesterdayTotal else null,
                 topApps = buildTopApps(perApp),
                 byDay = listOf(DailyUsage(today, total)),
+                screenTimeByHour = if (readsOs) events.screenTimeByHour(startMs) else LongArray(0),
                 hourBuckets = events.hourBuckets,
+                unlocksByDay = mapOf(today to events.unlockCount),
                 unlockCount = events.unlockCount,
                 unlockDelta = if (yesterdayUnlocks > 0) events.unlockCount - yesterdayUnlocks else null,
                 unlockHourBuckets = events.unlockHourBuckets,
@@ -292,6 +296,24 @@ class UsageStatsViewModel @Inject constructor(
                 } else emptyList()
             )
         }
+    }
+
+    /**
+     * The unlocks of each day: as they were stored, and read from the event log for today and the
+     * days of the past week that were not.
+     */
+    private suspend fun unlocksByDay(start: LocalDate, end: LocalDate, zone: ZoneId): Map<LocalDate, Int> {
+        val today = LocalDate.now()
+        val byDay = repository.getDeviceStats(start, end).associateTo(HashMap()) { it.date to it.unlockCount }
+        for (daysAgo in 0L until EVENT_LOG_RELIABLE_DAYS) {
+            val day = today.minusDays(daysAgo)
+            if (day < start || day > end || daysAgo > 0L && day in byDay) continue
+            byDay[day] = UsageStatsProvider.queryEventCounts(
+                day.startOfDayMillis(zone),
+                minOf(day.plusDays(1).startOfDayMillis(zone), System.currentTimeMillis())
+            ).unlockCount
+        }
+        return byDay
     }
 
     private suspend fun loadRange(start: LocalDate, end: LocalDate, computeDeltas: Boolean) {
@@ -364,6 +386,8 @@ class UsageStatsViewModel @Inject constructor(
             launchHourBuckets = events.hourBuckets
         }
 
+        val unlocksByDay = if (readsOs) unlocksByDay(start, end, zone) else emptyMap()
+
         var totalDelta: Long? = null
         var unlockDelta: Int? = null
         if (computeDeltas && selectedDay == null) {
@@ -387,7 +411,9 @@ class UsageStatsViewModel @Inject constructor(
                 totalDelta = totalDelta,
                 topApps = buildTopApps(perApp),
                 byDay = byDay,
+                screenTimeByHour = LongArray(0),
                 hourBuckets = launchHourBuckets,
+                unlocksByDay = unlocksByDay,
                 unlockCount = unlockCount,
                 unlockDelta = unlockDelta,
                 unlockHourBuckets = unlockHourBuckets,

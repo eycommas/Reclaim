@@ -41,6 +41,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.flx_apps.digitaldetox.R
+import com.flx_apps.digitaldetox.ui.theme.pageAppBarColors
 import com.flx_apps.digitaldetox.reels.ReelsSettings
 import com.flx_apps.digitaldetox.reels.ReelsStore
 import com.flx_apps.digitaldetox.rules.GroupId
@@ -110,7 +111,7 @@ fun ReelsSettingsScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            TopAppBar(colors = pageAppBarColors(), 
                 title = {
                     Column {
                         Text(stringResource(R.string.reels_title))

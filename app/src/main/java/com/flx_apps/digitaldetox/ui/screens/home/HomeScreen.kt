@@ -1,139 +1,487 @@
 package com.flx_apps.digitaldetox.ui.screens.home
 
-import android.content.Context
-import androidx.activity.ComponentActivity
-import androidx.activity.compose.LocalActivity
 import androidx.annotation.StringRes
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DeleteForever
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.QueryStats
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.flx_apps.digitaldetox.R
-import com.flx_apps.digitaldetox.feature_types.Feature
 import com.flx_apps.digitaldetox.features.CommitmentPasswordFeature
 import com.flx_apps.digitaldetox.features.EmergencyBrakeFeature
-import com.flx_apps.digitaldetox.features.FeaturesProvider
 import com.flx_apps.digitaldetox.features.PauseButtonFeature
-import com.flx_apps.digitaldetox.system_integration.DetoxDroidDeviceAdminReceiver
+import com.flx_apps.digitaldetox.reels.ReelsSettings
+import com.flx_apps.digitaldetox.rules.RuleGroups
 import com.flx_apps.digitaldetox.system_integration.DetoxDroidState
-import com.flx_apps.digitaldetox.system_integration.TodaySummary
 import com.flx_apps.digitaldetox.system_integration.ScreenTimeSurfaces
 import com.flx_apps.digitaldetox.ui.screens.nav_host.NavViewModel
 import com.flx_apps.digitaldetox.ui.screens.nav_host.NavigationRoutes
+import com.flx_apps.digitaldetox.ui.screens.rule_groups.EmptyGroupsCard
+import com.flx_apps.digitaldetox.ui.screens.rule_groups.GroupFace
+import com.flx_apps.digitaldetox.ui.screens.rule_groups.GroupHeroCard
+import com.flx_apps.digitaldetox.ui.screens.rule_groups.GroupSmallCard
+import com.flx_apps.digitaldetox.ui.screens.schedule.rememberCurrentMinute
+import com.flx_apps.digitaldetox.ui.screens.usage_stats.StatsMetric
+import com.flx_apps.digitaldetox.ui.theme.cappedSp
+import com.flx_apps.digitaldetox.ui.theme.numberStyle
+import com.flx_apps.digitaldetox.ui.theme.numberText
+import com.flx_apps.digitaldetox.ui.theme.reclaim
 import com.flx_apps.digitaldetox.ui.widgets.AccessibilityDisclosureSupport
-import com.flx_apps.digitaldetox.rules.Step
-import com.flx_apps.digitaldetox.ui.screens.rule_groups.RuleGroupsSection
-import com.flx_apps.digitaldetox.ui.widgets.SectionHeader
-import com.flx_apps.digitaldetox.ui.widgets.SettingsGroup
-import com.flx_apps.digitaldetox.ui.widgets.StatusIndicator
+import com.flx_apps.digitaldetox.ui.widgets.PageGap
+import com.flx_apps.digitaldetox.ui.widgets.PageHeader
+import com.flx_apps.digitaldetox.ui.widgets.PageMargin
+import com.flx_apps.digitaldetox.ui.widgets.PillButton
+import com.flx_apps.digitaldetox.ui.widgets.ReclaimSheet
+import com.flx_apps.digitaldetox.ui.widgets.Tile
 import com.flx_apps.digitaldetox.ui.widgets.rememberAccessibilityConsent
 import com.flx_apps.digitaldetox.util.NavigationUtil
 import com.flx_apps.digitaldetox.util.RestrictedSettingsUtil
 import com.flx_apps.digitaldetox.util.UsageAccessUtil
+import com.flx_apps.digitaldetox.util.formatDurationMsCompact
 import com.flx_apps.digitaldetox.util.observeAsState
 import com.flx_apps.digitaldetox.util.toHrMinString
-import com.flx_apps.digitaldetox.util.appLabel
-import kotlin.math.atan2
+import java.util.concurrent.TimeUnit
+import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import timber.log.Timber
+
+/** How many groups the first page shows; the rest are on the groups page. */
+private const val GROUPS_SHOWN = 3
 
 /**
- * The start screen of the app. It lists all features and their current state, offers a button to
- * start/stop DetoxDroid and displays some stats about the screen time of the current day.
+ * The first page: today in numbers, the groups that run out first, and the two buttons for a hard
+ * moment. Whether Reclaim runs, and the switch for it, sits at the top.
  */
 @Composable
-fun HomeScreen(
-    homeViewModel: HomeViewModel = viewModel()
+fun TodayTab(
+    homeViewModel: HomeViewModel = viewModel(),
+    navViewModel: NavViewModel = NavViewModel.navViewModel(),
 ) {
-    val detoxDroidState: DetoxDroidState = homeViewModel.detoxDroidState.collectAsState().value
-    val snackbarHostState = remember { SnackbarHostState() }
-    val droidState = rememberSleepyDroidState()
-    Box(modifier = Modifier.fillMaxSize()) {
-        Scaffold(snackbarHost = {
-            SnackbarHost(hostState = snackbarHostState)
-        }, topBar = {
-            AppBar(detoxDroidState)
-        }, floatingActionButton = {
-            StartStopActionButton(detoxDroidState)
-        }) {
-            HomeScreenContent(it, droidState)
-        }
-        DroidCaughtOverlay(droidState)
+    val state by homeViewModel.detoxDroidState.collectAsState()
+    val groupsChanged by RuleGroups.changes.collectAsState()
+    val now = rememberCurrentMinute()
+    val groups = remember(groupsChanged, now) {
+        GroupFace.mostPressing(RuleGroups.all, now).take(GROUPS_SHOWN)
     }
-    HomeScreenSnackbarContents(snackbarHostState)
+    val open = { id: String -> navViewModel.openRoute(NavigationRoutes.RuleGroup(id)) }
+    LazyColumn(
+        contentPadding = PaddingValues(bottom = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(PageGap),
+        modifier = Modifier.fillMaxSize()
+    ) {
+        item {
+            PageHeader(
+                stringResource(id = R.string.tab_today),
+                modifier = Modifier.padding(horizontal = PageMargin)
+            ) { RunSwitch(state, homeViewModel) }
+            // each of these is nothing at all unless there is something to say, which is why they
+            // share the header's item: one of their own would leave a gap behind
+            Column(verticalArrangement = Arrangement.spacedBy(PageGap)) {
+                ForceStoppedCard()
+                FinishSetupCard()
+                BatteryOptimizationCard()
+            }
+        }
+        item { TodayNumbers(navViewModel, Modifier.padding(horizontal = PageMargin)) }
+        if (groups.isEmpty()) item {
+            Box(modifier = Modifier.padding(horizontal = PageMargin)) {
+                EmptyGroupsCard(onNewGroup = { navViewModel.openRoute(NavigationRoutes.NewRuleGroup) })
+            }
+        }
+        groups.firstOrNull()?.let { first ->
+            item(key = "first") {
+                key(first.id) {
+                    GroupHeroCard(first, { open(first.id) }, Modifier.padding(horizontal = PageMargin))
+                }
+            }
+        }
+        if (groups.size > 1) item(key = "others") {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(PageGap),
+                modifier = Modifier
+                    .padding(horizontal = PageMargin)
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min)
+            ) {
+                groups.drop(1).forEach { group ->
+                    key(group.id) {
+                        GroupSmallCard(
+                            group, { open(group.id) },
+                            Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                        )
+                    }
+                }
+            }
+        }
+        item { MomentButtons(state, homeViewModel, navViewModel, Modifier.padding(horizontal = PageMargin)) }
+    }
 }
 
 /**
- * The content of the snackbar. Depending on the current [HomeScreenSnackbarState], it shows a
+ * Says whether Reclaim runs, and switches it on or off with one tap. A stop that the password or
+ * a brake holds back says so in a snackbar, see [HomeViewModel.toggleDetoxDroidIsRunning].
+ */
+@Composable
+private fun RunSwitch(state: DetoxDroidState, homeViewModel: HomeViewModel) {
+    // observed so the text follows a brake being pulled, extended or running out
+    val brakeToken by EmergencyBrakeFeature.stateToken.collectAsState()
+    val brakeEndsAt = remember(brakeToken, state) {
+        if (state == DetoxDroidState.Active && EmergencyBrakeFeature.isBraking()) {
+            EmergencyBrakeFeature.endsAtText()
+        } else null
+    }
+    val passwordToken by CommitmentPasswordFeature.stateToken.collectAsState()
+    val passwordLocked = remember(passwordToken) {
+        CommitmentPasswordFeature.isActivated && !CommitmentPasswordFeature.isSessionUnlocked()
+    }
+    val toggle = rememberRunToggle(state, homeViewModel)
+    PillButton(
+        text = when {
+            brakeEndsAt != null -> stringResource(id = R.string.home_state_braking, brakeEndsAt)
+            state == DetoxDroidState.Active -> stringResource(id = R.string.home_state_active)
+            // the actual end of the running pause, not "now + duration"
+            state == DetoxDroidState.Paused ->
+                stringResource(id = R.string.home_state_paused, PauseButtonFeature.endsAtText())
+
+            else -> stringResource(id = R.string.home_state_inactive)
+        },
+        onClick = toggle,
+        horizontalPadding = 16.dp,
+        modifier = Modifier.widthIn(max = 230.dp)
+    ) {
+        if (passwordLocked && state == DetoxDroidState.Active) {
+            Icon(
+                painter = painterResource(id = R.drawable.ic_lock),
+                contentDescription = stringResource(R.string.feature_commitmentPassword_lockedBadge),
+                modifier = Modifier.size(16.dp)
+            )
+        } else {
+            Box(
+                modifier = Modifier
+                    .size(9.dp)
+                    .background(
+                        colorResource(
+                            id = when {
+                                brakeEndsAt != null -> R.color.blue
+                                state == DetoxDroidState.Active -> R.color.green
+                                state == DetoxDroidState.Paused -> R.color.yellow
+                                else -> R.color.gray
+                            }
+                        ), CircleShape
+                    )
+            )
+        }
+    }
+}
+
+/** Starts or stops Reclaim; the first start asks for the accessibility consent. */
+@Composable
+private fun rememberRunToggle(state: DetoxDroidState, homeViewModel: HomeViewModel): () -> Unit {
+    val consent = rememberAccessibilityConsent()
+    return {
+        if (state == DetoxDroidState.Inactive) {
+            val justAgreed = !AccessibilityDisclosureSupport.isAccepted
+            consent.ask { homeViewModel.toggleDetoxDroidIsRunning(justAgreed) }
+        } else {
+            homeViewModel.toggleDetoxDroidIsRunning()
+        }
+    }
+}
+
+/** The screen time with where it went, and the unlocks and reels below it. */
+@Composable
+private fun TodayNumbers(navViewModel: NavViewModel, modifier: Modifier = Modifier) {
+    // read again whenever the user returns to the screen, and only then: a lifecycle event on
+    // the way out (pausing, stopping) is no reason to read the records
+    val lifecycleState = LocalLifecycleOwner.current.lifecycle.observeAsState().value
+    var resumes by remember { mutableIntStateOf(0) }
+    LaunchedEffect(lifecycleState) { if (lifecycleState == Lifecycle.Event.ON_RESUME) resumes++ }
+    val groupsChanged by RuleGroups.changes.collectAsState()
+
+    val context = LocalContext.current
+    // starts from what the widget and the notification read last, so nothing jumps once the
+    // numbers are in, then reads afresh off the main thread
+    val cached = remember { ScreenTimeSurfaces.today?.let { TodayOverview.of(context, it) } }
+    val today by produceState(cached, resumes, groupsChanged) {
+        value = withContext(Dispatchers.IO) { TodayOverview.read(context) } ?: value
+    }
+    val counting by ReelsSettings.counting.collectAsState()
+    val reels = remember(resumes, counting, groupsChanged) { ReelsToday.read(context) }
+    // nothing read yet: better nothing than a hint that may turn out wrong a moment later
+    val current = today ?: return
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(PageGap)) {
+        if (current.screenTimeMs <= 0L) {
+            ScreenTimeHint(current, lifecycleState, navViewModel)
+        } else {
+            ScreenTimeCard(current) { navViewModel.openStats(StatsMetric.SCREEN_TIME) }
+        }
+        if (current.unlocks != null || reels != null) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(PageGap),
+                modifier = Modifier.height(IntrinsicSize.Min)
+            ) {
+                current.unlocks?.let {
+                    NumberTile(
+                        it.toString(), null, stringResource(id = R.string.metric_unlocks),
+                        Modifier.weight(1f)
+                    ) { navViewModel.openStats(StatsMetric.UNLOCKS) }
+                }
+                reels?.let { today ->
+                    NumberTile(
+                        today.count.toString(), today.limit?.toString(),
+                        stringResource(id = R.string.metric_reels), Modifier.weight(1f)
+                    ) { navViewModel.openStats(StatsMetric.REELS) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NumberTile(number: String, of: String?, label: String, modifier: Modifier, onClick: () -> Unit) {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    Tile(
+        modifier = modifier.fillMaxHeight(), onClick = onClick,
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 11.dp)
+    ) {
+        Text(
+            text = buildAnnotatedString {
+                append(number)
+                of?.let {
+                    withStyle(
+                        MaterialTheme.typography.bodyLarge.toSpanStyle().merge(SpanStyle(color = muted))
+                    ) { append(" / $it") }
+                }
+            },
+            style = numberStyle(cappedSp(26f)).copy(lineHeight = 28.sp)
+        )
+        Text(text = label, style = MaterialTheme.typography.bodySmall, color = muted)
+    }
+}
+
+/** Today's total, against yesterday at this time, over a bar of the groups it went to. */
+@Composable
+private fun ScreenTimeCard(today: TodayOverview, onClick: () -> Unit) {
+    val context = LocalContext.current
+    val onCard = MaterialTheme.colorScheme.onPrimary
+    Tile(
+        color = MaterialTheme.colorScheme.primary, contentColor = onCard, onClick = onClick,
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 15.dp)
+    ) {
+        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(
+                text = numberText(today.screenTimeMs.milliseconds.toHrMinString(context)),
+                style = numberStyle(cappedSp(42f)), maxLines = 1
+            )
+            today.vsYesterdayMs?.let {
+                Text(
+                    text = vsYesterdayText(context, it), style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.End, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(bottom = 6.dp)
+                )
+            }
+        }
+        val other = (today.screenTimeMs - today.parts.sumOf { it.timeMs }).coerceAtLeast(0L)
+        val parts = today.parts.map { it.label to it.timeMs } +
+                listOf(stringResource(id = R.string.appCategories_other) to other).filter { other >= 60_000L }
+        val strengths = listOf(1f, 0.72f, 0.5f)
+        val total = parts.sumOf { it.second }.coerceAtLeast(1L)
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 10.dp)
+        ) {
+            parts.forEachIndexed { index, (label, timeMs) ->
+                val rest = index >= today.parts.size
+                // a sliver still has to carry its name, so none gets less than its share of a fifth
+                Column(modifier = Modifier.weight((timeMs.toFloat() / total).coerceAtLeast(0.16f))) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(12.dp)
+                            .clip(CircleShape)
+                            .background(onCard.copy(alpha = if (rest) 0.28f else strengths[index]))
+                    )
+                    Text(
+                        text = label, style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 6.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** "26 min less than yesterday", at the same time of day. */
+internal fun vsYesterdayText(context: android.content.Context, differenceMs: Long): String {
+    val minutes = abs(differenceMs) / 60_000L
+    if (minutes < 1L) return context.getString(R.string.vsYesterday_same)
+    return context.getString(
+        if (differenceMs < 0L) R.string.vsYesterday_less else R.string.vsYesterday_more,
+        (minutes * 60_000L).milliseconds.toHrMinString(context)
+    )
+}
+
+/**
+ * Pause and brake, one tap away. While Reclaim is stopped neither would do anything, so the way to
+ * start it takes their place.
+ */
+@Composable
+private fun MomentButtons(
+    state: DetoxDroidState, homeViewModel: HomeViewModel, navViewModel: NavViewModel, modifier: Modifier
+) {
+    val context = LocalContext.current
+    val scheme = MaterialTheme.colorScheme
+    if (state == DetoxDroidState.Inactive) {
+        PillButton(
+            text = stringResource(id = R.string.home_start), onClick = rememberRunToggle(state, homeViewModel),
+            color = scheme.primary, contentColor = scheme.onPrimary, minHeight = 58.dp,
+            modifier = modifier.fillMaxWidth()
+        ) { Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(22.dp)) }
+        return
+    }
+    val brakeToken by EmergencyBrakeFeature.stateToken.collectAsState()
+    val braking = remember(brakeToken) { EmergencyBrakeFeature.isBraking() }
+    var pullingBrake by rememberSaveable { mutableStateOf(false) }
+    Row(horizontalArrangement = Arrangement.spacedBy(PageGap), modifier = modifier.height(IntrinsicSize.Min)) {
+        PillButton(
+            text = stringResource(
+                id = if (state == DetoxDroidState.Paused) R.string.app_notification_action_resume
+                else R.string.app_notification_action_pause
+            ),
+            onClick = {
+                // a pause that is switched off has its switch on its own page
+                if (PauseButtonFeature.isActivated) PauseButtonFeature.togglePause(context)
+                else navViewModel.openRoute(NavigationRoutes.ManageFeature(PauseButtonFeature.id))
+            },
+            color = scheme.inverseSurface, contentColor = scheme.inverseOnSurface, minHeight = 56.dp,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+        )
+        PillButton(
+            text = stringResource(id = if (braking) R.string.home_brake_on else R.string.feature_brake),
+            onClick = {
+                if (EmergencyBrakeFeature.isActivated && !braking) pullingBrake = true
+                else navViewModel.openRoute(NavigationRoutes.ManageFeature(EmergencyBrakeFeature.id))
+            },
+            color = if (braking) MaterialTheme.reclaim.lock else MaterialTheme.reclaim.tile,
+            contentColor = if (braking) MaterialTheme.reclaim.onLock else scheme.onSurface,
+            minHeight = 56.dp,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+        )
+    }
+    if (pullingBrake) {
+        BrakeSheet(
+            onSettings = {
+                pullingBrake = false
+                navViewModel.openRoute(NavigationRoutes.ManageFeature(EmergencyBrakeFeature.id))
+            },
+            onDismiss = { pullingBrake = false }
+        )
+    }
+}
+
+/** For how long: a tap pulls the brake. */
+@Composable
+private fun BrakeSheet(onSettings: () -> Unit, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    ReclaimSheet(
+        title = stringResource(id = R.string.feature_brake),
+        description = stringResource(id = R.string.home_brake_description),
+        onDismiss = onDismiss
+    ) {
+        val lastMinutes = TimeUnit.MILLISECONDS.toMinutes(EmergencyBrakeFeature.lastDuration).toInt()
+        val choices = (EmergencyBrakeFeature.DurationsInMinutes + lastMinutes).distinct().sorted()
+        choices.chunked(3).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { minutes ->
+                    val ms = TimeUnit.MINUTES.toMillis(minutes.toLong())
+                    PillButton(
+                        text = formatDurationMsCompact(context, ms),
+                        onClick = {
+                            EmergencyBrakeFeature.pull(context.applicationContext, ms)
+                            onDismiss()
+                        },
+                        color = MaterialTheme.reclaim.lock, contentColor = MaterialTheme.reclaim.onLock,
+                        minHeight = 60.dp, horizontalPadding = 8.dp, modifier = Modifier.weight(1f)
+                    )
+                }
+                repeat(3 - row.size) { Box(modifier = Modifier.weight(1f)) }
+            }
+        }
+        PillButton(
+            text = stringResource(id = R.string.home_brake_settings), onClick = onSettings,
+            color = Color.Transparent, minHeight = 52.dp, modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+
+/**
+ * What the main screen has to say in passing. Depending on the current [HomeScreenSnackbarState], it shows a
  * different message and performs a different action when the action button is clicked.
  */
 @Composable
-private fun HomeScreenSnackbarContents(
+fun HomeSnackbars(
     snackbarHostState: SnackbarHostState,
     homeViewModel: HomeViewModel = viewModel(),
 ) {
@@ -171,572 +519,51 @@ private fun HomeScreenSnackbarContents(
 }
 
 /**
- * The top app bar of the home screen. It displays the current state of DetoxDroid.
- * @see DetoxDroidState
+ * Stands in for the screen time while there is none: one quiet line on why, and the one thing
+ * that can be done about it, where there is one.
  */
 @Composable
-@OptIn(ExperimentalMaterial3Api::class)
-private fun AppBar(
-    detoxDroidState: DetoxDroidState, navViewModel: NavViewModel = NavViewModel.navViewModel()
-) {
-    // observed so the status line follows a brake being pulled, extended or running out; the end
-    // is read here as well, since the title lambda below is not recomposed for the token alone
-    val brakeStateToken = EmergencyBrakeFeature.stateToken.collectAsState().value
-    val brakeEndsAt = remember(brakeStateToken, detoxDroidState) {
-        if (detoxDroidState == DetoxDroidState.Active && EmergencyBrakeFeature.isBraking()) {
-            EmergencyBrakeFeature.endsAtText()
-        } else null
-    }
-    val braking = brakeEndsAt != null
-    TopAppBar(
-        title = {
-            Column {
-                Text(text = stringResource(id = R.string.app_displayName))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    StatusIndicator(
-                        indicatorColor = colorResource(
-                            id = when (detoxDroidState) {
-                                DetoxDroidState.Active -> if (braking) R.color.blue else R.color.green
-                                DetoxDroidState.Inactive -> R.color.gray
-                                DetoxDroidState.Paused -> R.color.yellow
-                            }
-                        )
-                    )
-                    Text(
-                        text = stringResource(
-                            id = when (detoxDroidState) {
-                                DetoxDroidState.Active -> if (braking) {
-                                    R.string.home_state_braking
-                                } else {
-                                    R.string.home_state_active
-                                }
-
-                                DetoxDroidState.Inactive -> R.string.home_state_inactive
-                                DetoxDroidState.Paused -> R.string.home_state_paused
-                            }, if (brakeEndsAt != null) {
-                                brakeEndsAt
-                            } else if (detoxDroidState == DetoxDroidState.Paused) {
-                                // show the actual end of the running pause, not "now + duration"
-                                PauseButtonFeature.endsAtText()
-                            } else ""
-                        ), style = MaterialTheme.typography.labelSmall
-                    )
-                }
-            }
-        },
-        actions = {
-            IconButton(onClick = { navViewModel.openRoute(NavigationRoutes.About) }) {
-                Icon(
-                    Icons.Default.Settings,
-                    contentDescription = stringResource(id = R.string.navigation_about)
-                )
-            }
-        },
-    )
-}
-
-/**
- * A [ExtendedFloatingActionButton] that starts or stops DetoxDroid when clicked.
- * Shows a lock icon when Commitment Password is active and the session is locked.
- */
-@Composable
-private fun StartStopActionButton(
-    detoxDroidState: DetoxDroidState, homeViewModel: HomeViewModel = viewModel()
-) {
-    // observed so the lock badge updates when the commitment password is (un)locked
-    val commitmentPasswordStateToken = CommitmentPasswordFeature.stateToken.collectAsState().value
-    val cpLocked = remember(commitmentPasswordStateToken) {
-        CommitmentPasswordFeature.isActivated && !CommitmentPasswordFeature.isSessionUnlocked()
-    }
-    val accessibilityConsent = rememberAccessibilityConsent()
-
-    ExtendedFloatingActionButton(
-        text = {
-            Text(
-                text = stringResource(
-                    id = if (detoxDroidState != DetoxDroidState.Inactive) R.string.home_stop
-                    else R.string.home_start
-                )
-            )
-        },
-        icon = {
-            if (cpLocked && detoxDroidState == DetoxDroidState.Active) {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_lock),
-                    contentDescription = stringResource(R.string.feature_commitmentPassword_lockedBadge)
-                )
-            } else {
-                Icon(
-                    painter = if (detoxDroidState != DetoxDroidState.Inactive) painterResource(
-                        id = R.drawable.ic_stop
-                    ) else painterResource(
-                        id = R.drawable.ic_start
-                    ), contentDescription = "Run/Stop Reclaim"
-                )
-            }
-        },
-        onClick = {
-            if (detoxDroidState == DetoxDroidState.Inactive) {
-                val justAgreed = !AccessibilityDisclosureSupport.isAccepted
-                accessibilityConsent.ask { homeViewModel.toggleDetoxDroidIsRunning(justAgreed) }
-            } else {
-                homeViewModel.toggleDetoxDroidIsRunning()
-            }
-        }
-    )
-}
-
-/**
- * The content of the home screen. It displays the screen time chart and a list of all features.
- */
-@Composable
-private fun HomeScreenContent(it: PaddingValues, droidState: SleepyDroidState) {
-    LazyColumn(
-        modifier = Modifier.padding(it),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        item {
-            ScreenTimeChart()
-        }
-        item {
-            ForceStoppedCard()
-            FinishSetupCard()
-            BatteryOptimizationCard()
-        }
-        item {
-            RuleGroupsSection()
-        }
-        item {
-            SectionHeader(title = stringResource(id = R.string.home_section_more))
-            SettingsGroup {
-                // the step features are switched on and off by the groups and reached from them
-                FeaturesProvider.featureList
-                    .filter { feature -> Step.entries.none { it.feature == feature } }
-                    .forEach { OpenFeatureTile(feature = it) }
-            }
-            SettingsGroup {
-                UninstallDetoxDroidTile()
-                OpenAboutTile()
-            }
-            // bottom logo, with room below it for the start/stop button to float over
-            SleepyDroid(
-                state = droidState,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp, bottom = 80.dp)
-            )
-        }
-    }
-}
-
-/**
- * A [androidx.compose.material3.ListItem] that opens the feature settings screen when clicked.
- * It also displays the current state of the feature (activated or not).
- */
-@Composable
-fun OpenFeatureTile(
-    feature: Feature,
-    navViewModel: NavViewModel = viewModel(viewModelStoreOwner = LocalActivity.current as ComponentActivity)
-) {
-    HomeTile(
-        title = stringResource(id = feature.texts.title),
-        subtitle = stringResource(id = feature.texts.subtitle),
-        icon = painterResource(id = feature.iconRes),
-        isActivated = feature.isActivated,
-        onClick = {
-            navViewModel.openRoute(NavigationRoutes.ManageFeature(featureId = feature.id))
-        }
-    )
-}
-
-/**
- * A row of the home list. Every row carries its icon on a round badge, so all their texts start
- * on the same line.
- */
-@Composable
-private fun HomeTile(
-    title: String,
-    subtitle: String,
-    icon: Painter,
-    onClick: () -> Unit,
-    isActivated: Boolean = false,
-    enabled: Boolean = true,
-) {
-    androidx.compose.material3.ListItem(
-        headlineContent = { Text(title) },
-        supportingContent = { Text(subtitle) },
-        leadingContent = { IconBadge(icon = icon, isActivated = isActivated) },
-        modifier = Modifier
-            .alpha(if (enabled) 1f else 0.5f)
-            .clickable(enabled = enabled, onClick = onClick)
-    )
-}
-
-/**
- * An icon on a round badge. While the feature it stands for is on, the badge takes the accent
- * color and wears the green dot that also marks DetoxDroid as running.
- */
-@Composable
-private fun IconBadge(icon: Painter, isActivated: Boolean) {
-    val colors = MaterialTheme.colorScheme
-    Box(modifier = Modifier.size(40.dp)) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    color = if (isActivated) {
-                        colors.primaryContainer
-                    } else {
-                        colors.surfaceContainerHighest
-                    },
-                    shape = CircleShape
-                )
-        ) {
-            Icon(
-                painter = icon,
-                contentDescription = null,
-                tint = if (isActivated) colors.onPrimaryContainer else colors.onSurfaceVariant,
-                modifier = Modifier.size(22.dp)
-            )
-        }
-        if (isActivated) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .size(12.dp)
-                    // a ring in the row's color cuts the dot out of the badge
-                    .border(2.dp, colors.surfaceContainer, CircleShape)
-                    .padding(2.dp)
-                    .background(colorResource(id = R.color.green), CircleShape)
-            )
-        }
-    }
-}
-
-/**
- * A tile that uninstalls DetoxDroid when clicked. It is only shown if the device admin permission
- * is granted. A confirmation dialog is shown when before revoking the device admin permission.
- */
-@Composable
-fun UninstallDetoxDroidTile(viewModel: HomeViewModel = viewModel()) {
-    // don't show the uninstall tile if the device admin permission is not granted
-    if (!DetoxDroidDeviceAdminReceiver.isGranted(LocalContext.current)) return
-
-    val showAreYouSureDialog = remember { mutableStateOf(false) }
-    val commitmentPasswordStateToken = CommitmentPasswordFeature.stateToken.collectAsState().value
-    val uninstallBlocked = remember(commitmentPasswordStateToken) { CommitmentPasswordFeature.isActivated }
-
-    LaunchedEffect(uninstallBlocked) {
-        if (uninstallBlocked) showAreYouSureDialog.value = false
-    }
-
-    if (showAreYouSureDialog.value) {
-        // confirmation dialog
-        AlertDialog(title = {
-            Text(text = stringResource(id = R.string.home_uninstall_dialog_title))
-        }, text = {
-            Text(text = stringResource(id = R.string.home_uninstall_dialog_message))
-        }, onDismissRequest = {
-            showAreYouSureDialog.value = false
-        }, confirmButton = {
-            TextButton(onClick = {
-                viewModel.uninstallDetoxDroid()
-                showAreYouSureDialog.value = false
-            }) {
-                Text(text = stringResource(id = R.string.home_uninstall))
-            }
-        })
-    }
-
-    HomeTile(
-        title = stringResource(id = R.string.home_uninstall),
-        subtitle = stringResource(
-            id = if (uninstallBlocked) R.string.home_uninstall_blocked_hint else R.string.home_uninstall_hint
-        ),
-        icon = rememberVectorPainter(Icons.Default.DeleteForever),
-        enabled = !uninstallBlocked,
-        onClick = {
-            showAreYouSureDialog.value = true
-        })
-}
-
-@Composable
-fun OpenAboutTile(navViewModel: NavViewModel = NavViewModel.navViewModel()) {
-    HomeTile(
-        title = stringResource(id = R.string.navigation_about),
-        subtitle = stringResource(id = R.string.about_tile_subtitle),
-        icon = rememberVectorPainter(Icons.Default.Settings),
-        onClick = { navViewModel.openRoute(NavigationRoutes.About) }
-    )
-}
-
-/**
- * Today's screen time on the home screen: a [ScreenTimeDonut] of the most used apps, or a
- * [ScreenTimeHint] where there is nothing to draw. The numbers are those of the usage screen and
- * the widget, apps left out there included.
- */
-@Composable
-fun ScreenTimeChart(navViewModel: NavViewModel = NavViewModel.navViewModel()) {
-    // read again whenever the user returns to the screen, and only then: a lifecycle event on
-    // the way out (pausing, stopping) is no reason to read the records
-    val lifecycleState = LocalLifecycleOwner.current.lifecycle.observeAsState().value
-    var resumes by remember { mutableIntStateOf(0) }
-    LaunchedEffect(lifecycleState) { if (lifecycleState == Lifecycle.Event.ON_RESUME) resumes++ }
-
-    val context = LocalContext.current
-    // Starts from what the widget and the notification read last, so the screen below does not
-    // jump once the numbers are in, then reads afresh off the main thread, never on ordinary
-    // recompositions such as slice taps.
-    val cached = remember { ScreenTimeSurfaces.today?.let { TodayDonut.of(context, it) } }
-    val today by produceState(cached, resumes) {
-        value = withContext(Dispatchers.IO) { TodayDonut.read(context) } ?: value
-    }
-    // nothing read yet: better nothing than a hint that may turn out wrong a moment later
-    val current = today ?: return
-    if (current.apps.isEmpty()) {
-        ScreenTimeHint(current, lifecycleState, navViewModel)
-    } else {
-        ScreenTimeDonut(current, navViewModel)
-    }
-}
-
-/** The ring of today's most used apps, with the total in its middle. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun ScreenTimeDonut(today: TodayDonut, navViewModel: NavViewModel) {
-    val context = LocalContext.current
-    val selectedIndex = remember { mutableStateOf(-1) }
-
-    val chartStats = today.apps
-    val screenTime = today.screenTimeMs
-    val colors = listOf(
-        colorResource(id = R.color.pink),
-        colorResource(id = R.color.orange),
-        colorResource(id = R.color.yellow),
-        colorResource(id = R.color.green),
-        colorResource(id = R.color.blue),
-        colorResource(id = R.color.purple),
-    )
-    val otherLabel = stringResource(id = R.string.appCategories_other)
-    val otherTime =
-        (screenTime - chartStats.sumOf { it.second }).toFloat().coerceAtLeast(1f)
-    val slices = chartStats.map { (label, timeMs) -> label to timeMs.toFloat() }
-        .plus(otherLabel to otherTime)
-
-    val totalValue = slices.fold(0f) { acc, pair -> acc + pair.second }.coerceAtLeast(1f)
-
-    val sweepAngles = slices.map { (it.second / totalValue) * 360f }
-
-    Column {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Canvas(
-                modifier = Modifier
-                    .size(200.dp)
-                    // keyed on the slice angles: tap detection must not keep using a stale
-                    // capture after the stats refresh
-                    .pointerInput(sweepAngles) {
-                        detectTapGestures { offset ->
-                            val canvasSize = this.size
-                            val centerX = canvasSize.width / 2f
-                            val centerY = canvasSize.height / 2f
-                            val dx = offset.x - centerX
-                            val dy = offset.y - centerY
-                            val dist = kotlin.math.sqrt(dx * dx + dy * dy)
-                            val strokePx = 32.dp.toPx()
-                            val minDim = if (canvasSize.width < canvasSize.height) canvasSize.width else canvasSize.height
-                            val outerRadius = (minDim - strokePx) / 2f
-                            val innerRadius = outerRadius - strokePx
-                            if (dist >= innerRadius && dist <= outerRadius) {
-                                var angle = Math.toDegrees(atan2(dy.toDouble(), dx.toDouble())).toFloat() + 90f
-                                if (angle < 0f) angle += 360f
-                                var cumAngle = 0f
-                                var found = -1
-                                for (i in sweepAngles.indices) {
-                                    cumAngle += sweepAngles[i]
-                                    if (angle < cumAngle) {
-                                        found = i
-                                        break
-                                    }
-                                }
-                                selectedIndex.value = if (found == selectedIndex.value) -1 else found
-                            } else {
-                                selectedIndex.value = -1
-                            }
-                        }
-                    }
-            ) {
-                val strokeWidth = 32.dp.toPx()
-                val radius = (size.minDimension - strokeWidth) / 2
-                val topLeft = Offset(
-                    (size.width - radius * 2) / 2,
-                    (size.height - radius * 2) / 2
-                )
-                // the slices are set apart by a gap a few dp wide, as an angle on the ring
-                val gapAngle = Math.toDegrees(3.dp.toPx() / radius.toDouble()).toFloat()
-                var startAngle = -90f
-                slices.forEachIndexed { index, _ ->
-                    val sweepAngle = sweepAngles[index]
-                    drawArc(
-                        color = colors[index % colors.size].let { color ->
-                            if (selectedIndex.value == index) color.copy(alpha = 0.6f) else color
-                        },
-                        startAngle = startAngle + gapAngle / 2,
-                        sweepAngle = (sweepAngle - gapAngle).coerceAtLeast(0.5f),
-                        useCenter = false,
-                        topLeft = topLeft,
-                        size = Size(radius * 2, radius * 2),
-                        style = Stroke(width = strokeWidth)
-                    )
-                    startAngle = startAngle + sweepAngle
-                }
-            }
-            // no wider than the hole in the ring, so a long time or app name wraps inside it
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.widthIn(max = 128.dp)
-            ) {
-                val idx = selectedIndex.value
-                if (idx >= 0 && idx < chartStats.count()) {
-                    Text(
-                        text = chartStats[idx].second.milliseconds.toHrMinString(context),
-                        style = MaterialTheme.typography.titleLarge,
-                        textAlign = TextAlign.Center
-                    )
-                    Text(
-                        text = slices[idx].first,
-                        style = MaterialTheme.typography.labelSmall,
-                        textAlign = TextAlign.Center
-                    )
-                } else if (idx == chartStats.count()) {
-                    Text(
-                        text = otherTime.toLong().milliseconds.toHrMinString(context),
-                        style = MaterialTheme.typography.titleLarge,
-                        textAlign = TextAlign.Center
-                    )
-                    Text(
-                        text = otherLabel,
-                        style = MaterialTheme.typography.labelSmall,
-                        textAlign = TextAlign.Center
-                    )
-                } else {
-                    Text(
-                        text = screenTime.milliseconds.toHrMinString(context),
-                        style = MaterialTheme.typography.titleLarge,
-                        textAlign = TextAlign.Center
-                    )
-                    Text(
-                        text = stringResource(id = R.string.home_screenTime_today),
-                        style = MaterialTheme.typography.labelSmall,
-                        textAlign = TextAlign.Center
-                    )
-                }
-            }
-        }
-        FlowRow(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            slices.forEachIndexed { index, slice ->
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.clickable { selectedIndex.value = if (selectedIndex.value == index) -1 else index }
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(8.dp)
-                            .then(
-                                Modifier.drawBehind {
-                                    drawCircle(color = colors[index % colors.size])
-                                }
-                            )
-                    )
-                    Text(
-                        text = slice.first,
-                        style = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier.padding(start = 2.dp)
-                    )
-                }
-            }
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.End
-        ) {
-            TextButton(onClick = {
-                navViewModel.openRoute(NavigationRoutes.UsageStats())
-            }) {
-                Text(stringResource(id = R.string.usageStats_more))
-                Icon(
-                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-        }
-    }
-}
-
-/**
- * Stands in for the donut when it has nothing to draw: one quiet line on why, and the one thing
- * that can be done about it, where there is one. It takes about the room the ring takes, so the
- * groups below sit where they always sit, and stays faint: the home screen is about them.
- */
-@Composable
-private fun ScreenTimeHint(today: TodayDonut, refreshKey: Any?, navViewModel: NavViewModel) {
+private fun ScreenTimeHint(today: TodayOverview, refreshKey: Any?, navViewModel: NavViewModel) {
     val context = LocalContext.current
     // No data is not the same thing as no permission. Offering "Grant Permission" to somebody who
     // granted it long ago sends them to a settings page that already says yes, and leaves them
     // with nothing to try.
     val hasUsageAccess = remember(refreshKey) { UsageAccessUtil.hasUsageAccess(context) }
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 200.dp)
-            .padding(horizontal = 40.dp, vertical = 16.dp)
-    ) {
-        Icon(
-            imageVector = Icons.Outlined.QueryStats,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-            modifier = Modifier
-                .padding(bottom = 12.dp)
-                .size(36.dp)
-        )
-        when {
-            // Everything used today is left out. The usage screen is where that is undone,
-            // so the way there must not go with the numbers.
-            today.leftOutMs > 0L -> {
-                HintText(R.string.home_screenTime_allLeftOut)
-                HintAction(R.string.home_screenTime_allLeftOut_action) {
-                    navViewModel.openRoute(NavigationRoutes.UsageStats(showExclusions = true))
+    Tile(contentPadding = PaddingValues(20.dp)) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+            Icon(
+                imageVector = Icons.Outlined.QueryStats,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                modifier = Modifier
+                    .padding(bottom = 12.dp)
+                    .size(32.dp)
+            )
+            when {
+                // Everything used today is left out. The usage screen is where that is undone,
+                // so the way there must not go with the numbers.
+                today.leftOutMs > 0L -> {
+                    HintText(R.string.home_screenTime_allLeftOut)
+                    HintAction(R.string.home_screenTime_allLeftOut_action) {
+                        navViewModel.openRoute(NavigationRoutes.UsageStats(showExclusions = true))
+                    }
                 }
-            }
 
-            hasUsageAccess -> HintText(R.string.home_screenTime_unavailable)
+                hasUsageAccess -> HintText(R.string.home_screenTime_unavailable)
 
-            else -> {
-                HintText(R.string.usageStats_usageAccessRequired)
-                HintAction(R.string.action_grantPermission) {
-                    NavigationUtil.openUsageAccessSettings(context)
-                }
-                if (RestrictedSettingsUtil.mayBlockSpecialAccess(context)) {
-                    HintText(
-                        R.string.usageStats_usageAccess_restrictedSettingsHint,
-                        MaterialTheme.typography.bodySmall
-                    )
-                    HintAction(R.string.action_openAppInfo) {
-                        NavigationUtil.openAppInfoSettings(context)
+                else -> {
+                    HintText(R.string.usageStats_usageAccessRequired)
+                    HintAction(R.string.action_grantPermission) {
+                        NavigationUtil.openUsageAccessSettings(context)
+                    }
+                    if (RestrictedSettingsUtil.mayBlockSpecialAccess(context)) {
+                        HintText(
+                            R.string.usageStats_usageAccess_restrictedSettingsHint,
+                            MaterialTheme.typography.bodySmall
+                        )
+                        HintAction(R.string.action_openAppInfo) {
+                            NavigationUtil.openAppInfoSettings(context)
+                        }
                     }
                 }
             }
@@ -765,26 +592,3 @@ private fun HintAction(@StringRes labelRes: Int, onClick: () -> Unit) {
     }
 }
 
-/** Today's total and its most used apps by name, as the donut shows them. */
-private class TodayDonut(
-    val screenTimeMs: Long,
-    val apps: List<Pair<String, Long>>,
-    /** Time of the apps left out on the usage screen. */
-    val leftOutMs: Long,
-) {
-    companion object {
-        /** Blocking: reads the usage records and the app names. Null where they can't be read. */
-        fun read(context: Context): TodayDonut? = runCatching {
-            TodaySummary.read(context, detailed = false)
-        }.onFailure {
-            Timber.w(it, "Could not read today's screen time")
-        }.getOrNull()?.let { of(context, it) }
-
-        /** Looks up the app names: a package manager call per app. */
-        fun of(context: Context, summary: TodaySummary) = TodayDonut(
-            screenTimeMs = summary.screenTimeMs,
-            apps = summary.topApps.map { context.appLabel(it.packageName) to it.screenTimeMs },
-            leftOutMs = summary.leftOutMs,
-        )
-    }
-}

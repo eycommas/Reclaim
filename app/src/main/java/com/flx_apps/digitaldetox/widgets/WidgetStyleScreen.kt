@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.flx_apps.digitaldetox.R
+import com.flx_apps.digitaldetox.ui.theme.pageAppBarColors
 import com.flx_apps.digitaldetox.ui.widgets.ChipFlowRow
 import com.flx_apps.digitaldetox.ui.widgets.SheetSetting
 import com.flx_apps.digitaldetox.ui.widgets.ThemeModeSelector
@@ -80,7 +81,7 @@ fun <P : WidgetPart> WidgetStyleScreen(
     BackHandler(onBack = onBack)
     Scaffold(
         topBar = {
-            TopAppBar(
+            TopAppBar(colors = pageAppBarColors(), 
                 title = { Text(stringResource(id = R.string.widget_style_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {

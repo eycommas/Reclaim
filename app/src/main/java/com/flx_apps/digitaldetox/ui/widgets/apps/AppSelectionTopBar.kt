@@ -15,6 +15,7 @@ import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import com.flx_apps.digitaldetox.ui.theme.pageAppBarColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -32,7 +33,7 @@ fun AppSelectionTopBar(
     filtersContentDescription: String = "",
     trailingActions: @Composable (RowScope.() -> Unit) = {},
 ) {
-    TopAppBar(
+    TopAppBar(colors = pageAppBarColors(), 
         navigationIcon = navigationIcon,
         title = {
             AnimatedContent(targetState = showSearchBar, label = "ToggleSelectionSearchBar") {

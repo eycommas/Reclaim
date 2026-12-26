@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.os.bundleOf
 import androidx.lifecycle.Lifecycle
 import com.flx_apps.digitaldetox.R
+import com.flx_apps.digitaldetox.ui.theme.pageAppBarColors
 import com.flx_apps.digitaldetox.ui.screens.nav_host.NavViewModel
 import com.flx_apps.digitaldetox.ui.widgets.IconCard
 import com.flx_apps.digitaldetox.util.NavigationUtil
@@ -76,7 +77,7 @@ fun ShizukuSetupScreen(
     }
 
     Scaffold(topBar = {
-        TopAppBar(title = { Text(stringResource(id = goal.titleRes)) },
+        TopAppBar(colors = pageAppBarColors(), title = { Text(stringResource(id = goal.titleRes)) },
             navigationIcon = {
                 IconButton(onClick = { navViewModel.onBackPress() }) {
                     Icon(

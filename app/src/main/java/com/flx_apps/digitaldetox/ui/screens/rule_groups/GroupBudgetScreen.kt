@@ -45,6 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.flx_apps.digitaldetox.R
+import com.flx_apps.digitaldetox.ui.theme.pageAppBarColors
 import com.flx_apps.digitaldetox.rules.BudgetPeriod
 import com.flx_apps.digitaldetox.rules.BudgetWindow
 import com.flx_apps.digitaldetox.rules.GroupId
@@ -85,7 +86,7 @@ fun GroupBudgetScreen(
         val locked = LocalSettingsLocked.current
         Scaffold(
             topBar = {
-                TopAppBar(
+                TopAppBar(colors = pageAppBarColors(), 
                     navigationIcon = { AppBarBackButton() },
                     title = { Text(stringResource(id = R.string.ruleGroups_budget_title)) }
                 )

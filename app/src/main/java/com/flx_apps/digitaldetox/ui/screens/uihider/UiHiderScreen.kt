@@ -54,6 +54,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.flx_apps.digitaldetox.R
+import com.flx_apps.digitaldetox.ui.theme.pageAppBarColors
 import com.flx_apps.digitaldetox.ui.screens.nav_host.NavViewModel
 import com.flx_apps.digitaldetox.ui.widgets.SectionHeader
 import com.flx_apps.digitaldetox.ui.widgets.SettingsGroup
@@ -116,7 +117,7 @@ fun UiHiderScreen(groupId: GroupId, navViewModel: NavViewModel = NavViewModel.na
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            TopAppBar(colors = pageAppBarColors(), 
                 title = {
                     Column {
                         Text(stringResource(R.string.uiHider_title))

@@ -1,5 +1,7 @@
 package com.flx_apps.digitaldetox.ui.screens.usage_stats
 
+import android.os.Build
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,29 +15,25 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.activity.compose.LocalActivity
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -54,29 +52,32 @@ import com.flx_apps.digitaldetox.premium.PremiumManager
 import com.flx_apps.digitaldetox.premium.PremiumSheetController
 import com.flx_apps.digitaldetox.review.AppReviewController
 import com.flx_apps.digitaldetox.ui.screens.nav_host.NavViewModel
+import com.flx_apps.digitaldetox.ui.theme.reclaim
+import com.flx_apps.digitaldetox.ui.widgets.PageGap
+import com.flx_apps.digitaldetox.ui.widgets.PageHeader
+import com.flx_apps.digitaldetox.ui.widgets.PageMargin
+import com.flx_apps.digitaldetox.ui.widgets.SegmentSwitch
+import com.flx_apps.digitaldetox.ui.widgets.Tile
+import com.flx_apps.digitaldetox.ui.widgets.TileHeading
 import com.flx_apps.digitaldetox.ui.widgets.apps.AppListTab
-import com.flx_apps.digitaldetox.ui.widgets.apps.AppListTabSelector
 import com.flx_apps.digitaldetox.util.NavigationUtil
 import com.flx_apps.digitaldetox.util.RestrictedSettingsUtil
 import com.flx_apps.digitaldetox.util.UsageAccessUtil
 import dev.olshevski.navigation.reimagined.hilt.hiltViewModel
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 
 /** How many apps or websites the most-used list shows before "Show more". */
 internal const val TOP_ITEMS_PREVIEW_COUNT = 10
 
-private enum class TopAppsSort(val labelRes: Int) {
-    SCREEN_TIME(R.string.usageStats_sort_screenTime),
-    OPENS(R.string.usageStats_sort_opens),
-    SCROLL_INTENSITY(R.string.usageStats_sort_scrollIntensity)
+private enum class TopAppsSort(val labelRes: Int, val value: RowValue) {
+    SCREEN_TIME(R.string.usageStats_sort_screenTime, RowValue.TIME),
+    OPENS(R.string.usageStats_sort_opens, RowValue.OPENS),
+    SCROLL_INTENSITY(R.string.usageStats_sort_scrollIntensity, RowValue.SCROLLING)
 }
 
+/** The statistics page: one number large with its chart, the apps behind it, and the details. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun UsageStatsScreen(
-    showExclusions: Boolean = false,
-    openApp: String? = null,
+fun StatsTab(
     navViewModel: NavViewModel = NavViewModel.navViewModel(),
     viewModel: UsageStatsViewModel = hiltViewModel()
 ) {
@@ -84,8 +85,8 @@ fun UsageStatsScreen(
     val isPremiumUnlocked by PremiumManager.isPremiumUnlocked.collectAsState()
     val selectedApp = remember { mutableStateOf<AppUsageStat?>(null) }
     val showCustomPicker = remember { mutableStateOf(false) }
-    val exclusionsShown = remember { mutableStateOf(showExclusions) }
-    var appToOpen by remember { mutableStateOf(openApp) }
+    val exclusionsShown = remember { mutableStateOf(false) }
+    var appToOpen by remember { mutableStateOf<String?>(null) }
     var listTab by rememberSaveable { mutableStateOf(AppListTab.APPS) }
     var sortMode by remember { mutableStateOf(TopAppsSort.SCREEN_TIME) }
     var sortExpanded by remember { mutableStateOf(false) }
@@ -103,8 +104,17 @@ fun UsageStatsScreen(
     }
 
     LaunchedEffect(Unit) { viewModel.refresh(force = true) }
+    // what a link to this page asks it to open with
+    LaunchedEffect(navViewModel.pendingStats) {
+        val asked = navViewModel.takePendingStats() ?: return@LaunchedEffect
+        if (asked.showExclusions) exclusionsShown.value = true
+        asked.openApp?.let {
+            appToOpen = it
+            viewModel.setTimeFrame(TimeFrame.TODAY)
+        }
+    }
     // a link from the widget names an app, whose details open once the numbers have it
-    LaunchedEffect(state.topApps) {
+    LaunchedEffect(state.topApps, appToOpen) {
         val packageName = appToOpen ?: return@LaunchedEffect
         state.topApps.find { it.packageName == packageName }?.let {
             selectedApp.value = it
@@ -134,44 +144,38 @@ fun UsageStatsScreen(
         )
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.usageStats_title)) },
-                navigationIcon = {
-                    IconButton(onClick = { navViewModel.onBackPress() }) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.action_back)
-                        )
-                    }
-                },
-                actions = {
-                    IconButton(onClick = { exclusionsShown.value = true }) {
-                        Icon(
-                            Icons.Default.VisibilityOff,
-                            contentDescription = stringResource(R.string.usageStats_exclusions_title)
-                        )
-                    }
-                }
-            )
-        }
-    ) { padding ->
+    val reelsInPeriod = rememberReelsInPeriod(state)
+    val metrics = buildList {
+        add(StatsMetric.SCREEN_TIME)
+        // the event the unlocks are counted from exists from Android 9 on
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && !state.isSelfMeasured) add(StatsMetric.UNLOCKS)
+        if (hasReelsPage(reelsInPeriod)) add(StatsMetric.REELS)
+    }
+    val metric = navViewModel.statsMetric.takeIf { it in metrics } ?: StatsMetric.SCREEN_TIME
+
+    Box(modifier = Modifier.fillMaxSize()) {
         PullToRefreshBox(
             isRefreshing = state.isRefreshing,
             onRefresh = { viewModel.refresh(force = true) }
         ) {
             LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = PageMargin, end = PageMargin, bottom = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(PageGap)
             ) {
                 item {
+                    PageHeader(stringResource(id = R.string.tab_stats)) {
+                        IconButton(onClick = { exclusionsShown.value = true }) {
+                            Icon(
+                                Icons.Default.VisibilityOff,
+                                contentDescription = stringResource(R.string.usageStats_exclusions_title)
+                            )
+                        }
+                    }
+                }
+                item {
                     TimeFrameSelector(
-                        selectedTimeFrame = state.timeFrame,
-                        availableHistoryDays = state.availableHistoryDays,
+                        state = state,
                         isPremiumUnlocked = isPremiumUnlocked,
                         onTimeFrameSelected = { viewModel.setTimeFrame(it) },
                         onLockedFrameClicked = {
@@ -179,21 +183,21 @@ fun UsageStatsScreen(
                         },
                         onCustomClicked = { showCustomPicker.value = true }
                     )
-                    if (state.timeFrame == TimeFrame.CUSTOM) {
-                        val fmt = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
-                        Text(
-                            text = "${state.customStart.format(fmt)} – ${state.customEnd.format(fmt)}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(top = 2.dp)
-                        )
-                    }
+                }
+                item {
+                    StatsHeadline(state = state, metric = metric, onDaySelected = { viewModel.selectDay(it) })
+                }
+                if (metrics.size > 1) item {
+                    MetricTiles(
+                        state = state, selected = metric, metrics = metrics,
+                        onSelected = { navViewModel.statsMetric = it }
+                    )
                 }
 
                 if (state.isSelfMeasured) {
                     item {
-                        ElevatedCard(shape = CARD_SHAPE, modifier = Modifier.fillMaxWidth()) {
-                            Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+                        StatsCard {
+                            Column {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(
                                         Icons.Default.Info,
@@ -219,128 +223,67 @@ fun UsageStatsScreen(
                     }
                 }
 
-                if (state.availableHistoryDays < MIN_DAYS_FOR_HISTORY_HINT) {
-                    item {
-                        ElevatedCard(
-                            shape = CARD_SHAPE,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    Icons.Default.Info,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    stringResource(R.string.usageStats_improvesOverTime),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    }
-                }
-
                 item {
-                    TrendsCarousel(
-                        state = state,
-                        onDaySelected = { viewModel.selectDay(it) },
-                        onHourlyRateChanged = { viewModel.setHourlyRate(it) }
-                    )
-                }
-
-                item {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        AppListTabSelector(
-                            selected = listTab,
-                            onSelected = { listTab = it },
-                            modifier = Modifier.weight(1f)
-                        )
-                        Box {
-                            IconButton(onClick = { sortExpanded = true }) {
-                                Icon(
-                                    Icons.Default.FilterList,
-                                    contentDescription = stringResource(R.string.usageStats_sort),
-                                    modifier = Modifier.size(18.dp),
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                            DropdownMenu(
-                                expanded = sortExpanded,
-                                onDismissRequest = { sortExpanded = false }
-                            ) {
-                                val forWebsites = listTab == AppListTab.WEBSITES
-                                val modes = TopAppsSort.entries.filterNot {
-                                    forWebsites && it == TopAppsSort.SCROLL_INTENSITY
-                                }
-                                for (mode in modes) {
-                                    DropdownMenuItem(
-                                        text = {
-                                            Text(
-                                                stringResource(
-                                                    if (forWebsites && mode == TopAppsSort.OPENS) {
-                                                        R.string.usageStats_sort_visits
-                                                    } else mode.labelRes
-                                                )
-                                            )
-                                        },
-                                        onClick = {
-                                            sortMode = mode
-                                            sortExpanded = false
-                                        }
+                    Tile(contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 12.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            SegmentSwitch(
+                                options = AppListTab.entries,
+                                selected = listTab,
+                                label = { stringResource(id = it.label) },
+                                onSelected = { listTab = it },
+                                track = MaterialTheme.reclaim.onTile,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Box {
+                                IconButton(onClick = { sortExpanded = true }) {
+                                    Icon(
+                                        Icons.Default.FilterList,
+                                        contentDescription = stringResource(R.string.usageStats_sort)
                                     )
                                 }
-                            }
-                        }
-                    }
-                }
-
-                if (listTab == AppListTab.WEBSITES) {
-                    item {
-                        WebsiteUsageCard(
-                            state = state,
-                            websites = sortedWebsites,
-                            onOpen = { selectedApp.value = it },
-                            onCountWebsites = { viewModel.setCountWebsites(it) }
-                        )
-                    }
-                }
-
-                if (listTab == AppListTab.APPS && state.topApps.isNotEmpty()) {
-                    item {
-                        var expanded by remember { mutableStateOf(false) }
-                        val displayedApps =
-                            if (expanded) sortedApps else sortedApps.take(TOP_ITEMS_PREVIEW_COUNT)
-                        StatsCard {
-                            displayedApps.forEachIndexed { index, app ->
-                                AppUsageRow(
-                                    app = app,
-                                    onClick = { selectedApp.value = app },
-                                    showScrollInfo = sortMode == TopAppsSort.SCROLL_INTENSITY
-                                )
-                                if (index < displayedApps.lastIndex) {
-                                    HorizontalDivider(modifier = Modifier.padding(vertical = 2.dp))
-                                }
-                            }
-                            if (state.topApps.size > TOP_ITEMS_PREVIEW_COUNT) {
-                                HorizontalDivider(modifier = Modifier.padding(vertical = 2.dp))
-                                TextButton(
-                                    onClick = { expanded = !expanded },
-                                    modifier = Modifier.fillMaxWidth()
+                                DropdownMenu(
+                                    expanded = sortExpanded,
+                                    onDismissRequest = { sortExpanded = false }
                                 ) {
-                                    Text(
-                                        if (expanded) stringResource(R.string.usageStats_showLess)
-                                        else stringResource(R.string.usageStats_showMore)
-                                    )
+                                    val forWebsites = listTab == AppListTab.WEBSITES
+                                    val modes = TopAppsSort.entries.filterNot {
+                                        forWebsites && it == TopAppsSort.SCROLL_INTENSITY
+                                    }
+                                    for (mode in modes) {
+                                        DropdownMenuItem(
+                                            text = {
+                                                Text(
+                                                    stringResource(
+                                                        if (forWebsites && mode == TopAppsSort.OPENS) {
+                                                            R.string.usageStats_sort_visits
+                                                        } else mode.labelRes
+                                                    )
+                                                )
+                                            },
+                                            trailingIcon = if (mode == sortMode) {
+                                                { Icon(Icons.Default.Check, contentDescription = null) }
+                                            } else null,
+                                            onClick = {
+                                                sortMode = mode
+                                                sortExpanded = false
+                                            }
+                                        )
+                                    }
                                 }
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
+                        CompositionLocalProvider(LocalInsideTile provides true) {
+                            if (listTab == AppListTab.WEBSITES) {
+                                WebsiteUsageCard(
+                                    state = state,
+                                    websites = sortedWebsites,
+                                    value = if (sortMode == TopAppsSort.OPENS) RowValue.OPENS else RowValue.TIME,
+                                    onOpen = { selectedApp.value = it },
+                                    onCountWebsites = { viewModel.setCountWebsites(it) }
+                                )
+                            } else {
+                                TopApps(sortedApps, sortMode.value) { selectedApp.value = it }
                             }
                         }
                     }
@@ -386,7 +329,36 @@ fun UsageStatsScreen(
                     }
                 }
 
-                item { Spacer(modifier = Modifier.height(16.dp)) }
+                if (state.availableHistoryDays < MIN_DAYS_FOR_HISTORY_HINT) {
+                    item {
+                        StatsCard {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    Icons.Default.Info,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    stringResource(R.string.usageStats_improvesOverTime),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
+
+                item { TileHeading(stringResource(id = R.string.usageStats_details)) }
+                item {
+                    TrendsCarousel(
+                        state = state,
+                        onHourlyRateChanged = { viewModel.setHourlyRate(it) }
+                    )
+                }
             }
         }
 
@@ -429,6 +401,24 @@ fun UsageStatsScreen(
             selectedApp.value?.let { old ->
                 val items = if (old.isWebsite) state.topWebsites else state.topApps
                 selectedApp.value = items.find { it.packageName == old.packageName }
+            }
+        }
+    }
+}
+
+/** The most used apps, the first few until asked for the rest. */
+@Composable
+private fun TopApps(apps: List<AppUsageStat>, value: RowValue, onOpen: (AppUsageStat) -> Unit) {
+    if (apps.isEmpty()) return
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val most = apps.maxOf { value.of(it) }.coerceAtLeast(1f)
+    Column {
+        (if (expanded) apps else apps.take(TOP_ITEMS_PREVIEW_COUNT)).forEach { app ->
+            AppUsageRow(app = app, onClick = { onOpen(app) }, share = value.of(app) / most, value = value)
+        }
+        if (apps.size > TOP_ITEMS_PREVIEW_COUNT) {
+            TextButton(onClick = { expanded = !expanded }, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(if (expanded) R.string.usageStats_showLess else R.string.usageStats_showMore))
             }
         }
     }

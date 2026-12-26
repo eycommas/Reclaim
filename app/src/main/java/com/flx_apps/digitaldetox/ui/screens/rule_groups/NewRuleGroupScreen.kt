@@ -64,6 +64,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.flx_apps.digitaldetox.R
+import com.flx_apps.digitaldetox.ui.theme.pageAppBarColors
 import com.flx_apps.digitaldetox.feature_types.AppExceptionListType
 import com.flx_apps.digitaldetox.rules.BudgetPeriod
 import com.flx_apps.digitaldetox.rules.Step
@@ -98,7 +99,7 @@ fun NewRuleGroupScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            TopAppBar(colors = pageAppBarColors(), 
                 navigationIcon = {
                     IconButton(onClick = { if (!viewModel.back()) navViewModel.onBackPress() }) {
                         Icon(

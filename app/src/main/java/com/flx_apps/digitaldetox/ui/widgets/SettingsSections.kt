@@ -33,13 +33,13 @@ import androidx.compose.ui.unit.dp
 import com.flx_apps.digitaldetox.R
 
 private val GroupMargin = 16.dp
-private val GroupGap = 2.dp
-private val GroupOuterCorner = 20.dp
-private val GroupInnerCorner = 4.dp
+private val GroupGap = 0.dp
+private val GroupOuterCorner = 28.dp
+private val GroupInnerCorner = 0.dp
 
 /**
- * Sets related rows apart as one rounded block, each row on a segment of its own: round where the
- * block begins and ends, barely rounded in between, with a hairline gap between the rows. Every
+ * Sets related rows apart as one rounded tile: round where the
+ * block begins and ends, one surface in between. Every
  * direct child is a row; children that take up no space, like dialogs or a tile that has nothing
  * to show, are skipped, and a group without any rows takes no space either.
  *

@@ -37,6 +37,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.flx_apps.digitaldetox.R
+import com.flx_apps.digitaldetox.ui.theme.pageAppBarColors
 import com.flx_apps.digitaldetox.feature_types.FeatureScheduleRule
 import com.flx_apps.digitaldetox.ui.screens.feature.LocalSettingsLocked
 import com.flx_apps.digitaldetox.ui.screens.feature.commitment_password.PasswordLockGate
@@ -85,7 +86,7 @@ fun FeatureScheduleScreen(
         val editedRule = scheduleViewModel.dialogRule.collectAsState(null).value
         val settingsLocked = LocalSettingsLocked.current
         Scaffold(topBar = {
-            TopAppBar(navigationIcon = { AppBarBackButton() }, title = {
+            TopAppBar(colors = pageAppBarColors(), navigationIcon = { AppBarBackButton() }, title = {
                 Text(text = stringResource(id = R.string.feature_settings_schedule))
             })
         }) { padding ->

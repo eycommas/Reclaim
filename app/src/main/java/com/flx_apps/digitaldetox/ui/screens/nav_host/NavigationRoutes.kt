@@ -14,6 +14,7 @@ import kotlinx.parcelize.Parcelize
  * of what owns the list or the schedule: a group, or a feature that still has one of its own.
  */
 sealed class NavigationRoutes : Parcelable {
+    /** The main screen with its four pages, see [NavViewModel.tab]. */
     @Parcelize
     data object Home : NavigationRoutes()
 
@@ -67,6 +68,7 @@ sealed class NavigationRoutes : Parcelable {
         val grantPermissionsCommand: GrantPermissionsCommand
     ) : NavigationRoutes()
 
+    /** The statistics page of the main screen, see [NavViewModel.openRoute]. */
     @Parcelize
     data class UsageStats(
         /** Opens with the sheet of apps left out of the numbers already up. */
@@ -75,6 +77,7 @@ sealed class NavigationRoutes : Parcelable {
         val openApp: String? = null,
     ) : NavigationRoutes()
 
+    /** The settings page of the main screen, see [NavViewModel.openRoute]. */
     @Parcelize
     data object About : NavigationRoutes()
 
