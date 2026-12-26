@@ -80,9 +80,9 @@ def s_settings():
     home(); tab(SETTINGS); shot('settings'); sh('input swipe 360 1200 360 420 300'); time.sleep(1); shot('settings-2')
     tap('Pause Button'); switch_first(); back(); tap('Emergency Brake'); switch_first(); shot('brake-page'); back()
 def s_moments():
-    home(); time.sleep(8); shot('moment-0'); sh('input swipe 360 1200 360 300 300'); time.sleep(2); raw(190, 1298); shot('paused'); raw(270, 1470); shot('groups-paused'); raw(110, 1470); sh('input swipe 360 1200 360 300 300'); time.sleep(1); raw(190, 1298); shot('resumed')
-    raw(550, 1298); shot('brake-sheet'); raw(139, 1181, 3); shot('braking'); raw(270, 1470); shot('groups-braking'); raw(300, 300); shot('page-braking'); sh('input keyevent BACK'); time.sleep(2); raw(110, 1470); sh('input swipe 360 500 360 1350 150'); time.sleep(1); shot('today-braking'); raw(560, 160, 1); shot('stop-refused'); time.sleep(5)
-    sh('input swipe 360 1200 360 300 300'); time.sleep(2); raw(550, 1298); shot('brake-running'); tap('Undo', must=False); time.sleep(2); sh('input keyevent BACK'); time.sleep(8); sh('input swipe 360 500 360 1350 150'); time.sleep(1); shot('undone'); raw(588, 160, 4); shot('stopped'); sh('input swipe 360 1200 360 300 300'); time.sleep(1); shot('stopped-2'); raw(360, 1298, 4); shot('started-again'); alive()
+    home(); time.sleep(8); shot('moment-0'); sh('input swipe 360 1200 360 300 300'); time.sleep(2); raw(190, 1210); shot('paused'); raw(270, 1470); shot('groups-paused'); raw(110, 1470); sh('input swipe 360 1200 360 300 300'); time.sleep(1); raw(190, 1210); shot('resumed')
+    raw(528, 1210); shot('brake-sheet'); raw(139, 1181, 3); shot('braking'); raw(270, 1470); shot('groups-braking'); raw(300, 300); shot('page-braking'); sh('input keyevent BACK'); time.sleep(2); raw(110, 1470); sh('input swipe 360 500 360 1350 150'); time.sleep(1); shot('today-braking'); raw(560, 160, 1); shot('stop-refused'); time.sleep(5)
+    sh('input swipe 360 1200 360 300 300'); time.sleep(2); raw(528, 1210); shot('brake-running'); tap('Undo', must=False); time.sleep(2); sh('input keyevent BACK'); time.sleep(8); sh('input swipe 360 500 360 1350 150'); time.sleep(1); shot('undone'); raw(588, 160, 4); shot('stopped'); sh('input swipe 360 1200 360 300 300'); time.sleep(1); shot('stopped-2'); raw(360, 1210, 4); shot('started-again'); alive()
 def s_dark():
     sh('cmd uimode night yes'); time.sleep(3); home(); shot('dark-home'); tab(SETTINGS); top(); tap('Pure black', scroll=1); tap('Sunset', scroll=1); shot('black-settings'); tab(TODAY); shot('black-home'); tab(STATS); time.sleep(3); shot('black-stats'); tab(SETTINGS); top(); tap('Pure black', scroll=1); tap('Grape', scroll=1); tab(GROUPS); shot('dark-grape')
     sh('cmd uimode night no'); time.sleep(3); shot('light-grape'); home(); tab(SETTINGS); top(); tap('Auto', scroll=1); tab(TODAY); shot('light-auto'); tab(SETTINGS); top(); tap('Reclaim', scroll=0)
@@ -145,5 +145,22 @@ def s_graygroup():
     home(); tab(GROUPS); tap('New group'); tap('Gray, except the essentials', exact=False, scroll=6); tap('Continue'); tap('Create group'); time.sleep(3)
 def s_history2():
     s_history()
+
+def s_settings2():
+    home(); tab(SETTINGS); time.sleep(1); shot('settings'); sh('input swipe 360 1200 360 900 600'); time.sleep(1); shot('settings-scrolled'); sh('input swipe 360 1200 360 500 600'); time.sleep(1); shot('settings-gone')
+    tap('Pause Button'); switch_first(); back(); tap('Emergency Brake'); switch_first(); back()
+def s_edit2():
+    home(); time.sleep(2); shot('home'); sh('input swipe 360 1100 360 700 600'); time.sleep(1); shot('home-scrolled'); sh('input swipe 360 1200 360 400 300'); time.sleep(1); shot('home-bottom'); top(); hold(300, 1100); shot('editor'); r = rows(); say(r)
+    drag(64, r['Emergency Brake'][1], r['Group that runs out first'][1] - 60); drag(64, r['Reels and short videos'][1], r['Screen time'][1] - 60); sh(f'input tap 650 {r["The next two groups"][1]}'); time.sleep(1); shot('editor-own'); tap('Done', scroll=0); time.sleep(2); shot('home-own')
+    hold(300, 1100); 
+    for q in ('Screen time', 'Screen unlocks', 'Reels and short videos'): sh(f'input tap 650 {rows()[q][1]}'); time.sleep(.6)
+    shot('editor-none'); tap('Done', scroll=0); time.sleep(1); shot('home-none'); tap('Edit home page', scroll=3); tap('Back to how it was', scroll=2); tap('Done', scroll=2, must=False)
+def s_stats2():
+    home(); tap('reels', scroll=0); time.sleep(3); shot('stats-from-reels'); tab(TODAY); tap('unlocks', scroll=0); time.sleep(3); shot('stats-from-unlocks'); tap('screen', scroll=0); time.sleep(2); tap('7 days', scroll=0); time.sleep(4); shot('stats-7-direct')
+    tap('Which period?', scroll=0); time.sleep(1); shot('stats-arrow'); tap('30 days', scroll=0); time.sleep(4); sh('input swipe 620 640 100 640 200'); time.sleep(1.6); shot('stats-30-unlocks'); sh('input swipe 620 640 100 640 200'); time.sleep(1.6); shot('stats-30-reels'); tap('Today', scroll=0); time.sleep(3); shot('stats-today-again'); tap('30 days', scroll=0); time.sleep(3); shot('stats-30-again')
+def s_dark2():
+    sh('cmd uimode night yes'); time.sleep(3); home(); shot('dark-home'); tab(SETTINGS); time.sleep(1); shot('dark-settings'); tap('Pure black', scroll=1); tab(TODAY); time.sleep(1); shot('black-home'); tab(SETTINGS); top(); tap('Pure black', scroll=1)
+    sh('cmd uimode night no'); time.sleep(3); shot('light-settings'); tab(TODAY); time.sleep(1); shot('light-home'); tab(GROUPS); time.sleep(1); shot('light-groups'); tap('Gambling and porn'); time.sleep(2); shot('locked-icons'); back(); tab(TODAY); time.sleep(2); shot('back-home')
 for name, f in (('setup', s_setup), ('groups', s_groups2), ('history', s_history2), ('readme', s_readme)): step(name, f)
-0
+sh('settings put global reclaim_demo 0; am broadcast -a com.android.systemui.demo -e command exit; cmd uimode night no; cmd alarm set-timezone UTC; wm size 720x1560; wm density 300'); time.sleep(6); sh(f'am force-stop {PKG}'); start(); service(); home(); tab(SETTINGS); top(); tap('Reclaim', scroll=1)
+for name, f in (('settings', s_settings2), ('edit', s_edit2), ('stats', s_stats2), ('dark', s_dark2), ('moments', s_moments), ('turkish', s_turkish)): step(name, f)
