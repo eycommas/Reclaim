@@ -28,7 +28,7 @@ say how much of them is enough, and see at a glance what is left. When you reall
 you pause it on purpose, and it comes back on its own.
 
 <p align="center">
-  <img src="docs/screens.png" alt="Four screens of Reclaim: the first page, the groups, a locked group and the statistics" width="100%">
+  <img src="docs/screens.png" alt="Four screens of Reclaim: the first page, a group, a locked group and the statistics" width="100%">
 </p>
 
 ## Why Reclaim
