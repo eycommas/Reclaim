@@ -56,10 +56,11 @@ def s_history():
     today = dt.date.today(); reels = u.get('reels') or {}
     for n in range(1, 90):
         day = (today - dt.timedelta(days=n)).isoformat(); w = 1.35 if (today - dt.timedelta(days=n)).weekday() > 4 else 1
-        for p, m in ((YT, 62), (CON, 21), (YM, 34), ('com.android.chrome', 40)):
+        for p, m in ((YT, 52), ('com.android.chrome', 38), ('com.google.android.apps.messaging', 27), ('com.google.android.apps.maps', 15), (YM, 18), ('com.google.android.gm', 12)):
             t = int(m * w * random.uniform(.5, 1.5) * 60000); u['apps'].append([day, p, t, 6, random.randint(4, 30), random.randint(50, 900), random.randint(20000, 900000), random.randint(0, 3), random.randint(0, 5)])
         h = [0] * 7 + [random.randint(0, 6) for _ in range(16)] + [1]; u['device'].append([day, sum(h), h, h]); u['grayscale'].append([day, random.randint(5, 40) * 60000])
         c = random.randint(4, 60); reels[day] = {YT: [c, c * 21000]}
+    reels[today.isoformat()] = {YT: [14, 14 * 21000]}
     u['reels'] = reels; json.dump(d, open('/tmp/b.json', 'w')); say(adb('push', '/tmp/b.json', f)[-80:])
     home(); tab(SETTINGS); tap('Restore settings from a file'); time.sleep(4); b = [b for t, b, _ in nodes() if t.startswith('reclaim-')]; click(b[-1]); time.sleep(4); shot('restore'); low('Restore and restart'); time.sleep(8); start(); service(); time.sleep(4); shot('restored')
 def s_use():
@@ -90,4 +91,60 @@ def s_turkish():
     sh(f'cmd locale set-app-locales {PKG} --user 0 --locales tr'); time.sleep(3); TODAY, GROUPS, STATS, SETTINGS = 'Bugün', 'Gruplar', 'İstatistik', 'Ayarlar'
     home(); time.sleep(2); shot('tr-home'); tab(GROUPS); shot('tr-groups'); tap('Videos and games'); shot('tr-page'); back(); tap('Gambling and porn'); shot('tr-locked'); back(); tab(STATS); time.sleep(4); shot('tr-stats'); tap('14 gün', scroll=0); time.sleep(4); shot('tr-stats-14'); tab(SETTINGS); shot('tr-settings')
     sh('settings put system font_scale 1.5'); time.sleep(3); home(); shot('tr-big-home'); tab(GROUPS); tap('Videos and games'); shot('tr-big-page'); sh('settings put system font_scale 1.0')
-for name, f in (('setup', s_setup), ('groups', s_groups), ('history', s_history), ('use', s_use), ('page', s_page), ('stats', s_stats), ('settings', s_settings), ('moments', s_moments), ('dark', s_dark), ('turkish', s_turkish)): step(name, f)
+
+def gray(): return sh('settings get secure accessibility_display_daltonizer_enabled')
+def s_gray():
+    # no dumps in here: each one switches the service off and on
+    for i in range(6):
+        sh(f'monkey -p {CON if i % 2 else "com.android.chrome"} -c android.intent.category.LAUNCHER 1'); time.sleep(6); a = gray(); start(); time.sleep(.4 + .5 * (i % 3)); b = gray(); time.sleep(3); say('other app gray', a, '| Reclaim', b, gray())
+    sh(f'am start -n {CON}/com.android.contacts.activities.PeopleActivity'); time.sleep(1); sh('input keyevent BACK'); time.sleep(2); start(); time.sleep(2); say('after a quick switch', gray())
+    sh('input keyevent KEYCODE_POWER'); time.sleep(3); sh('input keyevent KEYCODE_WAKEUP'); time.sleep(1); sh('wm dismiss-keyguard'); time.sleep(4); say('after the lock screen', gray()); shot('after-lock')
+    sh('cmd statusbar expand-notifications'); time.sleep(2); sh('cmd statusbar collapse'); time.sleep(3); say('after the shade', gray())
+def drag(x, y, y2, ms=1200): sh(f'input swipe {x} {y} {x} {y2} {ms}'); time.sleep(1.5)
+def hold(x, y): sh(f'input swipe {x} {y} {x} {y} 900'); time.sleep(1.5)
+def rows(): return {t: b for t, b, _ in nodes() if t in ('Screen time', 'Screen unlocks', 'Reels and short videos', 'Group that runs out first', 'The next two groups', 'Pause Button', 'Emergency Brake')}
+def s_edit():
+    home(); time.sleep(3); shot('home-new'); hold(300, 800); shot('editor'); r = rows(); say({k: v for k, v in r.items()}); a = r['Emergency Brake']; b = r['Screen time']
+    drag(64, a[1], b[1]); shot('editor-dragged'); r = rows(); hold_y = r['Reels and short videos'][1]
+    sh(f'input tap 650 {hold_y}'); time.sleep(1); shot('editor-hidden'); say(sorted(rows().items(), key=lambda x: x[1][1])); tap('Done', scroll=0); time.sleep(2); shot('home-own')
+    start(); sh(f'am force-stop {PKG}'); time.sleep(2); start(); service(); time.sleep(4); shot('home-own-restarted'); sh('input swipe 360 1200 360 300 300'); time.sleep(1); tap('Edit home page', scroll=1); tap('Back to how it was', scroll=1); shot('editor-reset'); back(); shot('home-reset')
+def s_cards():
+    home(); tab(STATS); time.sleep(4)
+    for p in ('Today', '14 days'):
+        if p != 'Today':
+            cur = [t for t, b, _ in nodes() if t in ('7 days', '14 days', '30 days', 'This month', '3 months') and b[1] < 420]; tap(cur[0], scroll=0); tap(p, scroll=0); time.sleep(4)
+        for i in range(9 if p != 'Today' else 7): shot(f'card-{p[:2]}-{i}'); sh('input swipe 620 640 100 640 200'); time.sleep(1.6)
+        raw(300, 640); shot('card-tapped'); tap('unlocks', scroll=0); time.sleep(2); shot('card-back')
+def s_mascot():
+    home(); tab(SETTINGS)
+    for p in ('Reclaim', 'Sunset', 'Forest', 'Grape', 'Graphite'):
+        top(); tap(p, scroll=0) if p != 'Reclaim' else None
+        for _ in range(6): sh('input swipe 360 1200 360 300 150')
+        time.sleep(1.2); shot('mascot-' + p)
+    sh('cmd uimode night yes'); time.sleep(3); shot('mascot-dark'); sh('cmd uimode night no'); time.sleep(2); top(); tap('Reclaim', scroll=0)
+def s_readme():
+    sh('settings put global reclaim_demo 1; settings put global sysui_demo_allowed 1; wm size 1080x2340; wm density 440; cmd alarm set-timezone Asia/Bangkok'); time.sleep(8)
+    d = 'am broadcast -a com.android.systemui.demo -e command '
+    def demo():
+        for c in ('enter', 'clock -e hhmm 1940', 'battery -e level 100 -e plugged false', 'network -e wifi show -e level 4 -e fully true', 'notifications -e visible false'): sh(d + c)
+        time.sleep(1)
+    global raw_y
+    sh(f'am force-stop {PKG}'); time.sleep(1); start(); service(); demo()
+    def snap(n): demo(); shot('readme-' + n)
+    def low_tab(name):
+        b = [b for t, b, _ in nodes() if t == name]; click(max(b, key=lambda x: x[1])); time.sleep(6)   # the dump stops the service for a moment
+    def swipe(): sh('input swipe 930 960 150 960 200'); time.sleep(1.6)
+    time.sleep(8); snap('today'); low_tab('Groups'); snap('groups'); tap('Social feeds', scroll=0); time.sleep(6); snap('group'); back(); tap('Shopping', scroll=0); time.sleep(6); snap('locked'); back()
+    low_tab('Statistics'); snap('stats-today'); cur = [t for t, b, _ in nodes() if t in ('7 days', '14 days', '30 days', 'This month', '3 months') and b[1] < 640]; tap(cur[0], scroll=0); tap('14 days', scroll=0); time.sleep(6); snap('stats')
+    for i in range(7): swipe(); snap(f'stats-{i + 1}')
+    low_tab('Settings'); snap('settings'); low_tab('Today'); tap('Edit home page', scroll=1); time.sleep(5); snap('edit'); back(); low_tab('Settings'); tap('Midnight', scroll=0); sh('cmd uimode night yes'); time.sleep(4); low_tab('Today'); time.sleep(5); snap('dark-today'); low_tab('Groups'); snap('dark-groups'); low_tab('Statistics'); snap('dark-stats')
+    low_tab('Settings'); tap('Sunset', scroll=0); low_tab('Today'); time.sleep(4); snap('sunset-today'); low_tab('Settings'); tap('Forest', scroll=0); sh('cmd uimode night no'); time.sleep(4); low_tab('Today'); time.sleep(4); snap('forest-today'); low_tab('Settings'); tap('Grape', scroll=0); low_tab('Today'); time.sleep(4); snap('grape-today'); tap('Reclaim', scroll=0, must=False)
+def s_groups2():
+    newgroup('Videos and games'); newgroup('Social feeds'); newgroup('Shopping'); newgroup('Gambling and porn')
+def s_graygroup():
+    home(); tab(GROUPS); tap('New group'); tap('Gray, except the essentials', exact=False, scroll=6); tap('Continue'); tap('Create group'); time.sleep(3)
+def s_history2():
+    s_history()
+for name, f in (('setup', s_setup), ('groups', s_groups2), ('history', s_history2), ('readme', s_readme)): step(name, f)
+sh('settings put global reclaim_demo 0; am broadcast -a com.android.systemui.demo -e command exit; wm size reset; wm density reset; cmd uimode night no; cmd alarm set-timezone UTC'); sh('wm size 720x1560; wm density 300'); time.sleep(6); sh(f'am force-stop {PKG}'); start(); service()
+for name, f in (('edit', s_edit), ('cards', s_cards), ('mascot', s_mascot), ('graygroup', s_graygroup), ('gray', s_gray), ('moments', s_moments), ('turkish', s_turkish)): step(name, f)

@@ -88,6 +88,7 @@ object GroupBudgets {
      */
     @Synchronized
     fun usedMs(group: RuleGroup, nowMs: Long = RulesClock.nowMs()): Long {
+        com.flx_apps.digitaldetox.system_integration.DemoDay.usedMs(group)?.let { return it }
         val state = stateOf(group)
         rollWindow(group, state, nowMs)
         val session = if (state.sessionSinceMs > 0L) (nowMs - state.sessionSinceMs).coerceAtLeast(0L) else 0L

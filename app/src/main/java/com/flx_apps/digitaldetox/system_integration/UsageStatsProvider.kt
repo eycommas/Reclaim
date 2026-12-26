@@ -136,6 +136,7 @@ object UsageStatsProvider {
     fun queryEventCounts(
         startMs: Long, endMs: Long, includePackage: (String) -> Boolean = { true }
     ): EventCounts {
+        if (DemoDay.isOn) return DemoDay.events(startMs, endMs, includePackage)
         val events = usageStatsManager.queryEvents(startMs, endMs)
 
         val launchCounts = mutableMapOf<String, Int>()

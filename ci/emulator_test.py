@@ -13,6 +13,7 @@ def sh(c, t=90): return adb('shell', c, t=t)
 def shot(name):
     global n; n += 1; f = f'{OUT}/{n:02d}-{name}'
     open(f + '.png', 'wb').write(sp.run(['adb', 'exec-out', 'screencap', '-p'], capture_output=True).stdout)
+    if name.startswith('readme'): say('shot', name); return
     sp.run(['convert', f + '.png', '-resize', '50%', '-quality', '80', f + '.jpg']); os.remove(f + '.png'); say('shot', f'{n:02d}-{name}')
 def nodes():
     for _ in range(4):
