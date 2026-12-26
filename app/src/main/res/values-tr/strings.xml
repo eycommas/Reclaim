@@ -747,7 +747,6 @@
     <string name="usageStats_opens_short">açılış</string>
     <string name="usageStats_sessions_short">oturum</string>
     <string name="usageStats_avgSession">ort. oturum</string>
-    <string name="usageStats_unlocks_short">kilit açma</string>
     <string name="usageStats_appDetails">Ayrıntılar</string>
     <string name="usageStats_quickActions">Hızlı işlemler</string>
     <string name="usageStats_noActiveFeatures">Yönetilecek bir şey yok, hiçbir özellik etkin değil</string>
@@ -761,11 +760,11 @@
     <string name="usageStats_enableApp">Uygulamayı etkinleştir</string>
     <string name="usageStats_noData">Bu dönem için veri yok</string>
     <string name="usageStats_screenTime">Ekran süresi</string>
+    <string name="usageStats_unlocks_short">kilit açma</string>
     <string name="usageStats_trend7d">7 günlük eğilim</string>
     <string name="usageStats_screenUnlocks">Ekran kilidi açmaları</string>
     <string name="usageStats_appCategories">Uygulama kategorileri</string>
     <string name="usageStats_scrollIntensity">Kaydırma yoğunluğu</string>
-    <string name="usageStats_scrollIntensity_subtitle">Kaydırma miktarını kaydırma hızıyla birleştirir</string>
     <string name="usageStats_scrollIntensity_score">kaydırma yoğunluğu</string>
     <string name="usageStats_scrollIntensity_detail">%1$d kaydırma · %2$.1f/dk</string>
     <string name="usageStats_scrollIntensity_info">Toplam kaydırma sayısını dakikadaki hızla (karekök ağırlıklandırmasıyla) birleştirir, böylece kısa patlamalar uzun süreli sonsuz kaydırmanın önüne geçemez. Yüksek = daha fazla sonsuz kaydırma.</string>
@@ -798,8 +797,6 @@
     <string name="usageStats_blockSite">Siteyi engelle</string>
     <string name="usageStats_unblockSite">Site engelini kaldır</string>
     <string name="usageStats_perspective">Somut haliyle</string>
-    <string name="usageStats_perspective_subtitle">Aynı sayılar, elle tutulur hale getirilmiş</string>
-    <string name="usageStats_perspective_footer">Yargılama yok. Zamanı böyle hissetmek sadece daha kolay.</string>
     <string name="usageStats_odometer_label">kaydırılıp geçilen içerik</string>
     <string name="usageStats_odometer_comparison">≈ %1$s × %2$s</string>
     <string name="usageStats_odometer_floors">≈ %1$d kat kaydırma</string>
@@ -814,11 +811,6 @@
     <string name="landmark_burjKhalifa">Burç Halife</string>
     <string name="landmark_mountEverest">Everest Dağı</string>
     <string name="landmark_marathon">bir maraton</string>
-    <string name="chart_tooltip_opens">%1$02d:00 · %2$d açılış</string>
-    <string name="chart_tooltip_unlocks">%1$02d:00 · %2$d kilit açma</string>
-    <string name="chart_tooltip_reels">%1$02d:00 · %2$d reel</string>
-    <string name="chart_tooltip_reelsDay">%1$s · %2$d reel</string>
-    <string name="chart_percent">%1$s %%%2$d</string>
     <string name="onboarding_action_getStarted">Başlayalım</string>
     <string name="onboarding_action_next">Devam</string>
     <string name="onboarding_action_skipSetup">Kurulumu atla</string>
@@ -1123,7 +1115,6 @@
     <string name="reels_sentence_lockOnlyReels">Kilitlendiklerinde reels uygulamaları yalnızca reellerini kaybeder.</string>
     <string name="reels_stats_title">Reels ve kısa videolar</string>
     <string name="reels_stats_time">reel izleme</string>
-    <string name="reels_stats_empty">Bu dönemde sayılan reel yok.</string>
     <string name="uiHider_sentence">Uygulamaların bazı bölümleri gizlenir.</string>
     <string name="about_reportIssue_subtitle">Reclaim\'in GitHub sayfasında</string>
     <string name="reels_limitSection">Reelleri sınırla</string>
@@ -1166,10 +1157,6 @@
     <plurals name="reels_sentence_limit">
         <item quantity="one">Günde %d reelden sonra reelleri kapanır.</item>
         <item quantity="other">Günde %d reelden sonra reelleri kapanır.</item>
-    </plurals>
-    <plurals name="reels_stats_watched">
-        <item quantity="one">reel izlendi</item>
-        <item quantity="other">reel izlendi</item>
     </plurals>
     <plurals name="reels_stats_appLine">
         <item quantity="one">%1$d reel · %2$s</item>
@@ -1248,7 +1235,6 @@
     <string name="usageStats_period_needsHistory">Uzun süreler, Reclaim yeterince gün saydığında açılır.</string>
     <string name="usageStats_axis_today">bugün</string>
     <string name="usageStats_perDay">%s, günlük ortalama</string>
-    <string name="usageStats_details">Ayrıntılar</string>
     <string name="group_grayLine">son %s gri</string>
     <string name="group_edit">Düzenle</string>
     <string name="group_edit_apps">Uygulamalar ve siteler</string>
@@ -1263,4 +1249,17 @@
     <string name="settings_section_features">Özellikler</string>
     <string name="settings_section_reliability">Güvenilirlik</string>
     <string name="settings_section_project">Güncelleme ve proje</string>
+    <string name="home_edit">Ana sayfayı düzenle</string>
+    <string name="home_edit_title">Ana sayfa</string>
+    <string name="home_edit_hint">Sürükleyerek istediğin sıraya koy. Göz simgesi gösterir ya da gizler.</string>
+    <string name="home_edit_reset">İlk haline döndür</string>
+    <string name="home_edit_show">Göster</string>
+    <string name="home_edit_hide">Gizle</string>
+    <string name="home_edit_up">Yukarı taşı</string>
+    <string name="home_edit_down">Aşağı taşı</string>
+    <string name="home_section_firstGroup">Süresi ilk dolacak grup</string>
+    <string name="home_section_nextGroups">Sıradaki iki grup</string>
+    <string name="stats_mostAround">en çok %s arası</string>
+    <string name="stats_mostOn">en çok %s</string>
+    <string name="stats_unlocksByHour">Saatlere göre kilit açmaları</string>
 </resources>

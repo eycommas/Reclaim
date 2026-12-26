@@ -72,6 +72,7 @@ import com.flx_apps.digitaldetox.ui.widgets.PageMargin
 import com.flx_apps.digitaldetox.ui.widgets.SegmentSwitch
 import com.flx_apps.digitaldetox.ui.widgets.Tile
 import com.flx_apps.digitaldetox.ui.widgets.TileHeading
+import com.flx_apps.digitaldetox.ui.widgets.Wordmark
 import com.flx_apps.digitaldetox.ui.widgets.labelRes
 import com.flx_apps.digitaldetox.updates.UpdateChecker
 import com.flx_apps.digitaldetox.util.DebugLog
@@ -128,12 +129,18 @@ internal fun SettingsTab(
         item { TileHeading(stringResource(id = R.string.settings_section_project)) }
         item { RowsTile { ProjectTiles(navViewModel) } }
         item {
-            SleepyDroid(
-                state = droidState,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 16.dp)
-            )
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                SleepyDroid(
+                    state = droidState,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 16.dp)
+                )
+                Wordmark(
+                    size = 21f, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 8.dp, bottom = 10.dp)
+                )
+            }
         }
     }
 }

@@ -844,7 +844,6 @@
     <string name="usageStats_opens_short">opens</string>
     <string name="usageStats_sessions_short">sessions</string>
     <string name="usageStats_avgSession">avg session</string>
-    <string name="usageStats_unlocks_short">unlocks</string>
     <string name="usageStats_appDetails">Details</string>
     <string name="usageStats_quickActions">Quick actions</string>
     <string name="usageStats_noActiveFeatures">Nothing to manage, no feature is active</string>
@@ -858,11 +857,11 @@
     <string name="usageStats_enableApp">Enable app</string>
     <string name="usageStats_noData">No data for this period</string>
     <string name="usageStats_screenTime">Screen time</string>
+    <string name="usageStats_unlocks_short">unlocks</string>
     <string name="usageStats_trend7d">7-day trend</string>
     <string name="usageStats_screenUnlocks">Screen unlocks</string>
     <string name="usageStats_appCategories">App categories</string>
     <string name="usageStats_scrollIntensity">Scroll intensity</string>
-    <string name="usageStats_scrollIntensity_subtitle">Combines scroll volume with scroll speed</string>
     <string name="usageStats_scrollIntensity_score">scroll intensity</string>
     <string name="usageStats_scrollIntensity_detail">%1$d scrolls · %2$.1f/min</string>
     <string name="usageStats_scrollIntensity_info">Combines total scroll count with the rate per minute (using a sqrt weighting) so brief bursts cannot outrank sustained doomscrolling. Higher = more doomscrolling.</string>
@@ -895,8 +894,6 @@
     <string name="usageStats_blockSite">Block site</string>
     <string name="usageStats_unblockSite">Unblock site</string>
     <string name="usageStats_perspective">In perspective</string>
-    <string name="usageStats_perspective_subtitle">The same numbers, made tangible</string>
-    <string name="usageStats_perspective_footer">No judgement. Time is just easier to feel this way.</string>
     <string name="usageStats_odometer_label">of content scrolled past</string>
     <string name="usageStats_odometer_comparison">≈ %1$s × %2$s</string>
     <string name="usageStats_odometer_floors">≈ %1$d floors of scrolling</string>
@@ -913,12 +910,6 @@
     <string name="landmark_burjKhalifa">the Burj Khalifa</string>
     <string name="landmark_mountEverest">Mount Everest</string>
     <string name="landmark_marathon">a marathon</string>
-
-    <string name="chart_tooltip_opens">%1$02d:00 · %2$d opens</string>
-    <string name="chart_tooltip_unlocks">%1$02d:00 · %2$d unlocks</string>
-    <string name="chart_tooltip_reels">%1$02d:00 · %2$d reels</string>
-    <string name="chart_tooltip_reelsDay">%1$s · %2$d reels</string>
-    <string name="chart_percent">%1$s %2$d%%</string>
     <!-- endregion -->
 
     <!-- region Onboarding -->
@@ -1255,7 +1246,6 @@
     <string name="reels_sentence_lockOnlyReels">When they lock, apps with reels only lose their reels.</string>
     <string name="reels_stats_title">Reels and short videos</string>
     <string name="reels_stats_time">watching reels</string>
-    <string name="reels_stats_empty">No reels counted in this period.</string>
     <string name="uiHider_sentence">Parts of the apps are hidden.</string>
     <string name="about_reportIssue_subtitle">On Reclaim\'s GitHub page</string>
     <string name="reels_limitSection">Limit reels</string>
@@ -1298,10 +1288,6 @@
     <plurals name="reels_sentence_limit">
         <item quantity="one">Their reels close after %d reel a day.</item>
         <item quantity="other">Their reels close after %d reels a day.</item>
-    </plurals>
-    <plurals name="reels_stats_watched">
-        <item quantity="one">reel watched</item>
-        <item quantity="other">reels watched</item>
     </plurals>
     <plurals name="reels_stats_appLine">
         <item quantity="one">%1$d reel · %2$s</item>
@@ -1380,7 +1366,6 @@
     <string name="usageStats_period_needsHistory">The longer periods open up once Reclaim has counted enough days.</string>
     <string name="usageStats_axis_today">today</string>
     <string name="usageStats_perDay">%s, daily average</string>
-    <string name="usageStats_details">More details</string>
     <string name="group_grayLine">gray for the last %s</string>
     <string name="group_edit">Edit</string>
     <string name="group_edit_apps">Apps and websites</string>
@@ -1395,4 +1380,17 @@
     <string name="settings_section_features">Features</string>
     <string name="settings_section_reliability">Reliability</string>
     <string name="settings_section_project">Updates and project</string>
+    <string name="home_edit">Edit home page</string>
+    <string name="home_edit_title">Home page</string>
+    <string name="home_edit_hint">Drag the parts into the order you like. The eye shows or hides one.</string>
+    <string name="home_edit_reset">Back to how it was</string>
+    <string name="home_edit_show">Show</string>
+    <string name="home_edit_hide">Hide</string>
+    <string name="home_edit_up">Move up</string>
+    <string name="home_edit_down">Move down</string>
+    <string name="home_section_firstGroup">Group that runs out first</string>
+    <string name="home_section_nextGroups">The next two groups</string>
+    <string name="stats_mostAround">most around %s</string>
+    <string name="stats_mostOn">most on %s</string>
+    <string name="stats_unlocksByHour">Screen unlocks by hour</string>
 </resources>

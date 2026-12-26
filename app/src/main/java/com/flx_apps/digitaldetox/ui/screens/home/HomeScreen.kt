@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
@@ -41,7 +42,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -83,6 +86,7 @@ import com.flx_apps.digitaldetox.ui.widgets.PageMargin
 import com.flx_apps.digitaldetox.ui.widgets.PillButton
 import com.flx_apps.digitaldetox.ui.widgets.ReclaimSheet
 import com.flx_apps.digitaldetox.ui.widgets.Tile
+import com.flx_apps.digitaldetox.ui.widgets.Wordmark
 import com.flx_apps.digitaldetox.ui.widgets.rememberAccessibilityConsent
 import com.flx_apps.digitaldetox.util.NavigationUtil
 import com.flx_apps.digitaldetox.util.RestrictedSettingsUtil
@@ -96,33 +100,63 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** How many groups the first page shows; the rest are on the groups page. */
-private const val GROUPS_SHOWN = 3
+/** How many groups follow the large card; the rest are on the groups page. */
+private const val SMALL_GROUPS = 2
 
 /**
  * The first page: today in numbers, the groups that run out first, and the two buttons for a hard
- * moment. Whether Reclaim runs, and the switch for it, sits at the top.
+ * moment, in the order the user gave them (see [HomeLayout]). Whether Reclaim runs, and the switch
+ * for it, sits at the top.
  */
 @Composable
 fun TodayTab(
     homeViewModel: HomeViewModel = viewModel(),
     navViewModel: NavViewModel = NavViewModel.navViewModel(),
 ) {
+    var editing by rememberSaveable { mutableStateOf(false) }
+    if (editing) {
+        HomeEditor(onDone = { editing = false })
+        return
+    }
+    val haptics = LocalHapticFeedback.current
     val state by homeViewModel.detoxDroidState.collectAsState()
+    val layout by HomeLayoutSettings.layout.collectAsState()
     val groupsChanged by RuleGroups.changes.collectAsState()
     val now = rememberCurrentMinute()
-    val groups = remember(groupsChanged, now) {
-        GroupFace.mostPressing(RuleGroups.all, now).take(GROUPS_SHOWN)
-    }
+    val groups = remember(groupsChanged, now) { GroupFace.mostPressing(RuleGroups.all, now) }
+    // without the large card the small ones start with the group it would have shown
+    val nextGroups = (if (HomeSection.FIRST_GROUP in layout.hidden) groups else groups.drop(1)).take(SMALL_GROUPS)
+    val numbers = rememberTodayNumbers()
+    val today = numbers.today
     val open = { id: String -> navViewModel.openRoute(NavigationRoutes.RuleGroup(id)) }
+    // while Reclaim is stopped neither button would do anything: the way to start it takes the
+    // place of the first of them
+    val stopped = state == DetoxDroidState.Inactive
+    val startsAt = layout.order.firstOrNull { it.isMoment && it !in layout.hidden }
+    val rows = layout.rows { section ->
+        when (section) {
+            // nothing read yet: better nothing than a hint that may turn out wrong a moment later
+            HomeSection.SCREEN_TIME -> today != null
+            HomeSection.UNLOCKS -> today?.unlocks != null
+            HomeSection.REELS -> today != null && numbers.reels != null
+            HomeSection.FIRST_GROUP -> true
+            HomeSection.NEXT_GROUPS -> nextGroups.isNotEmpty()
+            HomeSection.PAUSE, HomeSection.BRAKE -> !stopped || section == startsAt
+        }
+    }
     LazyColumn(
-        contentPadding = PaddingValues(bottom = 20.dp),
+        contentPadding = PaddingValues(bottom = 8.dp),
         verticalArrangement = Arrangement.spacedBy(PageGap),
-        modifier = Modifier.fillMaxSize()
+        modifier = Modifier
+            .fillMaxSize()
+            .onHoldAnywhere {
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                editing = true
+            }
     ) {
-        item {
+        item(key = "header") {
             PageHeader(
-                stringResource(id = R.string.tab_today),
+                title = { Wordmark(size = 36f) },
                 modifier = Modifier.padding(horizontal = PageMargin)
             ) { RunSwitch(state, homeViewModel) }
             // each of these is nothing at all unless there is something to say, which is why they
@@ -133,20 +167,7 @@ fun TodayTab(
                 BatteryOptimizationCard()
             }
         }
-        item { TodayNumbers(navViewModel, Modifier.padding(horizontal = PageMargin)) }
-        if (groups.isEmpty()) item {
-            Box(modifier = Modifier.padding(horizontal = PageMargin)) {
-                EmptyGroupsCard(onNewGroup = { navViewModel.openRoute(NavigationRoutes.NewRuleGroup) })
-            }
-        }
-        groups.firstOrNull()?.let { first ->
-            item(key = "first") {
-                key(first.id) {
-                    GroupHeroCard(first, { open(first.id) }, Modifier.padding(horizontal = PageMargin))
-                }
-            }
-        }
-        if (groups.size > 1) item(key = "others") {
+        items(rows, key = { row -> row.first().name }) { row ->
             Row(
                 horizontalArrangement = Arrangement.spacedBy(PageGap),
                 modifier = Modifier
@@ -154,21 +175,72 @@ fun TodayTab(
                     .fillMaxWidth()
                     .height(IntrinsicSize.Min)
             ) {
-                groups.drop(1).forEach { group ->
-                    key(group.id) {
-                        GroupSmallCard(
-                            group, { open(group.id) },
-                            Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                        )
+                row.forEach { section ->
+                    val modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                    when (section) {
+                        HomeSection.SCREEN_TIME -> today?.let {
+                            Box(modifier = Modifier.weight(1f)) {
+                                if (it.screenTimeMs > 0L) {
+                                    ScreenTimeCard(it) { navViewModel.openStats(StatsMetric.SCREEN_TIME) }
+                                } else {
+                                    ScreenTimeHint(it, numbers.reads, navViewModel)
+                                }
+                            }
+                        }
+
+                        HomeSection.UNLOCKS -> today?.unlocks?.let {
+                            NumberTile(
+                                it.toString(), null, stringResource(id = R.string.metric_unlocks), modifier
+                            ) { navViewModel.openStats(StatsMetric.UNLOCKS) }
+                        }
+
+                        HomeSection.REELS -> numbers.reels?.let {
+                            NumberTile(
+                                it.count.toString(), it.limit?.toString(),
+                                stringResource(id = R.string.metric_reels), modifier
+                            ) { navViewModel.openStats(StatsMetric.REELS) }
+                        }
+
+                        HomeSection.FIRST_GROUP -> Box(modifier = Modifier.weight(1f)) {
+                            val first = groups.firstOrNull()
+                            if (first == null) {
+                                EmptyGroupsCard(
+                                    onNewGroup = { navViewModel.openRoute(NavigationRoutes.NewRuleGroup) }
+                                )
+                            } else key(first.id) { GroupHeroCard(first, { open(first.id) }) }
+                        }
+
+                        HomeSection.NEXT_GROUPS -> nextGroups.forEach { group ->
+                            key(group.id) { GroupSmallCard(group, { open(group.id) }, modifier) }
+                        }
+
+                        HomeSection.PAUSE, HomeSection.BRAKE -> when {
+                            stopped -> StartButton(state, homeViewModel, modifier)
+                            section == HomeSection.PAUSE -> PauseButton(state, navViewModel, modifier)
+                            else -> BrakeButton(navViewModel, modifier)
+                        }
                     }
                 }
             }
         }
-        item { MomentButtons(state, homeViewModel, navViewModel, Modifier.padding(horizontal = PageMargin)) }
+        // holding a card opens the same; this is for whoever does not find that, or cannot do it
+        item(key = "edit") {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth()) {
+                TextButton(onClick = { editing = true }) {
+                    Text(
+                        text = stringResource(id = R.string.home_edit),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
     }
 }
+
+private val HomeSection.isMoment get() = this == HomeSection.PAUSE || this == HomeSection.BRAKE
 
 /**
  * Says whether Reclaim runs, and switches it on or off with one tap. A stop that the password or
@@ -241,9 +313,12 @@ private fun rememberRunToggle(state: DetoxDroidState, homeViewModel: HomeViewMod
     }
 }
 
-/** The screen time with where it went, and the unlocks and reels below it. */
+/** @param reads goes up with every return to the screen, when all of it is read again */
+private class TodayNumbers(val today: TodayOverview?, val reels: ReelsToday?, val reads: Int)
+
+/** The screen time with where it went, the unlocks and the reels; null until they are read. */
 @Composable
-private fun TodayNumbers(navViewModel: NavViewModel, modifier: Modifier = Modifier) {
+private fun rememberTodayNumbers(): TodayNumbers {
     // read again whenever the user returns to the screen, and only then: a lifecycle event on
     // the way out (pausing, stopping) is no reason to read the records
     val lifecycleState = LocalLifecycleOwner.current.lifecycle.observeAsState().value
@@ -255,39 +330,12 @@ private fun TodayNumbers(navViewModel: NavViewModel, modifier: Modifier = Modifi
     // starts from what the widget and the notification read last, so nothing jumps once the
     // numbers are in, then reads afresh off the main thread
     val cached = remember { ScreenTimeSurfaces.today?.let { TodayOverview.of(context, it) } }
-    val today by produceState(cached, resumes, groupsChanged) {
+    val today by produceState(cached, resumes) {
         value = withContext(Dispatchers.IO) { TodayOverview.read(context) } ?: value
     }
     val counting by ReelsSettings.counting.collectAsState()
     val reels = remember(resumes, counting, groupsChanged) { ReelsToday.read(context) }
-    // nothing read yet: better nothing than a hint that may turn out wrong a moment later
-    val current = today ?: return
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(PageGap)) {
-        if (current.screenTimeMs <= 0L) {
-            ScreenTimeHint(current, lifecycleState, navViewModel)
-        } else {
-            ScreenTimeCard(current) { navViewModel.openStats(StatsMetric.SCREEN_TIME) }
-        }
-        if (current.unlocks != null || reels != null) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(PageGap),
-                modifier = Modifier.height(IntrinsicSize.Min)
-            ) {
-                current.unlocks?.let {
-                    NumberTile(
-                        it.toString(), null, stringResource(id = R.string.metric_unlocks),
-                        Modifier.weight(1f)
-                    ) { navViewModel.openStats(StatsMetric.UNLOCKS) }
-                }
-                reels?.let { today ->
-                    NumberTile(
-                        today.count.toString(), today.limit?.toString(),
-                        stringResource(id = R.string.metric_reels), Modifier.weight(1f)
-                    ) { navViewModel.openStats(StatsMetric.REELS) }
-                }
-            }
-        }
-    }
+    return TodayNumbers(today, reels, resumes)
 }
 
 @Composable
@@ -312,7 +360,7 @@ private fun NumberTile(number: String, of: String?, label: String, modifier: Mod
     }
 }
 
-/** Today's total, against yesterday at this time, over a bar of the groups it went to. */
+/** Today's total, against yesterday at this time, over a bar of the apps it went to. */
 @Composable
 private fun ScreenTimeCard(today: TodayOverview, onClick: () -> Unit) {
     val context = LocalContext.current
@@ -379,57 +427,47 @@ internal fun vsYesterdayText(context: android.content.Context, differenceMs: Lon
     )
 }
 
-/**
- * Pause and brake, one tap away. While Reclaim is stopped neither would do anything, so the way to
- * start it takes their place.
- */
 @Composable
-private fun MomentButtons(
-    state: DetoxDroidState, homeViewModel: HomeViewModel, navViewModel: NavViewModel, modifier: Modifier
-) {
+private fun StartButton(state: DetoxDroidState, homeViewModel: HomeViewModel, modifier: Modifier) = PillButton(
+    text = stringResource(id = R.string.home_start), onClick = rememberRunToggle(state, homeViewModel),
+    color = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary,
+    minHeight = 58.dp, modifier = modifier
+) { Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(22.dp)) }
+
+@Composable
+private fun PauseButton(state: DetoxDroidState, navViewModel: NavViewModel, modifier: Modifier) {
     val context = LocalContext.current
-    val scheme = MaterialTheme.colorScheme
-    if (state == DetoxDroidState.Inactive) {
-        PillButton(
-            text = stringResource(id = R.string.home_start), onClick = rememberRunToggle(state, homeViewModel),
-            color = scheme.primary, contentColor = scheme.onPrimary, minHeight = 58.dp,
-            modifier = modifier.fillMaxWidth()
-        ) { Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(22.dp)) }
-        return
-    }
+    PillButton(
+        text = stringResource(
+            id = if (state == DetoxDroidState.Paused) R.string.app_notification_action_resume
+            else R.string.app_notification_action_pause
+        ),
+        onClick = {
+            // a pause that is switched off has its switch on its own page
+            if (PauseButtonFeature.isActivated) PauseButtonFeature.togglePause(context)
+            else navViewModel.openRoute(NavigationRoutes.ManageFeature(PauseButtonFeature.id))
+        },
+        color = MaterialTheme.colorScheme.inverseSurface,
+        contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+        minHeight = 56.dp, modifier = modifier
+    )
+}
+
+@Composable
+private fun BrakeButton(navViewModel: NavViewModel, modifier: Modifier) {
     val brakeToken by EmergencyBrakeFeature.stateToken.collectAsState()
     val braking = remember(brakeToken) { EmergencyBrakeFeature.isBraking() }
     var pullingBrake by rememberSaveable { mutableStateOf(false) }
-    Row(horizontalArrangement = Arrangement.spacedBy(PageGap), modifier = modifier.height(IntrinsicSize.Min)) {
-        PillButton(
-            text = stringResource(
-                id = if (state == DetoxDroidState.Paused) R.string.app_notification_action_resume
-                else R.string.app_notification_action_pause
-            ),
-            onClick = {
-                // a pause that is switched off has its switch on its own page
-                if (PauseButtonFeature.isActivated) PauseButtonFeature.togglePause(context)
-                else navViewModel.openRoute(NavigationRoutes.ManageFeature(PauseButtonFeature.id))
-            },
-            color = scheme.inverseSurface, contentColor = scheme.inverseOnSurface, minHeight = 56.dp,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-        )
-        PillButton(
-            text = stringResource(id = if (braking) R.string.home_brake_on else R.string.feature_brake),
-            onClick = {
-                if (EmergencyBrakeFeature.isActivated && !braking) pullingBrake = true
-                else navViewModel.openRoute(NavigationRoutes.ManageFeature(EmergencyBrakeFeature.id))
-            },
-            color = if (braking) MaterialTheme.reclaim.lock else MaterialTheme.reclaim.tile,
-            contentColor = if (braking) MaterialTheme.reclaim.onLock else scheme.onSurface,
-            minHeight = 56.dp,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-        )
-    }
+    PillButton(
+        text = stringResource(id = if (braking) R.string.home_brake_on else R.string.feature_brake),
+        onClick = {
+            if (EmergencyBrakeFeature.isActivated && !braking) pullingBrake = true
+            else navViewModel.openRoute(NavigationRoutes.ManageFeature(EmergencyBrakeFeature.id))
+        },
+        color = if (braking) MaterialTheme.reclaim.lock else MaterialTheme.reclaim.tile,
+        contentColor = if (braking) MaterialTheme.reclaim.onLock else MaterialTheme.colorScheme.onSurface,
+        minHeight = 56.dp, modifier = modifier
+    )
     if (pullingBrake) {
         BrakeSheet(
             onSettings = {

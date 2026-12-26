@@ -58,7 +58,24 @@ val TileShape = RoundedCornerShape(28.dp)
 
 /** The head of a tab: its name, large, and at the end the one thing that belongs next to it. */
 @Composable
-fun PageHeader(title: String, modifier: Modifier = Modifier, end: @Composable RowScope.() -> Unit = {}) {
+fun PageHeader(title: String, modifier: Modifier = Modifier, end: @Composable RowScope.() -> Unit = {}) =
+    PageHeader(
+        title = {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.headlineLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        },
+        modifier = modifier, end = end
+    )
+
+/** [PageHeader] with something other than text for a title. */
+@Composable
+fun PageHeader(
+    title: @Composable () -> Unit, modifier: Modifier = Modifier, end: @Composable RowScope.() -> Unit = {}
+) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -68,15 +85,11 @@ fun PageHeader(title: String, modifier: Modifier = Modifier, end: @Composable Ro
             .padding(start = 6.dp, top = 12.dp, bottom = 6.dp)
             .heightIn(min = 48.dp)
     ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.headlineLarge,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+        Box(
             modifier = Modifier
                 .weight(1f)
                 .semantics { heading() }
-        )
+        ) { title() }
         end()
     }
 }

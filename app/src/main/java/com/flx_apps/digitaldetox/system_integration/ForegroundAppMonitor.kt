@@ -201,8 +201,17 @@ class ForegroundAppMonitor(
      * What was read beats a switch that is still settling: when it is the app already in front, the
      * switch is dropped.
      */
-    fun publishNow(packageName: String, isFullScreen: Boolean, nowMs: Long): ForegroundDecision {
-        val signal = WindowSignal(packageName, "", isFullScreen)
+    fun publishNow(packageName: String, isFullScreen: Boolean, nowMs: Long): ForegroundDecision =
+        publishNow(WindowSignal(packageName, "", isFullScreen), nowMs)
+
+    /**
+     * [publishNow] for a screen of our own that said itself that it is in front. The package alone
+     * would be taken for one of our overlays, see [isOwnOverlayWindow].
+     */
+    fun publishOwnScreen(nowMs: Long): ForegroundDecision =
+        publishNow(WindowSignal(ownPackageName, "$ownCodePackage.", isFullScreen = true), nowMs)
+
+    private fun publishNow(signal: WindowSignal, nowMs: Long): ForegroundDecision {
         if (isTransient(signal)) return ForegroundDecision.Unchanged
         if (signal.packageName == currentPackage && !isFullScreenUpgrade(signal)) {
             pending = null

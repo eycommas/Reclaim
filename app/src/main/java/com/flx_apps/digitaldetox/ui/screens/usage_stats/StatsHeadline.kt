@@ -8,6 +8,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -30,11 +31,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.flx_apps.digitaldetox.R
@@ -66,7 +69,7 @@ enum class StatsMetric(@StringRes val label: Int, @StringRes val shortLabel: Int
 private const val MAX_DAY_BARS = 45
 
 /** One bar: an hour of today, a day, or the average day of a week. */
-private class Bar(val value: Long, val name: String, /** The day a tap on it leads to. */ val day: LocalDate? = null)
+internal class Bar(val value: Long, val name: String, /** The day a tap on it leads to. */ val day: LocalDate? = null)
 
 private class Headline(
     val bars: List<Bar>,
@@ -172,57 +175,84 @@ fun StatsHeadline(
         headline.bars.indexOfFirst { it.day == state.selectedDay }.takeIf { it >= 0 }
     } else pickedBar
     val bar = picked?.let { headline.bars.getOrNull(it) }
-    val onCard = MaterialTheme.colorScheme.onPrimary
     val isToday = state.timeFrame == TimeFrame.TODAY
-    Tile(
-        color = MaterialTheme.colorScheme.primary, contentColor = onCard,
-        contentPadding = PaddingValues(start = 22.dp, end = 22.dp, top = 18.dp, bottom = 16.dp)
+    StatsPageCard(
+        title = when {
+            bar != null -> bar.name
+            isToday -> stringResource(id = metric.label)
+            else -> stringResource(id = R.string.usageStats_perDay, stringResource(id = metric.label))
+        },
+        number = valueText(context, metric, bar?.value ?: headline.number),
+        note = if (bar == null) comparison(context, state, metric) else null
     ) {
-        Text(
-            text = when {
-                bar != null -> bar.name
-                isToday -> stringResource(id = metric.label)
-                else -> stringResource(id = R.string.usageStats_perDay, stringResource(id = metric.label))
-            },
-            style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis
-        )
-        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(
-                text = numberText(valueText(context, metric, bar?.value ?: headline.number)),
-                style = numberStyle(cappedSp(44f)), maxLines = 1
-            )
-            val note = if (bar == null) comparison(context, state, metric) else null
-            Text(
-                text = note.orEmpty(), style = MaterialTheme.typography.bodyMedium,
-                textAlign = TextAlign.End, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(bottom = 6.dp)
-            )
-        }
         Bars(
-            headline = headline, picked = picked,
+            values = headline.bars.map { it.value }, strong = headline.current, picked = picked,
             description = stringResource(id = metric.label),
             onPick = { index ->
                 val day = headline.bars[index].day
                 if (day != null) onDaySelected(if (state.selectedDay == day) null else day)
                 else pickedBar = if (pickedBar == index) null else index
-            }
+            },
+            modifier = Modifier.weight(1f)
         )
-        Row(
-            horizontalArrangement = if (headline.axisPerBar) Arrangement.Start else Arrangement.SpaceBetween,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 8.dp)
-        ) {
-            headline.axis.forEach { name ->
+        BarAxis(names = headline.axis, perBar = headline.axisPerBar)
+    }
+}
+
+/** The card all numbers of the statistics page share: a line on what it is, and the number large. */
+@Composable
+internal fun StatsPageCard(
+    title: String,
+    number: String? = null,
+    note: String? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Tile(
+        color = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary,
+        contentPadding = PaddingValues(start = 22.dp, end = 22.dp, top = 18.dp, bottom = 16.dp),
+        modifier = Modifier.height(statsCardHeight())
+    ) {
+        Text(
+            text = title, style = MaterialTheme.typography.bodyMedium,
+            maxLines = 1, overflow = TextOverflow.Ellipsis
+        )
+        if (number != null) {
+            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(text = numberText(number), style = numberStyle(cappedSp(44f)), maxLines = 1)
                 Text(
-                    text = name, style = MaterialTheme.typography.labelMedium, maxLines = 1,
-                    textAlign = TextAlign.Center,
-                    modifier = if (headline.axisPerBar) Modifier.weight(1f) else Modifier
+                    text = note.orEmpty(), style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.End, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(bottom = 6.dp)
                 )
             }
         }
+        content()
+    }
+}
+
+/** One height for all of them, so nothing below moves while they are swiped through. */
+@Composable
+private fun statsCardHeight(): Dp = with(LocalDensity.current) {
+    val texts = 21.sp.toDp() + 18.sp.toDp() + maxOf(cappedSp(42f).toDp(), 42.sp.toDp() + 6.dp)
+    texts + 18.dp + 16.dp + 14.dp + 116.dp + 8.dp
+}
+
+/** What the bars stand for: a name below each, or a few spread over the width. */
+@Composable
+internal fun BarAxis(names: List<String>, perBar: Boolean) = Row(
+    horizontalArrangement = if (perBar) Arrangement.Start else Arrangement.SpaceBetween,
+    modifier = Modifier
+        .fillMaxWidth()
+        .padding(top = 8.dp)
+) {
+    names.forEach { name ->
+        Text(
+            text = name, style = MaterialTheme.typography.labelMedium, maxLines = 1,
+            textAlign = TextAlign.Center,
+            modifier = if (perBar) Modifier.weight(1f) else Modifier
+        )
     }
 }
 
@@ -256,26 +286,28 @@ private fun comparison(context: Context, state: UsageStatsUiState, metric: Stats
     }
 }
 
+/** Flat bars; the [picked] one stands out, or [strong] while none is. */
 @Composable
-private fun Bars(headline: Headline, picked: Int?, description: String, onPick: (Int) -> Unit) {
+internal fun Bars(
+    values: List<Long>, strong: Int, picked: Int?, description: String, onPick: (Int) -> Unit, modifier: Modifier
+) {
     val color = MaterialTheme.colorScheme.onPrimary
-    val count = headline.bars.size
+    val count = values.size
     if (count == 0) return
-    val max = headline.bars.maxOf { it.value }.coerceAtLeast(1L)
+    val max = values.max().coerceAtLeast(1L)
     val grown = remember { Animatable(0f) }
     // on new values only: a refresh that finds the same numbers leaves the bars standing
-    LaunchedEffect(headline.bars.map { it.value }) {
+    LaunchedEffect(values) {
         grown.snapTo(0f)
         grown.animateTo(1f, tween(durationMillis = 500, easing = FastOutSlowInEasing))
     }
-    val strong = picked ?: headline.current
+    val bright = picked ?: strong
     Canvas(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(top = 14.dp)
-            .height(120.dp)
             .semantics { contentDescription = description }
-            .pointerInput(headline) {
+            .pointerInput(values, onPick) {
                 detectTapGestures { tap ->
                     onPick((tap.x / size.width * count).toInt().coerceIn(0, count - 1))
                 }
@@ -285,25 +317,28 @@ private fun Bars(headline: Headline, picked: Int?, description: String, onPick: 
         val width = (size.width - gap * (count - 1)) / count
         val radius = CornerRadius(minOf(width / 2f, 12.dp.toPx()))
         val stub = 4.dp.toPx()
-        headline.bars.forEachIndexed { index, bar ->
-            val height = if (bar.value <= 0L) stub
-            else (size.height * bar.value / max * grown.value).coerceAtLeast(stub * 1.5f)
+        values.forEachIndexed { index, value ->
+            val height = if (value <= 0L) stub
+            else (size.height * value / max * grown.value).coerceAtLeast(stub * 1.5f)
             drawRoundRect(
                 color = color,
                 topLeft = Offset(index * (width + gap), size.height - height),
                 size = Size(width, height),
                 cornerRadius = radius,
-                alpha = if (index == picked) 1f else if (bar.value <= 0L) 0.28f else if (index == strong) 1f else 0.6f
+                alpha = if (index == picked) 1f else if (value <= 0L) 0.28f else if (index == bright) 1f else 0.6f
             )
         }
     }
 }
 
-/** The three numbers of the period, each of which puts its chart on the card above. */
+/**
+ * The three numbers of the period, each of which puts its chart on the card above.
+ * @param selected the one that is up there; null while the card shows something else
+ */
 @Composable
 fun MetricTiles(
     state: UsageStatsUiState,
-    selected: StatsMetric,
+    selected: StatsMetric?,
     metrics: List<StatsMetric>,
     onSelected: (StatsMetric) -> Unit,
 ) {

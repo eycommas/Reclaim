@@ -193,4 +193,20 @@ class ForegroundAppMonitorTest {
             monitor.onWindow(window("com.instagram.android"), nowMs = 10_000)
         )
     }
+
+    @Test
+    fun ourOwnScreenIsInFrontAsSoonAsItSaysSo() {
+        // published under an id of its own, as Reclaim is
+        val monitor = ForegroundAppMonitor("com.reclaimapp", settleWindowMs = 300L, ownCodePackage = own)
+        // a bubble of another package took the front, and an app is still settling
+        monitor.onWindow(window("com.example.bubble"), nowMs = 1_000)
+        monitor.onWindow(window("com.instagram.android"), nowMs = 1_100)
+        assertEquals(
+            ForegroundDecision.Changed("com.reclaimapp", true), monitor.publishOwnScreen(nowMs = 1_150)
+        )
+        // the switch that was settling is off the table, and saying it twice changes nothing
+        assertEquals(null, monitor.settle(nowMs = 1_400))
+        assertEquals(ForegroundDecision.Unchanged, monitor.publishOwnScreen(nowMs = 2_000))
+        assertEquals("com.reclaimapp", monitor.currentPackage)
+    }
 }

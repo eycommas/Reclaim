@@ -1,15 +1,7 @@
 ## What's new in this build
 
-**A new design.** Reclaim now has four pages behind a bar at the bottom, a typeface of its own and flat, colored cards. Everything it could do before is still there, and your groups and settings stay as they are. All palettes, icons, the dark theme and pure black work with it.
-
-- **Today.** Your screen time with the groups it went to, unlocks and reels, and the three groups that run out first. A card is filled as high as the time that is left. Tap "Running" to stop Reclaim. Pause and the brake are one tap away once they are switched on.
-- **Groups.** Each bar shows what is used, the time left in color, the time left in gray and the lock at the end, with the minutes until both.
-- **A group's page.** One row per step. A tap opens its switch, its value and its finer settings. "Edit" shows the whole rule as one sentence.
-- **Statistics.** One large number with its chart: screen time, unlocks or reels. Choose today, 7, 14 or 30 days, this month, 3 months or any range. The other charts are further down, under "More details".
-- **Settings.** The look, the features that belong to no single group, reliability, backups and updates in one place.
-
-**Also changed**
-
-- "Less than yesterday" now compares with yesterday at the same time of day, not with the whole day.
-- The daily average leaves out days Reclaim has no record of.
-- Bug report logs are named after Reclaim.
+- **The first page is yours.** Hold any card, or tap "Edit home page" at the bottom, to drag its parts into your order and hide what you do not need. It is part of your backups.
+- **Statistics to swipe through.** What used to sit under "More details" is now on cards next to the screen time: opens and unlocks by hour, weekdays, categories, reels by app, what Reclaim held back, distance and scrolling.
+- **The screen time card names apps**, the ones the time went to, instead of groups.
+- **Reclaim no longer turns gray itself.** A bubble or a panel of another app over Reclaim, or a quick switch, could leave the screen gray and a group's time running until the next app switch. Reclaim now knows for certain when its own screen is in front.
+- The name at the top in a typeface of its own, and the droid under Settings in the colors of your theme.

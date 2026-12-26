@@ -296,6 +296,10 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
     fun reevaluateForegroundApp(retry: Boolean = false) {
         mainHandler.removeCallbacks(reevaluateAgain)
         EmergencyBrakeFeature.settle(this)
+        if (OwnScreen.isInFront) {
+            onOwnScreen()
+            return
+        }
         val packageName = kotlin.runCatching { rootInActiveWindow?.packageName?.toString() }
             .onFailure { Timber.w(it, "Could not read the foreground app") }
             .getOrNull().orEmpty()
@@ -313,6 +317,20 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
     }
 
     private val reevaluateAgain = Runnable { reevaluateForegroundApp() }
+
+    /**
+     * Reclaim's own screen came to the front, and says so itself rather than through a window
+     * event, see [OwnScreen]. Whatever was taken to be in front until now is not.
+     */
+    fun onOwnScreen() {
+        // after the activity is done resuming, which this must not hold up
+        mainHandler.post {
+            if (!OwnScreen.isInFront) return@post
+            val decision = foregroundAppMonitor.publishOwnScreen(SystemClock.uptimeMillis())
+            mainHandler.removeCallbacks(settleForegroundApp)
+            if (decision is ForegroundDecision.Changed) dispatchForegroundApp(decision)
+        }
+    }
 
     /**
      * The launcher passes through the foreground on the way from one app to the next under gesture
@@ -530,7 +548,7 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
         DisableAppsFeature.watchesFocus() || RuleGroups.enabled().isNotEmpty()
 
     private fun judgeFocusedApp() {
-        if (!watchesFocus()) return
+        if (!watchesFocus() || OwnScreen.isInFront) return
         val app = focusedApp() ?: return
         if (app == packageName) return
         if (app != foregroundAppMonitor.currentPackage && foregroundAppMonitor.mayPublishFocused(app)) {
@@ -655,6 +673,11 @@ open class DetoxDroidAccessibilityService : AccessibilityService() {
         // caught here. Before the monitor hears of the new window: releasing the brake re-evaluates
         // the app that was in front, and the new one then arrives once, with its own event.
         EmergencyBrakeFeature.settle(this)
+        if (accessibilityEvent.packageName?.toString() != packageName && OwnScreen.isInFront) {
+            // a bubble or a panel over Reclaim's own screen, which is still the one in use
+            Timber.d("%s opened a window over Reclaim, ignored", accessibilityEvent.packageName)
+            return
+        }
         val signal = WindowSignal(
             packageName = accessibilityEvent.packageName?.toString().orEmpty(),
             className = accessibilityEvent.className?.toString().orEmpty(),

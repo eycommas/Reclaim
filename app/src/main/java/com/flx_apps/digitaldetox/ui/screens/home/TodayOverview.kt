@@ -6,7 +6,6 @@ import com.flx_apps.digitaldetox.reels.ReelsStore
 import com.flx_apps.digitaldetox.rules.RuleGroups
 import com.flx_apps.digitaldetox.system_integration.TodaySummary
 import com.flx_apps.digitaldetox.system_integration.UsageStatsProvider
-import com.flx_apps.digitaldetox.ui.screens.rule_groups.GroupTexts
 import com.flx_apps.digitaldetox.ui.screens.usage_stats.UsageExclusions
 import com.flx_apps.digitaldetox.util.UsageAccessUtil
 import com.flx_apps.digitaldetox.util.appLabel
@@ -46,23 +45,13 @@ class TodayOverview(
             leftOutMs = summary.leftOutMs,
         )
 
-        /**
-         * The user's own groups first, as that is how they think of their apps; an app in several
-         * counts for the first. Without a group in use today, the most used apps stand in.
-         */
-        private fun partsOf(context: Context, summary: TodaySummary): List<Part> {
-            val remaining = summary.screenTimeByPackage.toMutableMap()
-            // a group of named apps says more about an app than one of everything but a few
-            val groups = RuleGroups.enabled().sortedBy { !it.canHoldBackApps }.mapNotNull { group ->
-                val apps = remaining.keys.filter { group.appliesTo(it) }
-                val timeMs = apps.sumOf { remaining.remove(it) ?: 0L }
-                if (timeMs < 60_000L) null else Part(GroupTexts.name(context, group), timeMs)
-            }
-            val parts = groups.ifEmpty {
-                summary.topApps.map { Part(context.appLabel(it.packageName), it.screenTimeMs) }
-            }
-            return parts.sortedByDescending { it.timeMs }.take(PARTS)
-        }
+        /** The most used apps. One under a minute would be a sliver with no time to show for it. */
+        private fun partsOf(context: Context, summary: TodaySummary): List<Part> =
+            summary.screenTimeByPackage.entries
+                .filter { it.value >= 60_000L }
+                .sortedByDescending { it.value }
+                .take(PARTS)
+                .map { Part(context.appLabel(it.key), it.value) }
 
         /** Yesterday's screen time up to this time of day, counted by today's rules. */
         fun yesterdayByNow(context: Context): Long? {

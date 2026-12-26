@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.FilterList
@@ -39,6 +40,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -58,12 +60,12 @@ import com.flx_apps.digitaldetox.ui.widgets.PageHeader
 import com.flx_apps.digitaldetox.ui.widgets.PageMargin
 import com.flx_apps.digitaldetox.ui.widgets.SegmentSwitch
 import com.flx_apps.digitaldetox.ui.widgets.Tile
-import com.flx_apps.digitaldetox.ui.widgets.TileHeading
 import com.flx_apps.digitaldetox.ui.widgets.apps.AppListTab
 import com.flx_apps.digitaldetox.util.NavigationUtil
 import com.flx_apps.digitaldetox.util.RestrictedSettingsUtil
 import com.flx_apps.digitaldetox.util.UsageAccessUtil
 import dev.olshevski.navigation.reimagined.hilt.hiltViewModel
+import kotlinx.coroutines.launch
 
 /** How many apps or websites the most-used list shows before "Show more". */
 internal const val TOP_ITEMS_PREVIEW_COUNT = 10
@@ -74,7 +76,7 @@ private enum class TopAppsSort(val labelRes: Int, val value: RowValue) {
     SCROLL_INTENSITY(R.string.usageStats_sort_scrollIntensity, RowValue.SCROLLING)
 }
 
-/** The statistics page: one number large with its chart, the apps behind it, and the details. */
+/** The statistics page: cards to swipe through, one number large on each, and the apps behind them. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StatsTab(
@@ -152,6 +154,9 @@ fun StatsTab(
         if (hasReelsPage(reelsInPeriod)) add(StatsMetric.REELS)
     }
     val metric = navViewModel.statsMetric.takeIf { it in metrics } ?: StatsMetric.SCREEN_TIME
+    val pages = statsPages(state, reelsInPeriod)
+    val pagerState = rememberPagerState(pageCount = { pages.size })
+    val scope = rememberCoroutineScope()
 
     Box(modifier = Modifier.fillMaxSize()) {
         PullToRefreshBox(
@@ -185,12 +190,20 @@ fun StatsTab(
                     )
                 }
                 item {
-                    StatsHeadline(state = state, metric = metric, onDaySelected = { viewModel.selectDay(it) })
+                    StatsPager(
+                        pages = pages, pagerState = pagerState, state = state, metric = metric,
+                        reelsInPeriod = reelsInPeriod,
+                        onDaySelected = { viewModel.selectDay(it) },
+                        onHourlyRateChanged = { viewModel.setHourlyRate(it) }
+                    )
                 }
                 if (metrics.size > 1) item {
                     MetricTiles(
-                        state = state, selected = metric, metrics = metrics,
-                        onSelected = { navViewModel.statsMetric = it }
+                        state = state, selected = metric.takeIf { pagerState.currentPage == 0 }, metrics = metrics,
+                        onSelected = {
+                            navViewModel.statsMetric = it
+                            scope.launch { pagerState.animateScrollToPage(0) }
+                        }
                     )
                 }
 
@@ -350,14 +363,6 @@ fun StatsTab(
                             }
                         }
                     }
-                }
-
-                item { TileHeading(stringResource(id = R.string.usageStats_details)) }
-                item {
-                    TrendsCarousel(
-                        state = state,
-                        onHourlyRateChanged = { viewModel.setHourlyRate(it) }
-                    )
                 }
             }
         }

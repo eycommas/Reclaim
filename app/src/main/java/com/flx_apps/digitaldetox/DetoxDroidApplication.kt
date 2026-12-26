@@ -20,6 +20,7 @@ import com.flx_apps.digitaldetox.premium.PremiumSupport
 import com.flx_apps.digitaldetox.system_integration.AccessibilityGuard
 import com.flx_apps.digitaldetox.system_integration.AccessibilityServiceController
 import com.flx_apps.digitaldetox.system_integration.ForceStopRecovery
+import com.flx_apps.digitaldetox.system_integration.OwnScreen
 import com.flx_apps.digitaldetox.system_integration.ScreenTimeSurfaces
 import com.flx_apps.digitaldetox.updates.UpdateChecker
 import com.flx_apps.digitaldetox.util.DebugLog
@@ -105,6 +106,7 @@ class DetoxDroidApplication : Application(), Configuration.Provider {
         // single-process) and double-schedule WorkManager.
         if (!isMainProcess()) return
 
+        OwnScreen.startWatching(this)
         // anchors the clock the waits run on before the date settings can be reached; without it
         // a date set forward right after a reboot would count until the first brake or recovery
         TrustedClock.sync()

@@ -50,6 +50,8 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -70,6 +72,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import com.flx_apps.digitaldetox.R
+import com.flx_apps.digitaldetox.ui.theme.isAppInDarkTheme
+import com.flx_apps.digitaldetox.ui.theme.mix
 import com.flx_apps.digitaldetox.ui.widgets.InterventionPrimaryButton
 import com.flx_apps.digitaldetox.ui.widgets.InterventionScreen
 import com.flx_apps.digitaldetox.ui.widgets.InterventionSecondaryButton
@@ -242,6 +246,7 @@ internal fun SleepyDroid(state: SleepyDroidState, modifier: Modifier = Modifier)
     val antennaRight = painterResource(id = R.drawable.droid_antenna_right)
     val eyeLeftClosed = painterResource(id = R.drawable.droid_eye_left_closed)
     val eyeRightClosed = painterResource(id = R.drawable.droid_eye_right_closed)
+    val colors = droidColors()
 
     Box(modifier = modifier.height(DROID_SIZE)) {
         Canvas(
@@ -281,14 +286,14 @@ internal fun SleepyDroid(state: SleepyDroidState, modifier: Modifier = Modifier)
             ) {
                 // the antennas swing in opposite directions, so they twitch as a pair
                 rotate(antennaTwitch.value, pivot = LEFT_ANTENNA_PIVOT * unit) {
-                    with(antennaLeft) { draw(size) }
+                    with(antennaLeft) { draw(size, colorFilter = colors.filter) }
                 }
                 rotate(-antennaTwitch.value, pivot = RIGHT_ANTENNA_PIVOT * unit) {
-                    with(antennaRight) { draw(size) }
+                    with(antennaRight) { draw(size, colorFilter = colors.filter) }
                 }
-                with(body) { draw(size) }
-                drawEye(eyeLeftClosed, LEFT_EYE_CENTER * unit, leftEyeOpen, eyeSize, unit)
-                drawEye(eyeRightClosed, RIGHT_EYE_CENTER * unit, rightEyeOpen, eyeSize, unit)
+                with(body) { draw(size, colorFilter = colors.filter) }
+                drawEye(eyeLeftClosed, LEFT_EYE_CENTER * unit, leftEyeOpen, eyeSize, unit, colors)
+                drawEye(eyeRightClosed, RIGHT_EYE_CENTER * unit, rightEyeOpen, eyeSize, unit, colors)
             }
         }
         AnimatedVisibility(
@@ -318,21 +323,21 @@ internal fun SleepyDroid(state: SleepyDroidState, modifier: Modifier = Modifier)
  * oval grows from its middle, and the glint comes last.
  */
 private fun DrawScope.drawEye(
-    closed: Painter, center: Offset, openness: Float, eyeSize: Float, unit: Float
+    closed: Painter, center: Offset, openness: Float, eyeSize: Float, unit: Float, colors: DroidColors
 ) {
     val closedAlpha = (1f - openness / 0.4f).coerceIn(0f, 1f)
-    if (closedAlpha > 0f) with(closed) { draw(size, alpha = closedAlpha) }
+    if (closedAlpha > 0f) with(closed) { draw(size, alpha = closedAlpha, colorFilter = colors.filter) }
     if (openness <= 0f) return
     val radiusX = EYE_RADIUS_X * unit * eyeSize
     val radiusY = EYE_RADIUS_Y * unit * eyeSize * openness
     drawOval(
-        color = DROID_INK,
+        color = colors.ink,
         topLeft = Offset(center.x - radiusX, center.y - radiusY),
         size = Size(radiusX * 2, radiusY * 2)
     )
     if (openness > 0.7f) {
         drawCircle(
-            color = DROID_SHINE,
+            color = colors.shine,
             radius = GLINT_RADIUS * unit * eyeSize,
             center = Offset(center.x - radiusX * 0.35f, center.y - radiusY * 0.4f),
             alpha = (openness - 0.7f) / 0.3f
@@ -489,5 +494,37 @@ private val RIGHT_EYE_CENTER = Offset(326f, 414f)
 private const val EYE_RADIUS_X = 15f
 private const val EYE_RADIUS_Y = 19f
 private const val GLINT_RADIUS = 4.2f
-private val DROID_INK = Color(0xFF4D4D4D)
-private val DROID_SHINE = Color(0xFFF2F2F2)
+// the darkest and the lightest gray the drawables are made of
+private const val INK_GRAY = 0x4D / 255f
+private const val SHINE_GRAY = 0xF2 / 255f
+
+/** The droid in the theme's color: its grays run from [ink] to [shine] instead. */
+private class DroidColors(val ink: Color, val shine: Color) {
+    val filter = ColorFilter.colorMatrix(
+        ColorMatrix(
+            floatArrayOf(
+                *channel(ink.red, shine.red), *channel(ink.green, shine.green), *channel(ink.blue, shine.blue),
+                0f, 0f, 0f, 1f, 0f
+            )
+        )
+    )
+
+    /** A row of the matrix that takes a gray, read off its red, to a place between two values. */
+    private fun channel(from: Float, to: Float): FloatArray {
+        val slope = (to - from) / (SHINE_GRAY - INK_GRAY)
+        return floatArrayOf(slope, 0f, 0f, 0f, (from - INK_GRAY * slope) * 255f)
+    }
+}
+
+@Composable
+private fun droidColors(): DroidColors {
+    val primary = MaterialTheme.colorScheme.primary
+    val dark = isAppInDarkTheme()
+    return remember(primary, dark) {
+        // a dark theme's primary is light already, so the outline has further to go
+        DroidColors(
+            ink = mix(primary, Color.Black, if (dark) 0.72f else 0.4f),
+            shine = mix(primary, Color.White, if (dark) 0.4f else 0.72f)
+        )
+    }
+}
