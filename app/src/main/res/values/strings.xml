@@ -1393,4 +1393,7 @@
     <string name="stats_mostAround">most around %s</string>
     <string name="stats_mostOn">most on %s</string>
     <string name="stats_unlocksByHour">Screen unlocks by hour</string>
+    <string name="home_zone_numbers">Today\'s numbers</string>
+    <string name="home_zone_groups">Groups and buttons</string>
+    <string name="about_slogan">Use your phone instead of letting it use you.</string>
 </resources>

@@ -4,9 +4,11 @@ import android.app.Activity
 import android.widget.Toast
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -18,7 +20,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -39,12 +43,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.flx_apps.digitaldetox.BuildConfig
@@ -66,13 +74,17 @@ import com.flx_apps.digitaldetox.ui.screens.onboarding.OnboardingState
 import com.flx_apps.digitaldetox.ui.theme.AppearanceSettings
 import com.flx_apps.digitaldetox.ui.theme.appIconPainter
 import com.flx_apps.digitaldetox.ui.theme.reclaim
+import com.flx_apps.digitaldetox.ui.widgets.PageBlockShape
 import com.flx_apps.digitaldetox.ui.widgets.PageGap
-import com.flx_apps.digitaldetox.ui.widgets.PageHeader
 import com.flx_apps.digitaldetox.ui.widgets.PageMargin
 import com.flx_apps.digitaldetox.ui.widgets.SegmentSwitch
+import com.flx_apps.digitaldetox.ui.widgets.StatusBarIconsOn
+import com.flx_apps.digitaldetox.ui.widgets.StatusBarStrip
 import com.flx_apps.digitaldetox.ui.widgets.Tile
 import com.flx_apps.digitaldetox.ui.widgets.TileHeading
 import com.flx_apps.digitaldetox.ui.widgets.Wordmark
+import com.flx_apps.digitaldetox.ui.widgets.WordmarkAcross
+import com.flx_apps.digitaldetox.ui.widgets.isBlockAtTop
 import com.flx_apps.digitaldetox.ui.widgets.labelRes
 import com.flx_apps.digitaldetox.updates.UpdateChecker
 import com.flx_apps.digitaldetox.util.DebugLog
@@ -90,25 +102,28 @@ internal fun SettingsTab(
 ) {
     val activity = LocalActivity.current
     val versionTaps = remember(activity) { VersionTapCountdown(activity) }
+    val listState = rememberLazyListState()
+    val margin = Modifier.padding(horizontal = PageMargin)
+    val tones = reclaimBlockTones()
     LazyColumn(
-        contentPadding = PaddingValues(start = PageMargin, end = PageMargin, bottom = 12.dp),
+        state = listState,
+        contentPadding = PaddingValues(bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(PageGap),
         modifier = Modifier.fillMaxSize()
     ) {
-        item { PageHeader(stringResource(id = R.string.tab_settings)) }
-        item { ReclaimTile(versionTaps) }
-        item { TileHeading(stringResource(id = R.string.settings_section_look)) }
+        item { ReclaimBlock(tones, versionTaps) }
+        item { TileHeading(stringResource(id = R.string.settings_section_look), margin) }
         item {
-            RowsTile {
+            RowsTile(margin) {
                 ThemeTile()
                 PureBlackTile()
                 PaletteTile()
                 AppIconTile()
             }
         }
-        item { TileHeading(stringResource(id = R.string.settings_section_features)) }
+        item { TileHeading(stringResource(id = R.string.settings_section_features), margin) }
         item {
-            RowsTile {
+            RowsTile(margin) {
                 // the step features are switched on and off by the groups and reached from them
                 FeaturesProvider.featureList
                     .filter { feature -> Step.entries.none { it.feature == feature } }
@@ -122,12 +137,12 @@ internal fun SettingsTab(
                     }
             }
         }
-        item { TileHeading(stringResource(id = R.string.settings_section_reliability)) }
-        item { RowsTile { ReliabilityTiles() } }
-        item { TileHeading(stringResource(id = R.string.about_section_backup)) }
-        item { RowsTile { ConfigBackupTiles() } }
-        item { TileHeading(stringResource(id = R.string.settings_section_project)) }
-        item { RowsTile { ProjectTiles(navViewModel) } }
+        item { TileHeading(stringResource(id = R.string.settings_section_reliability), margin) }
+        item { RowsTile(margin) { ReliabilityTiles() } }
+        item { TileHeading(stringResource(id = R.string.about_section_backup), margin) }
+        item { RowsTile(margin) { ConfigBackupTiles() } }
+        item { TileHeading(stringResource(id = R.string.settings_section_project), margin) }
+        item { RowsTile(margin) { ProjectTiles(navViewModel) } }
         item {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
                 SleepyDroid(
@@ -143,41 +158,63 @@ internal fun SettingsTab(
             }
         }
     }
+    val behindStatusBar = if (listState.isBlockAtTop()) tones.first else MaterialTheme.reclaim.page
+    StatusBarStrip(behindStatusBar)
+    StatusBarIconsOn(behindStatusBar)
 }
 
 /** A tile that is a list of rows, which bring their own margins. */
 @Composable
-private fun RowsTile(content: @Composable ColumnScope.() -> Unit) =
-    Tile(contentPadding = PaddingValues(vertical = 8.dp), content = content)
+private fun RowsTile(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) =
+    Tile(modifier = modifier, contentPadding = PaddingValues(vertical = 8.dp), content = content)
 
-/** The app's icon, as it was picked for the launcher, its name and its version. */
+/** The two strengths of the theme's color that the groups' cards are filled with. */
 @Composable
-private fun ReclaimTile(versionTaps: VersionTapCountdown) {
-    Tile(contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp)) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Image(
-                painter = appIconPainter(), contentDescription = null, modifier = Modifier.size(64.dp)
+private fun reclaimBlockTones(): Pair<Color, Color> {
+    val primary = MaterialTheme.colorScheme.primary
+    return MaterialTheme.reclaim.let { it.tint(primary, 0.17f) to it.tint(primary, 0.44f) }
+}
+
+/**
+ * Reclaim itself, as a card of its own kind from edge to edge: the icon that was picked for the
+ * launcher and the name on the lighter tone, what it is for and the version on the stronger one.
+ */
+@Composable
+private fun ReclaimBlock(tones: Pair<Color, Color>, versionTaps: VersionTapCountdown) = Column(
+    modifier = Modifier
+        .fillMaxWidth()
+        .clip(PageBlockShape)
+        .background(tones.second)
+) {
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(tones.first)
+            .statusBarsPadding()
+            .padding(start = 24.dp, end = 24.dp, top = 22.dp)
+    ) {
+        val width = maxWidth.coerceAtMost(420.dp)
+        Column {
+            Image(painter = appIconPainter(), contentDescription = null, modifier = Modifier.size(76.dp))
+            WordmarkAcross(
+                width = width,
+                modifier = Modifier
+                    .padding(top = 10.dp)
+                    .semantics { heading() }
             )
-            Column {
-                Text(
-                    text = stringResource(id = R.string.app_displayName),
-                    style = MaterialTheme.typography.titleLarge
-                )
-                Text(
-                    text = stringResource(id = R.string.about_version, BuildConfig.VERSION_NAME),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    // a gesture detector rather than clickable: no ripple, and screen readers
-                    // keep reading it as plain text
-                    modifier = Modifier.pointerInput(versionTaps) {
-                        detectTapGestures { versionTaps.onTap() }
-                    }
-                )
-            }
         }
+    }
+    Column(modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 18.dp, bottom = 24.dp)) {
+        Text(text = stringResource(id = R.string.about_slogan), style = MaterialTheme.typography.headlineSmall)
+        Text(
+            text = stringResource(id = R.string.about_version, BuildConfig.VERSION_NAME),
+            style = MaterialTheme.typography.bodyMedium,
+            // a gesture detector rather than clickable: no ripple, and screen readers keep
+            // reading it as plain text
+            modifier = Modifier
+                .padding(top = 10.dp)
+                .pointerInput(versionTaps) { detectTapGestures { versionTaps.onTap() } }
+        )
     }
 }
 

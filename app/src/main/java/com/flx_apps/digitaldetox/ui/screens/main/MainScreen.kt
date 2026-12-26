@@ -73,13 +73,20 @@ fun MainScreen(navViewModel: NavViewModel = NavViewModel.navViewModel()) {
                     pages.SaveableStateProvider(page.name) {
                         when (page) {
                             MainTab.TODAY -> TodayTab()
-                            MainTab.GROUPS -> GroupsTab()
-                            MainTab.STATS -> StatsTab()
-                            MainTab.SETTINGS -> SettingsTab(droidState)
+                            MainTab.GROUPS -> Box {
+                                GroupsTab()
+                                StatusBarStrip()
+                            }
+
+                            MainTab.STATS -> Box {
+                                StatsTab()
+                                StatusBarStrip()
+                            }
+
+                            MainTab.SETTINGS -> Box { SettingsTab(droidState) }
                         }
                     }
                 }
-                StatusBarStrip()
                 SnackbarHost(snackbarHostState, modifier = Modifier.align(Alignment.BottomCenter))
             }
             TabBar(selected = tab, onSelected = navViewModel::openTab)

@@ -1354,4 +1354,7 @@
     <string name="stats_mostAround">am meisten %s</string>
     <string name="stats_mostOn">am meisten am %s</string>
     <string name="stats_unlocksByHour">Entsperrungen nach Uhrzeit</string>
+    <string name="home_zone_numbers">Zahlen des Tages</string>
+    <string name="home_zone_groups">Gruppen und Knöpfe</string>
+    <string name="about_slogan">Nutze dein Handy, statt dich von ihm nutzen zu lassen.</string>
 </resources>

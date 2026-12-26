@@ -66,12 +66,12 @@ class NavViewModel @Inject constructor(private val savedStateHandle: SavedStateH
     var pendingStats: NavigationRoutes.UsageStats? by mutableStateOf(null)
         private set
 
-    /** What the large card of the statistics page is about. */
-    var statsMetric: StatsMetric by mutableStateOf(StatsMetric.SCREEN_TIME)
+    /** Which card a link asks the statistics page to show, until the page has turned to it. */
+    var askedMetric: StatsMetric? by mutableStateOf(null)
 
     /** Opens the statistics page on [metric]. */
     fun openStats(metric: StatsMetric) {
-        statsMetric = metric
+        askedMetric = metric
         openTab(MainTab.STATS)
     }
 

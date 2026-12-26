@@ -1,5 +1,7 @@
 package com.flx_apps.digitaldetox.ui.widgets
 
+import android.view.View
+import android.view.Window
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -18,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -33,12 +36,18 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -48,6 +57,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
+import com.flx_apps.digitaldetox.ui.theme.isAppInDarkTheme
 import com.flx_apps.digitaldetox.ui.theme.reclaim
 
 /** How far the tiles of a page keep from its edges, and from each other. */
@@ -94,15 +104,54 @@ fun PageHeader(
     }
 }
 
-/** The page's color behind the status bar, so what scrolls under it does not run into the clock. */
+/** [color] behind the status bar, so what scrolls under it does not run into the clock. */
 @Composable
-fun StatusBarStrip() {
+fun StatusBarStrip(color: Color = MaterialTheme.reclaim.page) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .windowInsetsTopHeight(WindowInsets.statusBars)
-            .background(MaterialTheme.reclaim.page)
+            .background(color)
     )
+}
+
+/** What a page that begins with a block of color reaching under the status bar ends that block in. */
+val PageBlockShape = RoundedCornerShape(bottomStart = 36.dp, bottomEnd = 36.dp)
+
+/** Whether the first item, a block of color, still reaches under the status bar. */
+@Composable
+fun LazyListState.isBlockAtTop(): Boolean {
+    val statusBar = WindowInsets.statusBars.getTop(LocalDensity.current)
+    val atTop by remember(this, statusBar) {
+        derivedStateOf {
+            val first = layoutInfo.visibleItemsInfo.firstOrNull()
+            first == null || first.index == 0 && first.offset + first.size > statusBar
+        }
+    }
+    return atTop
+}
+
+/**
+ * Who asked for which status bar icons, the latest last. Two screens overlap while one takes the
+ * other's place, and the one that leaves must not take the icons of the one that came with it.
+ */
+private object StatusBarIcons {
+    private val asked = mutableListOf<Pair<Any, Boolean>>()
+
+    fun ask(who: Any, light: Boolean) {
+        asked.removeAll { it.first === who }
+        asked += who to light
+    }
+
+    fun leave(who: Any) {
+        asked.removeAll { it.first === who }
+    }
+
+    /** @param pageIsDark what decides once nobody asks for anything */
+    fun apply(window: Window, view: View, pageIsDark: Boolean) {
+        WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars =
+            !(asked.lastOrNull()?.second ?: pageIsDark)
+    }
 }
 
 /**
@@ -114,11 +163,20 @@ fun StatusBarIconsOn(color: Color) {
     val window = LocalActivity.current?.window ?: return
     val view = LocalView.current
     val dark = color.luminance() < 0.2f
-    DisposableEffect(window, view, dark) {
-        val controller = WindowCompat.getInsetsController(window, view)
-        val before = controller.isAppearanceLightStatusBars
-        controller.isAppearanceLightStatusBars = !dark
-        onDispose { controller.isAppearanceLightStatusBars = before }
+    val pageIsDark = isAppInDarkTheme()
+    val who = remember { Any() }
+    DisposableEffect(window, view, dark, pageIsDark) {
+        StatusBarIcons.ask(who, light = dark)
+        StatusBarIcons.apply(window, view, pageIsDark)
+        onDispose {
+            StatusBarIcons.leave(who)
+            StatusBarIcons.apply(window, view, pageIsDark)
+        }
+    }
+    // the theme sets the bars up in an effect of its own, which comes after the one above
+    LaunchedEffect(window, view, dark, pageIsDark) {
+        withFrameNanos { }
+        StatusBarIcons.apply(window, view, pageIsDark)
     }
 }
 

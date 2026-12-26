@@ -33,27 +33,32 @@ import java.time.LocalDate
 const val TrendsCarouselTestTag = "trendsCarousel"
 
 /** The cards at the top of the statistics page, in the order they are swiped through. */
-internal enum class StatsPage {
-    /** The metric picked below the cards, by hour, day or week. */
-    HEADLINE,
+internal enum class StatsPage(/** The number below the cards that this one is about. */ val metric: StatsMetric? = null) {
+    // by hour, day or week
+    SCREEN_TIME(StatsMetric.SCREEN_TIME),
+    UNLOCKS(StatsMetric.UNLOCKS),
+    REELS(StatsMetric.REELS),
     OPENS_BY_HOUR,
     WEEKDAYS,
     CATEGORIES,
-    UNLOCKS_BY_HOUR,
-    REELS_BY_APP,
+    UNLOCKS_BY_HOUR(StatsMetric.UNLOCKS),
+    REELS_BY_APP(StatsMetric.REELS),
     IMPACT,
     PERSPECTIVE,
     SCROLLING,
 }
 
 /** The cards that have something to say about the period of [state]. */
-internal fun statsPages(state: UsageStatsUiState, reelsInPeriod: Map<String, ReelsStore.Entry>) = buildList {
-    add(StatsPage.HEADLINE)
+internal fun statsPages(
+    state: UsageStatsUiState, metrics: List<StatsMetric>, reelsInPeriod: Map<String, ReelsStore.Entry>
+) = buildList {
+    // the first card of each number, in the order the numbers stand below
+    metrics.forEach { metric -> add(StatsPage.entries.first { it.metric == metric }) }
     if (state.hourBuckets.sum() > 0) add(StatsPage.OPENS_BY_HOUR)
     // a week has each weekday once, which the bars on the first card show already
     if (state.effectiveDays > 7 && state.weekdayAverages.any { it > 0f }) add(StatsPage.WEEKDAYS)
     if (state.categoryDistribution.isNotEmpty()) add(StatsPage.CATEGORIES)
-    // today's hours are on the first card
+    // today's hours are on the card of the unlocks
     if (state.timeFrame != TimeFrame.TODAY && state.unlockHourBuckets.sum() > 0) add(StatsPage.UNLOCKS_BY_HOUR)
     if (reelsInPeriod.values.any { it.count > 0 }) add(StatsPage.REELS_BY_APP)
     if (state.detoxImpact != null) add(StatsPage.IMPACT)
@@ -66,7 +71,6 @@ internal fun StatsPager(
     pages: List<StatsPage>,
     pagerState: PagerState,
     state: UsageStatsUiState,
-    metric: StatsMetric,
     reelsInPeriod: Map<String, ReelsStore.Entry>,
     onDaySelected: (LocalDate?) -> Unit,
     onHourlyRateChanged: (Int) -> Unit,
@@ -75,13 +79,17 @@ internal fun StatsPager(
         HorizontalPager(
             state = pagerState,
             pageSpacing = PageGap,
+            // a period with other cards must not turn the page
+            key = { pages.getOrNull(it) ?: it },
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag(TrendsCarouselTestTag)
         ) { index ->
             // the period can lose a card while the pager still draws it
             when (pages.getOrNull(index)) {
-                StatsPage.HEADLINE -> StatsHeadline(state, metric, onDaySelected)
+                StatsPage.SCREEN_TIME -> StatsHeadline(state, StatsMetric.SCREEN_TIME, onDaySelected)
+                StatsPage.UNLOCKS -> StatsHeadline(state, StatsMetric.UNLOCKS, onDaySelected)
+                StatsPage.REELS -> StatsHeadline(state, StatsMetric.REELS, onDaySelected)
                 StatsPage.OPENS_BY_HOUR -> OpensByHourPage(state)
                 StatsPage.WEEKDAYS -> WeekdaysPage(state)
                 StatsPage.CATEGORIES -> CategoriesPage(state)

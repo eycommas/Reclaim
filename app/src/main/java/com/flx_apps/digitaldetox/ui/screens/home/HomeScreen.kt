@@ -2,12 +2,14 @@ package com.flx_apps.digitaldetox.ui.screens.home
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,17 +19,21 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.QueryStats
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -48,7 +54,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
@@ -76,17 +82,22 @@ import com.flx_apps.digitaldetox.ui.screens.rule_groups.GroupSmallCard
 import com.flx_apps.digitaldetox.ui.screens.schedule.rememberCurrentMinute
 import com.flx_apps.digitaldetox.ui.screens.usage_stats.StatsMetric
 import com.flx_apps.digitaldetox.ui.theme.cappedSp
+import com.flx_apps.digitaldetox.ui.theme.isAppInDarkTheme
 import com.flx_apps.digitaldetox.ui.theme.numberStyle
 import com.flx_apps.digitaldetox.ui.theme.numberText
 import com.flx_apps.digitaldetox.ui.theme.reclaim
 import com.flx_apps.digitaldetox.ui.widgets.AccessibilityDisclosureSupport
+import com.flx_apps.digitaldetox.ui.widgets.PageBlockShape
 import com.flx_apps.digitaldetox.ui.widgets.PageGap
 import com.flx_apps.digitaldetox.ui.widgets.PageHeader
 import com.flx_apps.digitaldetox.ui.widgets.PageMargin
 import com.flx_apps.digitaldetox.ui.widgets.PillButton
 import com.flx_apps.digitaldetox.ui.widgets.ReclaimSheet
+import com.flx_apps.digitaldetox.ui.widgets.StatusBarIconsOn
+import com.flx_apps.digitaldetox.ui.widgets.StatusBarStrip
 import com.flx_apps.digitaldetox.ui.widgets.Tile
 import com.flx_apps.digitaldetox.ui.widgets.Wordmark
+import com.flx_apps.digitaldetox.ui.widgets.isBlockAtTop
 import com.flx_apps.digitaldetox.ui.widgets.rememberAccessibilityConsent
 import com.flx_apps.digitaldetox.util.NavigationUtil
 import com.flx_apps.digitaldetox.util.RestrictedSettingsUtil
@@ -127,63 +138,152 @@ fun TodayTab(
     // without the large card the small ones start with the group it would have shown
     val nextGroups = (if (HomeSection.FIRST_GROUP in layout.hidden) groups else groups.drop(1)).take(SMALL_GROUPS)
     val numbers = rememberTodayNumbers()
-    val today = numbers.today
     val open = { id: String -> navViewModel.openRoute(NavigationRoutes.RuleGroup(id)) }
     // while Reclaim is stopped neither button would do anything: the way to start it takes the
     // place of the first of them
     val stopped = state == DetoxDroidState.Inactive
     val startsAt = layout.order.firstOrNull { it.isMoment && it !in layout.hidden }
-    val rows = layout.rows { section ->
+    val rows = layout.rows(HomeZone.GROUPS) { section ->
         when (section) {
-            // nothing read yet: better nothing than a hint that may turn out wrong a moment later
-            HomeSection.SCREEN_TIME -> today != null
-            HomeSection.UNLOCKS -> today?.unlocks != null
-            HomeSection.REELS -> today != null && numbers.reels != null
-            HomeSection.FIRST_GROUP -> true
             HomeSection.NEXT_GROUPS -> nextGroups.isNotEmpty()
             HomeSection.PAUSE, HomeSection.BRAKE -> !stopped || section == startsAt
+            else -> true
         }
     }
-    LazyColumn(
-        contentPadding = PaddingValues(bottom = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(PageGap),
-        modifier = Modifier
-            .fillMaxSize()
-            .onHoldAnywhere {
-                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                editing = true
+    // with none of its numbers wanted the block is only the page's head, and looks like one
+    val hasNumbers = layout.of(HomeZone.NUMBERS).any { it !in layout.hidden }
+    val pageColors = BlockColors(MaterialTheme.reclaim.page, MaterialTheme.colorScheme.onSurface)
+    val block = if (hasNumbers) todayBlockColors() else pageColors
+    val listState = rememberLazyListState()
+    val behindStatusBar = if (listState.isBlockAtTop()) block.color else pageColors.color
+    Box(modifier = Modifier.fillMaxSize()) {
+        LazyColumn(
+            state = listState,
+            contentPadding = PaddingValues(bottom = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(PageGap),
+            modifier = Modifier
+                .fillMaxSize()
+                .onHoldAnywhere {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    editing = true
+                }
+        ) {
+            item(key = "block") { TodayBlock(block, layout, numbers, state, homeViewModel, navViewModel) }
+            item(key = "notices") {
+                // each of these is nothing at all unless there is something to say, which is why they
+                // share an item: one of their own would leave a gap behind
+                Column(verticalArrangement = Arrangement.spacedBy(PageGap)) {
+                    ForceStoppedCard()
+                    FinishSetupCard()
+                    BatteryOptimizationCard()
+                }
             }
-    ) {
-        item(key = "header") {
-            PageHeader(
-                title = { Wordmark(size = 36f) },
-                modifier = Modifier.padding(horizontal = PageMargin)
-            ) { RunSwitch(state, homeViewModel) }
-            // each of these is nothing at all unless there is something to say, which is why they
-            // share the header's item: one of their own would leave a gap behind
-            Column(verticalArrangement = Arrangement.spacedBy(PageGap)) {
-                ForceStoppedCard()
-                FinishSetupCard()
-                BatteryOptimizationCard()
+            items(rows, key = { row -> row.first().name }) { row ->
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(PageGap),
+                    modifier = Modifier
+                        .padding(horizontal = PageMargin)
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Min)
+                ) {
+                    row.forEach { section ->
+                        val modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                        when (section) {
+                            HomeSection.FIRST_GROUP -> Box(modifier = Modifier.weight(1f)) {
+                                val first = groups.firstOrNull()
+                                if (first == null) {
+                                    EmptyGroupsCard(
+                                        onNewGroup = { navViewModel.openRoute(NavigationRoutes.NewRuleGroup) }
+                                    )
+                                } else key(first.id) { GroupHeroCard(first, { open(first.id) }) }
+                            }
+
+                            HomeSection.NEXT_GROUPS -> nextGroups.forEach { group ->
+                                key(group.id) { GroupSmallCard(group, { open(group.id) }, modifier) }
+                            }
+
+                            HomeSection.PAUSE, HomeSection.BRAKE -> when {
+                                stopped -> StartButton(state, homeViewModel, modifier)
+                                section == HomeSection.PAUSE -> PauseButton(state, navViewModel, modifier)
+                                else -> BrakeButton(navViewModel, modifier)
+                            }
+
+                            // the numbers are on the block
+                            else -> Unit
+                        }
+                    }
+                }
+            }
+            // holding a card opens the same; this is for whoever does not find that, or cannot do it
+            item(key = "edit") {
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth()) {
+                    TextButton(onClick = { editing = true }) {
+                        Text(
+                            text = stringResource(id = R.string.home_edit),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
             }
         }
-        items(rows, key = { row -> row.first().name }) { row ->
+        StatusBarStrip(behindStatusBar)
+        StatusBarIconsOn(behindStatusBar)
+    }
+}
+
+/** A block of color at the head of a page, and what is written on it. */
+internal class BlockColors(val color: Color, val content: Color)
+
+/** The day's numbers stand on the theme's color; a dark page gets a dark shade of it instead. */
+@Composable
+internal fun todayBlockColors(): BlockColors {
+    val scheme = MaterialTheme.colorScheme
+    return if (isAppInDarkTheme()) BlockColors(MaterialTheme.reclaim.tint(scheme.primary, 0.32f), scheme.onSurface)
+    else BlockColors(scheme.primary, scheme.onPrimary)
+}
+
+/**
+ * The head of the page, one block of color from edge to edge: the name, the switch, and today's
+ * numbers. It keeps the day apart from the groups below, which are cards on the page.
+ */
+@Composable
+private fun TodayBlock(
+    colors: BlockColors, layout: HomeLayout, numbers: TodayNumbers,
+    state: DetoxDroidState, homeViewModel: HomeViewModel, navViewModel: NavViewModel,
+) = CompositionLocalProvider(LocalContentColor provides colors.content) {
+    val today = numbers.today
+    val rows = layout.rows(HomeZone.NUMBERS) { section ->
+        when (section) {
+            HomeSection.UNLOCKS -> today?.unlocks != null
+            HomeSection.REELS -> today != null && numbers.reels != null
+            // nothing read yet: better nothing than a hint that may turn out wrong a moment later
+            else -> today != null
+        }
+    }
+    Column(
+        verticalArrangement = Arrangement.spacedBy(PageGap),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(PageBlockShape)
+            .background(colors.color)
+            .padding(horizontal = PageMargin)
+            .padding(bottom = if (rows.isEmpty()) 0.dp else PageMargin)
+    ) {
+        PageHeader(title = { Wordmark(size = 38f, color = colors.content) }) { RunSwitch(state, homeViewModel) }
+        rows.forEach { row ->
             Row(
                 horizontalArrangement = Arrangement.spacedBy(PageGap),
-                modifier = Modifier
-                    .padding(horizontal = PageMargin)
-                    .fillMaxWidth()
-                    .height(IntrinsicSize.Min)
+                modifier = Modifier.height(IntrinsicSize.Min)
             ) {
                 row.forEach { section ->
-                    val modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
                     when (section) {
                         HomeSection.SCREEN_TIME -> today?.let {
                             Box(modifier = Modifier.weight(1f)) {
                                 if (it.screenTimeMs > 0L) {
-                                    ScreenTimeCard(it) { navViewModel.openStats(StatsMetric.SCREEN_TIME) }
+                                    ScreenTime(it) { navViewModel.openStats(StatsMetric.SCREEN_TIME) }
                                 } else {
                                     ScreenTimeHint(it, numbers.reads, navViewModel)
                                 }
@@ -191,49 +291,19 @@ fun TodayTab(
                         }
 
                         HomeSection.UNLOCKS -> today?.unlocks?.let {
-                            NumberTile(
-                                it.toString(), null, stringResource(id = R.string.metric_unlocks), modifier
-                            ) { navViewModel.openStats(StatsMetric.UNLOCKS) }
+                            NumberField(it.toString(), null, stringResource(id = R.string.metric_unlocks)) {
+                                navViewModel.openStats(StatsMetric.UNLOCKS)
+                            }
                         }
 
                         HomeSection.REELS -> numbers.reels?.let {
-                            NumberTile(
-                                it.count.toString(), it.limit?.toString(),
-                                stringResource(id = R.string.metric_reels), modifier
+                            NumberField(
+                                it.count.toString(), it.limit?.toString(), stringResource(id = R.string.metric_reels)
                             ) { navViewModel.openStats(StatsMetric.REELS) }
                         }
 
-                        HomeSection.FIRST_GROUP -> Box(modifier = Modifier.weight(1f)) {
-                            val first = groups.firstOrNull()
-                            if (first == null) {
-                                EmptyGroupsCard(
-                                    onNewGroup = { navViewModel.openRoute(NavigationRoutes.NewRuleGroup) }
-                                )
-                            } else key(first.id) { GroupHeroCard(first, { open(first.id) }) }
-                        }
-
-                        HomeSection.NEXT_GROUPS -> nextGroups.forEach { group ->
-                            key(group.id) { GroupSmallCard(group, { open(group.id) }, modifier) }
-                        }
-
-                        HomeSection.PAUSE, HomeSection.BRAKE -> when {
-                            stopped -> StartButton(state, homeViewModel, modifier)
-                            section == HomeSection.PAUSE -> PauseButton(state, navViewModel, modifier)
-                            else -> BrakeButton(navViewModel, modifier)
-                        }
+                        else -> Unit
                     }
-                }
-            }
-        }
-        // holding a card opens the same; this is for whoever does not find that, or cannot do it
-        item(key = "edit") {
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth()) {
-                TextButton(onClick = { editing = true }) {
-                    Text(
-                        text = stringResource(id = R.string.home_edit),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
                 }
             }
         }
@@ -338,51 +408,49 @@ private fun rememberTodayNumbers(): TodayNumbers {
     return TodayNumbers(today, reels, resumes)
 }
 
+/** A number on the block, on a field a shade off it. */
 @Composable
-private fun NumberTile(number: String, of: String?, label: String, modifier: Modifier, onClick: () -> Unit) {
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    Tile(
-        modifier = modifier.fillMaxHeight(), onClick = onClick,
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 11.dp)
-    ) {
-        Text(
-            text = buildAnnotatedString {
-                append(number)
-                of?.let {
-                    withStyle(
-                        MaterialTheme.typography.bodyLarge.toSpanStyle().merge(SpanStyle(color = muted))
-                    ) { append(" / $it") }
-                }
-            },
-            style = numberStyle(cappedSp(26f)).copy(lineHeight = 28.sp)
-        )
-        Text(text = label, style = MaterialTheme.typography.bodySmall, color = muted)
-    }
+private fun RowScope.NumberField(number: String, of: String?, label: String, onClick: () -> Unit) = Column(
+    modifier = Modifier
+        .weight(1f)
+        .fillMaxHeight()
+        .clip(RoundedCornerShape(24.dp))
+        .background(LocalContentColor.current.copy(alpha = 0.14f))
+        .clickable(role = Role.Button, onClick = onClick)
+        .padding(horizontal = 18.dp, vertical = 12.dp)
+) {
+    val small = MaterialTheme.typography.bodyLarge.toSpanStyle()
+    Text(
+        text = buildAnnotatedString {
+            append(number)
+            of?.let { withStyle(small) { append(" / $it") } }
+        },
+        style = numberStyle(cappedSp(30f))
+    )
+    Text(text = label, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 2.dp))
 }
 
 /** Today's total, against yesterday at this time, over a bar of the apps it went to. */
 @Composable
-private fun ScreenTimeCard(today: TodayOverview, onClick: () -> Unit) {
+private fun ScreenTime(today: TodayOverview, onClick: () -> Unit) {
     val context = LocalContext.current
-    val onCard = MaterialTheme.colorScheme.onPrimary
-    Tile(
-        color = MaterialTheme.colorScheme.primary, contentColor = onCard, onClick = onClick,
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 15.dp)
+    val onCard = LocalContentColor.current
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(start = 6.dp, end = 6.dp, top = 6.dp, bottom = 8.dp)
     ) {
-        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(
+            text = numberText(today.screenTimeMs.milliseconds.toHrMinString(context)),
+            style = numberStyle(cappedSp(60f)), maxLines = 1, softWrap = false
+        )
+        today.vsYesterdayMs?.let {
             Text(
-                text = numberText(today.screenTimeMs.milliseconds.toHrMinString(context)),
-                style = numberStyle(cappedSp(42f)), maxLines = 1
+                text = vsYesterdayText(context, it), style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.padding(top = 4.dp)
             )
-            today.vsYesterdayMs?.let {
-                Text(
-                    text = vsYesterdayText(context, it), style = MaterialTheme.typography.bodyMedium,
-                    textAlign = TextAlign.End, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(bottom = 6.dp)
-                )
-            }
         }
         val other = (today.screenTimeMs - today.parts.sumOf { it.timeMs }).coerceAtLeast(0L)
         val parts = today.parts.map { it.label to it.timeMs } +
@@ -393,7 +461,7 @@ private fun ScreenTimeCard(today: TodayOverview, onClick: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 10.dp)
+                .padding(top = 16.dp)
         ) {
             parts.forEachIndexed { index, (label, timeMs) ->
                 val rest = index >= today.parts.size

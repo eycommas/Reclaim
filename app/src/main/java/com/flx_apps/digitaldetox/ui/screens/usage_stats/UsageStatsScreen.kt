@@ -153,10 +153,15 @@ fun StatsTab(
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && !state.isSelfMeasured) add(StatsMetric.UNLOCKS)
         if (hasReelsPage(reelsInPeriod)) add(StatsMetric.REELS)
     }
-    val metric = navViewModel.statsMetric.takeIf { it in metrics } ?: StatsMetric.SCREEN_TIME
-    val pages = statsPages(state, reelsInPeriod)
+    val pages = statsPages(state, metrics, reelsInPeriod)
     val pagerState = rememberPagerState(pageCount = { pages.size })
     val scope = rememberCoroutineScope()
+    val pageOf = { metric: StatsMetric -> pages.indexOfFirst { it.metric == metric }.coerceAtLeast(0) }
+    LaunchedEffect(navViewModel.askedMetric) {
+        val asked = navViewModel.askedMetric ?: return@LaunchedEffect
+        pagerState.scrollToPage(pageOf(asked))
+        navViewModel.askedMetric = null
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         PullToRefreshBox(
@@ -191,7 +196,7 @@ fun StatsTab(
                 }
                 item {
                     StatsPager(
-                        pages = pages, pagerState = pagerState, state = state, metric = metric,
+                        pages = pages, pagerState = pagerState, state = state,
                         reelsInPeriod = reelsInPeriod,
                         onDaySelected = { viewModel.selectDay(it) },
                         onHourlyRateChanged = { viewModel.setHourlyRate(it) }
@@ -199,11 +204,8 @@ fun StatsTab(
                 }
                 if (metrics.size > 1) item {
                     MetricTiles(
-                        state = state, selected = metric.takeIf { pagerState.currentPage == 0 }, metrics = metrics,
-                        onSelected = {
-                            navViewModel.statsMetric = it
-                            scope.launch { pagerState.animateScrollToPage(0) }
-                        }
+                        state = state, selected = pages.getOrNull(pagerState.currentPage)?.metric, metrics = metrics,
+                        onSelected = { scope.launch { pagerState.animateScrollToPage(pageOf(it)) } }
                     )
                 }
 

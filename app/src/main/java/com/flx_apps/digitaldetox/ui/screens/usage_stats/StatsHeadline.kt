@@ -332,7 +332,7 @@ internal fun Bars(
 }
 
 /**
- * The three numbers of the period, each of which puts its chart on the card above.
+ * The three numbers of the period, each of which turns the cards above to its own.
  * @param selected the one that is up there; null while the card shows something else
  */
 @Composable

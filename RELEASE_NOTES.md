@@ -1,7 +1,6 @@
 ## What's new in this build
 
-- **The first page is yours.** Hold any card, or tap "Edit home page" at the bottom, to drag its parts into your order and hide what you do not need. It is part of your backups.
-- **Statistics to swipe through.** What used to sit under "More details" is now on cards next to the screen time: opens and unlocks by hour, weekdays, categories, reels by app, what Reclaim held back, distance and scrolling.
-- **The screen time card names apps**, the ones the time went to, instead of groups.
-- **Reclaim no longer turns gray itself.** A bubble or a panel of another app over Reclaim, or a quick switch, could leave the screen gray and a group's time running until the next app switch. Reclaim now knows for certain when its own screen is in front.
-- The name at the top in a typeface of its own, and the droid under Settings in the colors of your theme.
+- **The day stands apart.** Screen time, unlocks and reels are on a block of color at the top of the first page, from edge to edge, with the groups as cards below it. "Edit home page" is split the same way: each part keeps to its own list.
+- **Unlocks and reels are cards of their own** in the statistics, right behind the screen time. The number below lights up for the card you are on, and a tap on it turns to that card.
+- **"7 days" shows the 7 days at once.** The arrow next to it opens the other periods.
+- **Settings open with Reclaim's name**, large, with the icon you picked and what the app is for.

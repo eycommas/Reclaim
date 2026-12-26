@@ -1251,7 +1251,7 @@
     <string name="settings_section_project">Güncelleme ve proje</string>
     <string name="home_edit">Ana sayfayı düzenle</string>
     <string name="home_edit_title">Ana sayfa</string>
-    <string name="home_edit_hint">Sürükleyerek istediğin sıraya koy. Göz simgesi gösterir ya da gizler.</string>
+    <string name="home_edit_hint">Sürükleyerek sırala. Göz simgesi gösterir ya da gizler.</string>
     <string name="home_edit_reset">İlk haline döndür</string>
     <string name="home_edit_show">Göster</string>
     <string name="home_edit_hide">Gizle</string>
@@ -1262,4 +1262,7 @@
     <string name="stats_mostAround">en çok %s arası</string>
     <string name="stats_mostOn">en çok %s</string>
     <string name="stats_unlocksByHour">Saatlere göre kilit açmaları</string>
+    <string name="home_zone_numbers">Günün sayıları</string>
+    <string name="home_zone_groups">Gruplar ve düğmeler</string>
+    <string name="about_slogan">Telefonun seni kullanmasın,\nsen onu kullan.</string>
 </resources>
