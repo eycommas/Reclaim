@@ -1,0 +1,39 @@
+
+=== update path
+android 14
+INSTALL old.apk -> Performing Streamed Install
+Success
+tap Skip setup
+tap Skip
+tap New group
+tap Videos and games
+tap Continue
+tap Create group
+INSTALL transition.apk -> Performing Streamed Install
+Success
+versionName=3.10.0
+    signatures=PackageSignatures{645bcc0 version:3, signatures:[8c9fd3ca], past signatures:[f23a7922 flags: 17, 8c9fd3ca flags: 17]}
+service bound: True
+shot 01-transition
+TEXT after transition | 3 min ¦ Screen time today ¦ Contacts ¦ Reclaim ¦ Pixel Launcher ¦ com.google.android.googlesdksetup ¦ Permission controller ¦ Other ¦ More ¦ Your groups ¦ New group ¦ Videos and games ¦ 1 h left ¦ YouTube and Video and streaming ¦ Turn gray and Lock ¦ 0 min of 1 h ¦ Always ¦ More ¦ "Do Not Disturb" mode ¦ Make it your new default ¦ Pause Button ¦ Reclaim ¦ Stopped ¦ About & settings ¦ Run/Stop Reclaim
+CRASHES transition 0
+INSTALL oldkey.apk ->  to install /tmp/apks/oldkey.apk: Failure [INSTALL_FAILED_UPDATE_INCOMPATIBLE: Existing package com.reclaimapp signatures do not match newer version; ignoring!]
+INSTALL newkey.apk -> Performing Streamed Install
+Success
+versionName=3.10.0
+    signatures=PackageSignatures{645bcc0 version:3, signatures:[8c9fd3ca], past signatures:[]}
+service bound: True
+shot 02-newkey
+TEXT after newkey | 3 min ¦ Screen time today ¦ Contacts ¦ Reclaim ¦ Pixel Launcher ¦ com.google.android.googlesdksetup ¦ Permission controller ¦ Other ¦ More ¦ Your groups ¦ New group ¦ Videos and games ¦ 1 h left ¦ YouTube and Video and streaming ¦ Turn gray and Lock ¦ 0 min of 1 h ¦ Always ¦ More ¦ "Do Not Disturb" mode ¦ Make it your new default ¦ Pause Button ¦ Reclaim ¦ Stopped ¦ About & settings ¦ Run/Stop Reclaim
+CRASHES update path 0
+
+=== seed
+tap New group
+tap Start empty
+tap Continue
+tap 30 min
+tap Create group
+tap Contacts
+shot 03-seeded
+TEXT seeded | Contacts ¦ Contacts gets 30 min per day. ¦ After that, nothing happens yet. ¦ Today ¦ 2 min of 30 min ¦ 28 min ¦ left ¦ What happens ¦ Wait before opening ¦ A moment to change your mind ¦ Wait before opening ¦ Turn gray ¦ Takes the color out, and most of the pull with it ¦ Turn gray ¦ Break up doomscrolling ¦ A break screen when the feed won't end ¦ Break up doomscrolling ¦ Back ¦ Group ¦ More ¦ Group
+CRASHES seed 0
