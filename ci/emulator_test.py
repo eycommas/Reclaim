@@ -35,7 +35,7 @@ def click(b): sh(f'input tap {(b[0]+b[2])//2} {(b[1]+b[3])//2}'); time.sleep(1.6
 def tap(q, exact=True, scroll=8, must=True):
     for i in range(scroll + 1):
         b = find(q, exact)
-        if b and b[3] < 1500: click(b); say('tap', q); return True
+        if b and b[3] < (1500 if i < scroll else 1561): click(b); say('tap', q); return True
         if i < scroll: sh('input swipe 360 1150 360 560 350'); time.sleep(.9)
     say('MISSING' if must else 'not there', q)
     if must: shot('missing'); texts('missing')

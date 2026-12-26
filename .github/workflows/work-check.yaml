@@ -47,7 +47,7 @@ jobs:
     strategy:
       fail-fast: false
       max-parallel: 1
-      matrix: { api: [30, 35] }
+      matrix: { api: [30, 34, 35] }
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
@@ -57,16 +57,9 @@ jobs:
           git fetch -q origin $OUT_BRANCH; mkdir -p /tmp/apks; cd /tmp/apks
           git -C $GITHUB_WORKSPACE show FETCH_HEAD:apk/${{ needs.build.outputs.tree }}.apk > un.apk
           git -C $GITHUB_WORKSPACE show 22369db:app/fork-debug.keystore > old.ks
-          B=$(ls -d $ANDROID_HOME/build-tools/3[456]* | tail -1); echo $B
-          keytool -genkeypair -keystore new.p12 -storetype PKCS12 -storepass throwaway -alias reclaim -keyalg RSA -keysize 4096 -validity 9999 -dname CN=Test
-          alias=$(keytool -list -keystore old.ks -storepass android | grep -i PrivateKeyEntry | cut -d, -f1)
-          $B/zipalign -p 4 un.apk al.apk || cp un.apk al.apk
-          sudo apt-get update -q > /dev/null; sudo apt-get install -yq apksigner > /dev/null; /usr/bin/apksigner --version
-          /usr/bin/apksigner rotate --out lineage --old-signer --ks old.ks --ks-pass pass:android --ks-key-alias $alias --set-installed-data true --set-shared-uid false --set-permission false --set-rollback false --set-auth false --new-signer --ks new.p12 --ks-pass pass:throwaway --ks-key-alias reclaim
-          /usr/bin/apksigner sign --min-sdk-version 28 --lineage lineage --ks old.ks --ks-pass pass:android --ks-key-alias $alias --next-signer --ks new.p12 --ks-pass pass:throwaway --ks-key-alias reclaim --out transition.apk al.apk
-          $B/apksigner sign --ks new.p12 --ks-pass pass:throwaway --ks-key-alias reclaim --out newkey.apk al.apk
-          $B/apksigner sign --ks old.ks --ks-pass pass:android --ks-key-alias $alias --out oldkey.apk al.apk
-          $B/apksigner verify --print-certs --min-sdk-version 28 transition.apk | head
+          for f in transition newkey oldkey; do git -C $GITHUB_WORKSPACE show FETCH_HEAD:real/$f.apk > $f.apk; done
+          B=$(ls -d $ANDROID_HOME/build-tools/3[456]* | tail -1)
+          $B/apksigner verify -v --print-certs --min-sdk-version 28 transition.apk 2>/dev/null | grep -E "scheme|SHA-256"
           gh release download v3.9.3-build-19 -R ${{ github.repository }} -p '*.apk' -O old.apk; ls -l
       - name: Emulator
         run: |

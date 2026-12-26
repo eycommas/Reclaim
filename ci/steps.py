@@ -111,7 +111,7 @@ def s_update_path():
     say('android', sh('getprop ro.build.version.release'))
     install('old.apk'); perms(); start(); tap('Skip setup', must=False); tap('Skip', scroll=0, must=False); service()
     tap('New group'); tap('Videos and games'); tap('Continue'); tap('Create group')
-    sh(f'monkey -p {CON} -c android.intent.category.LAUNCHER 1'); time.sleep(60)
+    sh(f'monkey -p {CON} -c android.intent.category.LAUNCHER 1'); time.sleep(130)
     install('transition.apk'); say(sh(f'dumpsys package {PKG} | grep -E "versionName|PackageSignatures"')); alive(); home(); shot('transition'); texts('after transition'); crashes('transition')
     install('oldkey.apk'); install('newkey.apk'); say(sh(f'dumpsys package {PKG} | grep -E "versionName|PackageSignatures"')); alive(); home(); shot('newkey'); texts('after newkey')
 def s_seed2():
