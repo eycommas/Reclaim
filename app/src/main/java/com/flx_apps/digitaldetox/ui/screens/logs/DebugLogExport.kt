@@ -47,10 +47,10 @@ suspend fun shareDebugLog(context: Context, state: LogViewerState, filter: LogFi
             deleteRecursively()
             mkdirs()
         }
-        File(directory, "detoxdroid-log-${now.format(fileTimeFormat)}.txt").apply {
+        File(directory, "reclaim-log-${now.format(fileTimeFormat)}.txt").apply {
             bufferedWriter().use { out ->
                 out.appendLine(
-                    "DetoxDroid ${BuildConfig.VERSION_NAME} (${BuildConfig.FLAVOR}, " +
+                    "Reclaim ${BuildConfig.VERSION_NAME} (${BuildConfig.FLAVOR}, " +
                             "${BuildConfig.VERSION_CODE})"
                 )
                 out.appendLine(
