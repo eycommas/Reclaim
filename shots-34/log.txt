@@ -1,0 +1,76 @@
+
+=== setup
+INSTALL new.apk -> Serving...
+Performing Incremental Install
+Success
+Install command complete in 2005 ms
+All files should be loaded. Notifying the device.
+shot 01-onboarding
+tap Skip setup
+tap Skip
+CRASHES setup 0
+
+=== groups
+tap New group
+tap Videos and games
+tap Continue
+tap Create group
+tap New group
+tap Social feeds
+tap Continue
+tap Create group
+tap New group
+tap Shopping
+tap Continue
+tap Create group
+tap New group
+tap Gambling and porn
+tap Continue
+tap Create group
+CRASHES groups 0
+
+=== history
+tap Save settings to a file
+box ['false']
+low tap Include usage history
+low tap SAVE
+/sdcard/Download/reclaim-backup-2026-12-26.json
+{'apps': 5, 'device': 1, 'grayscale': 0, 'selfMeasured': 2, 'websites': 0, 'reels': 0}
+/tmp/b.json: 1 file pushed, 0 skipped. 2.6 MB/s (73377 bytes in 0.027s)
+tap Restore settings from a file
+shot 02-restore
+low tap Restore and restart
+shot 03-restored
+CRASHES history 0
+
+=== readme
+shot readme-today
+shot readme-groups
+tap Social feeds
+shot readme-group
+tap Shopping
+shot readme-locked
+shot readme-stats-today
+tap 7 days
+MISSING 14 days
+shot 09-missing
+TEXT missing | 2 h 49 min ¦ Screen time ¦ Sun ¦ Mon ¦ Tue ¦ Wed ¦ Thu ¦ Fri ¦ Sat ¦ 2:49 ¦ screen ¦ 45 ¦ unlocks ¦ 27 ¦ reels ¦ Apps ¦ Websites ¦ Sort by ¦ YouTube ¦ YouTube ¦ 6 h 29 min ¦ Videos and games ¦ Chrome ¦ Chrome ¦ 4 h 37 min ¦ Messages ¦ Messages ¦ 3 h 33 min ¦ YouTube Music ¦ YouTube Music ¦ 1 h 55 min ¦ Maps ¦ Maps ¦ 1 h 40 min ¦ Gmail ¦ Gmail ¦ 1 h 29 min ¦ Today ¦ Groups ¦ Statistics ¦ Settings
+shot readme-stats
+shot readme-stats-1
+shot readme-stats-2
+shot readme-stats-3
+shot readme-stats-4
+shot readme-stats-5
+shot readme-stats-6
+shot readme-stats-7
+shot readme-settings
+shot readme-edit
+tap Done
+shot readme-dark-today
+shot readme-dark-groups
+shot readme-dark-stats
+shot readme-sunset-today
+shot readme-forest-today
+shot readme-grape-today
+tap Reclaim
+CRASHES readme 0
