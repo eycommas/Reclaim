@@ -1,6 +1,7 @@
 package com.flx_apps.digitaldetox.ui.screens.home
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -24,6 +25,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.outlined.QueryStats
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -47,6 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
@@ -139,14 +142,12 @@ fun TodayTab(
     val nextGroups = (if (HomeSection.FIRST_GROUP in layout.hidden) groups else groups.drop(1)).take(SMALL_GROUPS)
     val numbers = rememberTodayNumbers()
     val open = { id: String -> navViewModel.openRoute(NavigationRoutes.RuleGroup(id)) }
-    // while Reclaim is stopped neither button would do anything: the way to start it takes the
-    // place of the first of them
     val stopped = state == DetoxDroidState.Inactive
-    val startsAt = layout.order.firstOrNull { it.isMoment && it !in layout.hidden }
     val rows = layout.rows(HomeZone.GROUPS) { section ->
         when (section) {
             HomeSection.NEXT_GROUPS -> nextGroups.isNotEmpty()
-            HomeSection.PAUSE, HomeSection.BRAKE -> !stopped || section == startsAt
+            // neither does anything while Reclaim is stopped
+            HomeSection.PAUSE, HomeSection.BRAKE -> !stopped
             else -> true
         }
     }
@@ -159,7 +160,8 @@ fun TodayTab(
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             state = listState,
-            contentPadding = PaddingValues(bottom = 8.dp),
+            // the last line keeps clear of the floating button, which is wider while it has a word
+            contentPadding = PaddingValues(bottom = if (state == DetoxDroidState.Active) 24.dp else 88.dp),
             verticalArrangement = Arrangement.spacedBy(PageGap),
             modifier = Modifier
                 .fillMaxSize()
@@ -204,11 +206,8 @@ fun TodayTab(
                                 key(group.id) { GroupSmallCard(group, { open(group.id) }, modifier) }
                             }
 
-                            HomeSection.PAUSE, HomeSection.BRAKE -> when {
-                                stopped -> StartButton(state, homeViewModel, modifier)
-                                section == HomeSection.PAUSE -> PauseButton(state, navViewModel, modifier)
-                                else -> BrakeButton(navViewModel, modifier)
-                            }
+                            HomeSection.PAUSE -> PauseButton(state, navViewModel, modifier)
+                            HomeSection.BRAKE -> BrakeButton(navViewModel, modifier)
 
                             // the numbers are on the block
                             else -> Unit
@@ -229,6 +228,12 @@ fun TodayTab(
                 }
             }
         }
+        RunFab(
+            state, homeViewModel,
+            Modifier
+                .align(Alignment.BottomEnd)
+                .padding(PageMargin)
+        )
         StatusBarStrip(behindStatusBar)
         StatusBarIconsOn(behindStatusBar)
     }
@@ -309,8 +314,6 @@ private fun TodayBlock(
         }
     }
 }
-
-private val HomeSection.isMoment get() = this == HomeSection.PAUSE || this == HomeSection.BRAKE
 
 /**
  * Says whether Reclaim runs, and switches it on or off with one tap. A stop that the password or
@@ -495,12 +498,42 @@ internal fun vsYesterdayText(context: android.content.Context, differenceMs: Lon
     )
 }
 
+/**
+ * Stops Reclaim, or gets it going again, from wherever the page is scrolled to. While it runs this
+ * is only a sign in the corner; once it does not, the button says what it is for.
+ */
 @Composable
-private fun StartButton(state: DetoxDroidState, homeViewModel: HomeViewModel, modifier: Modifier) = PillButton(
-    text = stringResource(id = R.string.home_start), onClick = rememberRunToggle(state, homeViewModel),
-    color = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary,
-    minHeight = 58.dp, modifier = modifier
-) { Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(22.dp)) }
+private fun RunFab(state: DetoxDroidState, homeViewModel: HomeViewModel, modifier: Modifier) {
+    val context = LocalContext.current
+    val toggle = rememberRunToggle(state, homeViewModel)
+    val runs = state == DetoxDroidState.Active
+    val action = stringResource(id = if (runs) R.string.home_stop else R.string.home_start)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = modifier
+            .shadow(6.dp, CircleShape)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.primary)
+            .clickable(role = Role.Button, onClickLabel = action) {
+                // a pause is ended, not the service switched
+                if (state == DetoxDroidState.Paused) PauseButtonFeature.togglePause(context) else toggle()
+            }
+            .animateContentSize()
+            .height(60.dp)
+            .padding(horizontal = if (runs) 17.dp else 22.dp)
+    ) {
+        val content = MaterialTheme.colorScheme.onPrimary
+        Icon(
+            if (runs) Icons.Default.Stop else Icons.Default.PlayArrow,
+            contentDescription = if (runs) action else null, tint = content, modifier = Modifier.size(26.dp)
+        )
+        if (!runs) Text(
+            text = stringResource(id = R.string.app_notification_action_resume),
+            style = MaterialTheme.typography.titleMedium, color = content
+        )
+    }
+}
 
 @Composable
 private fun PauseButton(state: DetoxDroidState, navViewModel: NavViewModel, modifier: Modifier) {

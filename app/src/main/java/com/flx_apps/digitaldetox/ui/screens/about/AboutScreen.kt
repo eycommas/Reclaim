@@ -193,9 +193,9 @@ private fun ReclaimBlock(tones: Pair<Color, Color>, versionTaps: VersionTapCount
             .statusBarsPadding()
             .padding(start = 24.dp, end = 24.dp, top = 22.dp)
     ) {
-        val width = maxWidth.coerceAtMost(420.dp)
+        val width = (maxWidth * 0.7f).coerceAtMost(300.dp)
         Column {
-            Image(painter = appIconPainter(), contentDescription = null, modifier = Modifier.size(76.dp))
+            Image(painter = appIconPainter(), contentDescription = null, modifier = Modifier.size(68.dp))
             WordmarkAcross(
                 width = width,
                 modifier = Modifier
