@@ -1,0 +1,41 @@
+
+=== update path
+android 15
+INSTALL old.apk -> Performing Streamed Install
+Success
+tap Skip setup
+tap Skip
+tap New group
+tap Videos and games
+tap Continue
+tap Create group
+INSTALL transition.apk -> E_PERMISSION: Package com.reclaimapp attempting to redeclare permission com.reclaimapp.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION already owned by com.reclaimapp]
+versionName=3.9.3
+    signatures=PackageSignatures{ac68b66 version:2, signatures:[f23a7922], past signatures:[]}
+service bound: True
+shot 01-transition
+TEXT after transition | 2 min ¦ Screen time today ¦ Contacts ¦ Reclaim ¦ Pixel Launcher ¦ Permission controller ¦ com.google.android.googlesdksetup ¦ Other ¦ More ¦ Your groups ¦ New group ¦ Videos and games ¦ 1 h left ¦ YouTube and Video and streaming ¦ Turn gray and Lock ¦ 0 min of 1 h ¦ Always ¦ More ¦ "Do Not Disturb" mode ¦ Make it your new default ¦ Pause Button ¦ Reclaim ¦ Stopped ¦ About & settings ¦ Run/Stop Reclaim
+CRASHES transition 0
+INSTALL oldkey.apk -> Serving...
+Performing Incremental Install
+Success
+Install command complete in 169 ms
+All files should be loaded. Notifying the device.
+INSTALL newkey.apk ->  to install /tmp/apks/newkey.apk: Failure [INSTALL_FAILED_UPDATE_INCOMPATIBLE: Existing package com.reclaimapp signatures do not match newer version; ignoring!]
+versionName=3.10.0
+    signatures=PackageSignatures{ac68b66 version:4, signatures:[f23a7922], past signatures:[]}
+service bound: True
+shot 02-newkey
+TEXT after newkey | 2 min ¦ Screen time today ¦ Contacts ¦ Reclaim ¦ Pixel Launcher ¦ Permission controller ¦ com.google.android.googlesdksetup ¦ Other ¦ More ¦ Your groups ¦ New group ¦ Videos and games ¦ 1 h left ¦ YouTube and Video and streaming ¦ Turn gray and Lock ¦ 0 min of 1 h ¦ Always ¦ More ¦ "Do Not Disturb" mode ¦ Make it your new default ¦ Pause Button ¦ Reclaim ¦ Stopped ¦ About & settings ¦ Run/Stop Reclaim
+CRASHES update path 0
+
+=== seed
+tap New group
+tap Start empty
+tap Continue
+tap 30 min
+tap Create group
+tap Contacts
+shot 03-seeded
+TEXT seeded | Contacts ¦ Contacts gets 30 min per day. ¦ After that, nothing happens yet. ¦ Today ¦ 0 min of 30 min ¦ 30 min ¦ left ¦ What happens ¦ Wait before opening ¦ A moment to change your mind ¦ Wait before opening ¦ Turn gray ¦ Takes the color out, and most of the pull with it ¦ Turn gray ¦ Break up doomscrolling ¦ A break screen when the feed won't end ¦ Break up doomscrolling ¦ Back ¦ Group ¦ More ¦ Group
+CRASHES seed 0
