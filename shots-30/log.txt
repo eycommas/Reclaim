@@ -1,0 +1,56 @@
+
+=== update path
+android 11
+INSTALL old.apk -> Performing Streamed Install
+Success
+tap Skip setup
+tap Skip
+tap New group
+tap Videos and games
+MISSING Continue
+shot 01-missing
+TEXT missing | Videos and games ¦ Name ¦ These apps count. The list starts with the usual suspects; untick what isn't one. ¦ Google Play Movies & TV ¦ Video ¦ YouTube ¦ Video ¦ YouTube Music ¦ Music ¦ Websites ¦ Video and streaming ¦ Add a website ¦ Add ¦ Websites work in Chrome, Firefox and most of their relatives. More apps and websites can be added on the group's screen. ¦ Close ¦ What counts ¦ Back ¦ Continue
+MISSING Create group
+shot 02-missing
+TEXT missing | Videos and games ¦ Name ¦ These apps count. The list starts with the usual suspects; untick what isn't one. ¦ Google Play Movies & TV ¦ Video ¦ YouTube ¦ Video ¦ YouTube Music ¦ Music ¦ Websites ¦ Video and streaming ¦ Add a website ¦ Add ¦ Websites work in Chrome, Firefox and most of their relatives. More apps and websites can be added on the group's screen. ¦ Close ¦ What counts ¦ Back ¦ Continue
+INSTALL transition.apk -> Serving...
+Performing Incremental Install
+Success
+Install command complete in 134 ms
+All files should be loaded. Notifying the device.
+versionName=3.10.0
+    signatures=PackageSignatures{8833b55 version:4, signatures:[f23a7922], past signatures:[]}
+service bound: True
+shot 03-transition
+TEXT after transition | 2 min ¦ Screen time today ¦ Reclaim ¦ Pixel Launcher ¦ com.google.android.sdksetup ¦ Settings ¦ Other ¦ More ¦ Your groups ¦ New group ¦ No groups yet ¦ A group is a handful of apps and websites, when they count, how much time they get, and what happens once it's used up: a wait, gray, a scroll break, a lock. ¦ New group ¦ More ¦ Reclaim ¦ Stopped ¦ About & settings ¦ Run/Stop Reclaim
+CRASHES transition 0
+INSTALL oldkey.apk -> Serving...
+Performing Incremental Install
+Success
+Install command complete in 127 ms
+All files should be loaded. Notifying the device.
+INSTALL newkey.apk -> stall /tmp/apks/newkey.apk: Failure [INSTALL_FAILED_UPDATE_INCOMPATIBLE: Package com.reclaimapp signatures do not match previously installed version; ignoring!]
+versionName=3.10.0
+    signatures=PackageSignatures{8833b55 version:4, signatures:[f23a7922], past signatures:[]}
+service bound: True
+shot 04-newkey
+TEXT after newkey | 3 min ¦ Screen time today ¦ Reclaim ¦ Pixel Launcher ¦ com.google.android.sdksetup ¦ Settings ¦ Other ¦ More ¦ Your groups ¦ New group ¦ No groups yet ¦ A group is a handful of apps and websites, when they count, how much time they get, and what happens once it's used up: a wait, gray, a scroll break, a lock. ¦ New group ¦ More ¦ Reclaim ¦ Stopped ¦ About & settings ¦ Run/Stop Reclaim
+CRASHES update path 0
+
+=== seed
+tap New group
+MISSING Start empty
+shot 05-missing
+TEXT missing | Gambling and porn ¦ Betting apps, gambling sites and porn sites stay locked, in every browser. ¦ At certain times ¦ Nights off ¦ Feeds, videos and games lock from 10:00 PM to 7:00 AM, every day. ¦ Work hours ¦ Feeds, videos, games, news and shops lock on weekdays from 9:00 AM to 5:00 PM. ¦ The whole phone ¦ Gray, except the essentials ¦ Every app and website turns gray, except the phone, camera, maps, clock, calendar and your messengers. ¦ Start empty ¦ Close ¦ New group
+MISSING Continue
+shot 06-missing
+TEXT missing | Gambling and porn ¦ Betting apps, gambling sites and porn sites stay locked, in every browser. ¦ At certain times ¦ Nights off ¦ Feeds, videos and games lock from 10:00 PM to 7:00 AM, every day. ¦ Work hours ¦ Feeds, videos, games, news and shops lock on weekdays from 9:00 AM to 5:00 PM. ¦ The whole phone ¦ Gray, except the essentials ¦ Every app and website turns gray, except the phone, camera, maps, clock, calendar and your messengers. ¦ Start empty ¦ Close ¦ New group
+MISSING 30 min
+shot 07-missing
+TEXT missing | Gambling and porn ¦ Betting apps, gambling sites and porn sites stay locked, in every browser. ¦ At certain times ¦ Nights off ¦ Feeds, videos and games lock from 10:00 PM to 7:00 AM, every day. ¦ Work hours ¦ Feeds, videos, games, news and shops lock on weekdays from 9:00 AM to 5:00 PM. ¦ The whole phone ¦ Gray, except the essentials ¦ Every app and website turns gray, except the phone, camera, maps, clock, calendar and your messengers. ¦ Start empty ¦ Close ¦ New group
+MISSING Create group
+shot 08-missing
+TEXT missing | Gambling and porn ¦ Betting apps, gambling sites and porn sites stay locked, in every browser. ¦ At certain times ¦ Nights off ¦ Feeds, videos and games lock from 10:00 PM to 7:00 AM, every day. ¦ Work hours ¦ Feeds, videos, games, news and shops lock on weekdays from 9:00 AM to 5:00 PM. ¦ The whole phone ¦ Gray, except the essentials ¦ Every app and website turns gray, except the phone, camera, maps, clock, calendar and your messengers. ¦ Start empty ¦ Close ¦ New group
+STEP FAILED seed TypeError("'NoneType' object is not subscriptable")
+shot 09-failed
+CRASHES seed 0
