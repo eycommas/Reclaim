@@ -45,7 +45,7 @@ def s_setup():
     install('new.apk'); perms(); start(); shot('onboarding'); tap('Skip setup', must=False); tap('Skip', scroll=0, must=False); service()
     for p in (YT, YM): sh(f'pm grant {p} android.permission.POST_NOTIFICATIONS')
 def s_groups():
-    newgroup('Videos and games'); newgroup('Gambling and porn'); newgroup('Social feeds'); home(); tab(GROUPS); tap('New group'); shot('templates'); tap('Gray, except essentials', exact=False, scroll=6); tap('Continue'); tap('Create group'); time.sleep(3); top(); shot('page-gray')
+    newgroup('Videos and games'); newgroup('Gambling and porn'); newgroup('Social feeds'); home(); tab(GROUPS); tap('New group'); shot('templates'); tap('Gray, except the essentials', exact=False, scroll=6); tap('Continue'); tap('Create group'); time.sleep(3); top(); shot('page-gray')
     home(); tab(GROUPS); tap('Gambling and porn'); shot('page-locked'); back()
 def s_history():
     home(); tab(SETTINGS); tap('Save settings to a file')
@@ -63,7 +63,7 @@ def s_history():
     u['reels'] = reels; json.dump(d, open('/tmp/b.json', 'w')); say(adb('push', '/tmp/b.json', f)[-80:])
     home(); tab(SETTINGS); tap('Restore settings from a file'); time.sleep(4); b = [b for t, b, _ in nodes() if t.startswith('reclaim-')]; click(b[-1]); time.sleep(4); shot('restore'); low('Restore and restart'); time.sleep(8); start(); service(); time.sleep(4); shot('restored')
 def s_use():
-    sh('input keyevent HOME'); time.sleep(3); sh(f'monkey -p {CON} -c android.intent.category.LAUNCHER 1'); time.sleep(40); sh(f'monkey -p {YT} -c android.intent.category.LAUNCHER 1'); time.sleep(330); start(); time.sleep(3); shot('home'); raw(270, 1470); shot('groups')
+    sh('input keyevent HOME'); time.sleep(3); sh(f'monkey -p {CON} -c android.intent.category.LAUNCHER 1'); time.sleep(40); sh(f'monkey -p {YT} -c android.intent.category.LAUNCHER 1'); time.sleep(150); start(); time.sleep(3); shot('home'); raw(270, 1470); shot('groups')
 def s_page():
     home(); tab(GROUPS); tap('Videos and games'); shot('page'); tap('Break up doomscrolling', scroll=0); shot('sheet-scroll'); switch_first(); time.sleep(1); shot('sheet-scroll-on'); back()
     tap('Wait before opening', scroll=3); switch_first(); time.sleep(1); shot('sheet-wait-on'); back(); shot('page-on'); sh('input swipe 360 1200 360 300 300'); time.sleep(1); shot('page-scrolled')
@@ -83,11 +83,11 @@ def s_moments():
     raw(550, 1298); shot('brake-sheet'); raw(139, 1181, 3); shot('braking'); raw(270, 1470); shot('groups-braking'); raw(300, 300); shot('page-braking'); sh('input keyevent BACK'); time.sleep(2); raw(110, 1470); sh('input swipe 360 500 360 1350 150'); time.sleep(1); shot('today-braking'); raw(560, 160, 1); shot('stop-refused'); time.sleep(5)
     sh('input swipe 360 1200 360 300 300'); time.sleep(2); raw(550, 1298); shot('brake-running'); tap('Undo', must=False); time.sleep(2); sh('input keyevent BACK'); time.sleep(8); sh('input swipe 360 500 360 1350 150'); time.sleep(1); shot('undone'); raw(588, 160, 4); shot('stopped'); sh('input swipe 360 1200 360 300 300'); time.sleep(1); shot('stopped-2'); raw(360, 1298, 4); shot('started-again'); alive()
 def s_dark():
-    sh('cmd uimode night yes'); time.sleep(3); home(); shot('dark-home'); tab(SETTINGS); tap('Pure black', scroll=1); tap('Sunset', scroll=1); shot('black-settings'); tab(TODAY); shot('black-home'); tab(STATS); time.sleep(3); shot('black-stats'); tab(SETTINGS); tap('Pure black', scroll=1); tap('Grape', scroll=1); tab(GROUPS); shot('dark-grape')
-    sh('cmd uimode night no'); time.sleep(3); shot('light-grape'); home(); tab(SETTINGS); tap('Auto', scroll=1); tab(TODAY); shot('light-auto'); tab(SETTINGS); tap('Reclaim', scroll=0)
+    sh('cmd uimode night yes'); time.sleep(3); home(); shot('dark-home'); tab(SETTINGS); top(); tap('Pure black', scroll=1); tap('Sunset', scroll=1); shot('black-settings'); tab(TODAY); shot('black-home'); tab(STATS); time.sleep(3); shot('black-stats'); tab(SETTINGS); top(); tap('Pure black', scroll=1); tap('Grape', scroll=1); tab(GROUPS); shot('dark-grape')
+    sh('cmd uimode night no'); time.sleep(3); shot('light-grape'); home(); tab(SETTINGS); top(); tap('Auto', scroll=1); tab(TODAY); shot('light-auto'); tab(SETTINGS); top(); tap('Reclaim', scroll=0)
 def s_turkish():
     global TODAY, GROUPS, STATS, SETTINGS
     sh(f'cmd locale set-app-locales {PKG} --user 0 --locales tr'); time.sleep(3); TODAY, GROUPS, STATS, SETTINGS = 'Bugün', 'Gruplar', 'İstatistik', 'Ayarlar'
-    home(); time.sleep(2); shot('tr-home'); tab(GROUPS); shot('tr-groups'); tap('Videos and games'); shot('tr-page'); back(); tab(STATS); time.sleep(4); shot('tr-stats'); tab(SETTINGS); shot('tr-settings')
+    home(); time.sleep(2); shot('tr-home'); tab(GROUPS); shot('tr-groups'); tap('Videos and games'); shot('tr-page'); back(); tap('Gambling and porn'); shot('tr-locked'); back(); tab(STATS); time.sleep(4); shot('tr-stats'); tap('14 gün', scroll=0); time.sleep(4); shot('tr-stats-14'); tab(SETTINGS); shot('tr-settings')
     sh('settings put system font_scale 1.5'); time.sleep(3); home(); shot('tr-big-home'); tab(GROUPS); tap('Videos and games'); shot('tr-big-page'); sh('settings put system font_scale 1.0')
 for name, f in (('setup', s_setup), ('groups', s_groups), ('history', s_history), ('use', s_use), ('page', s_page), ('stats', s_stats), ('settings', s_settings), ('moments', s_moments), ('dark', s_dark), ('turkish', s_turkish)): step(name, f)
