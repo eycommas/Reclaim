@@ -4,6 +4,7 @@ package com.flx_apps.digitaldetox.uihider
 
 import android.graphics.Color
 import android.graphics.Rect
+import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
 import com.flx_apps.digitaldetox.uihider.script.Budget
 import com.flx_apps.digitaldetox.uihider.script.Builtins
@@ -42,6 +43,11 @@ class UiHiderRuntime(
         // Compiled patterns are immutable and safe to reuse across short-lived runtime instances.
         private val regexCache = java.util.concurrent.ConcurrentHashMap<String, Regex>()
 
+        /** Scripts run again long before a press takes effect, and a second one would leave the next screen too. */
+        private const val PRESS_GAP_MS = 500L
+        // Shared by all runs, which are made one at a time.
+        @Volatile private var lastPressAt = 0L
+
         private const val MAX_SUBTREE_DEPTH = 64
         private const val MAX_SUBTREE_CHARS = 100_000
     }
@@ -55,8 +61,8 @@ class UiHiderRuntime(
             "findAll" -> NodeFinder.findAll(root, named) { budget.countNode() }.map { wrap(it) }
             "draw" -> { addDraw(args, named); null }
             "hide" -> { hideNode(args, named); null }
-            "back" -> { service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK); null }
-            "home" -> { service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME); null }
+            "back" -> { pressOnce(AccessibilityService.GLOBAL_ACTION_BACK); null }
+            "home" -> { pressOnce(AccessibilityService.GLOBAL_ACTION_HOME); null }
             "log" -> { output.append(args.joinToString(" ") { Values.stringify(it) }).append('\n'); null }
             "appString" -> resolveAppString(args.getOrNull(0))
             "subtreeText" -> {
@@ -94,6 +100,13 @@ class UiHiderRuntime(
             } catch (_: Exception) {}
         }
         ownedNodes.clear()
+    }
+
+    private fun pressOnce(action: Int) {
+        val now = SystemClock.uptimeMillis()
+        if (now - lastPressAt < PRESS_GAP_MS) return
+        lastPressAt = now
+        service.performGlobalAction(action)
     }
 
     private fun wrap(node: AccessibilityNodeInfo): NodeHandle {
@@ -210,6 +223,9 @@ class UiHiderRuntime(
             "columnIndex" -> node.collectionItemInfo?.columnIndex?.toDouble()
             "clickable" -> node.isClickable
             "scrollable" -> node.isScrollable
+            // Lists and grids say so, even one that does not scroll because the page around it does.
+            "isList" -> node.collectionInfo != null
+            "editable" -> node.isEditable
             "checked" -> node.isChecked
             "selected" -> node.isSelected
             "focused" -> node.isFocused

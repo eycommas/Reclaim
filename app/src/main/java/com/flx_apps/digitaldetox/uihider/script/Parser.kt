@@ -12,8 +12,12 @@ package com.flx_apps.digitaldetox.uihider.script
 class Parser(private val tokens: List<Token>) {
 
     private var current = 0
+    private var nesting = 0
 
     companion object {
+        // Deep nesting would overflow the stack, which a caller can't recover from cleanly.
+        private const val MAX_NESTING = 100
+
         /** Convenience: source -> AST. The single entry point used by the runtime and editor. */
         fun parse(source: String): List<Stmt> = Parser(Lexer(source).scan()).parseProgram()
     }
@@ -24,8 +28,8 @@ class Parser(private val tokens: List<Token>) {
         return statements
     }
 
-    private fun statement(): Stmt {
-        return when {
+    private fun statement(): Stmt = nested {
+        when {
             check(TokenType.IF) -> ifStatement()
             check(TokenType.WHILE) -> whileStatement()
             check(TokenType.FOR) -> forStatement()
@@ -169,12 +173,13 @@ class Parser(private val tokens: List<Token>) {
         return expr
     }
 
-    private fun unary(): Expr {
+    private fun unary(): Expr = nested {
         if (match(TokenType.NOT, TokenType.MINUS)) {
             val op = previous()
-            return Expr.Unary(op.type, unary(), op.line)
+            Expr.Unary(op.type, unary(), op.line)
+        } else {
+            postfix()
         }
-        return postfix()
     }
 
     private fun postfix(): Expr {
@@ -242,6 +247,11 @@ class Parser(private val tokens: List<Token>) {
             }
             else -> throw ScriptError("unexpected '${token.lexeme.ifEmpty { "end of input" }}'", token.line)
         }
+    }
+
+    private inline fun <T> nested(parse: () -> T): T {
+        if (++nesting > MAX_NESTING) throw ScriptError("nested too deeply", peek().line)
+        return parse().also { nesting-- }
     }
 
     private fun match(vararg types: TokenType): Boolean {

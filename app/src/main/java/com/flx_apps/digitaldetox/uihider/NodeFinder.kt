@@ -5,17 +5,19 @@ package com.flx_apps.digitaldetox.uihider
 import android.view.accessibility.AccessibilityNodeInfo
 import com.flx_apps.digitaldetox.uihider.script.ScriptError
 import com.flx_apps.digitaldetox.uihider.script.Values
+import com.flx_apps.digitaldetox.uihider.script.WordMatcher
 
 /**
  * Selector based search over a live accessibility tree, using UIHider's selector vocabulary:
- * `id`, `text`, `desc`, `class`, `textContains`, `descContains`, `clickable`, `scrollable`,
- * `selected`, `checked`, and `path`.
+ * `id`, `text`, `desc`, `class`, `textContains`, `descContains`, `hasWord`, `clickable`,
+ * `scrollable`, `isList`, `editable`, `selected`, `checked`, and `path`.
  *
  * Shared by the UIHider script runtime and by other features (reel blocking, reel counting) that
  * need to locate nodes without running a full script. Whenever a selector can drive the platform's
  * batched finders (findAccessibilityNodeInfosByViewId / ByText) it is used as an anchor and the
  * remaining selectors are verified on that small candidate set; otherwise the tree is walked
- * depth first. `path` resolves a class index hierarchy walk from the start node.
+ * depth first. `path` resolves a class index hierarchy walk from the start node. `hasWord` takes a
+ * word or a list of them and always walks, since Compose apps don't answer the platform's text finder.
  *
  * Every node returned by [findFirst] / [findAll] is owned by the caller and should be recycled.
  */
@@ -39,8 +41,13 @@ object NodeFinder {
             "class" -> Values.stringify(value).let { s -> Matcher { it.className?.toString() == s } }
             "textContains" -> Values.stringify(value).let { s -> Matcher { it.text?.toString()?.contains(s, true) == true } }
             "descContains" -> Values.stringify(value).let { s -> Matcher { it.contentDescription?.toString()?.contains(s, true) == true } }
+            "hasWord" -> WordMatcher.of(value).let { words ->
+                Matcher { words.matches(it.text?.toString()) || words.matches(it.contentDescription?.toString()) }
+            }
             "clickable" -> Values.isTruthy(value).let { b -> Matcher { it.isClickable == b } }
             "scrollable" -> Values.isTruthy(value).let { b -> Matcher { it.isScrollable == b } }
+            "isList" -> Values.isTruthy(value).let { b -> Matcher { (it.collectionInfo != null) == b } }
+            "editable" -> Values.isTruthy(value).let { b -> Matcher { it.isEditable == b } }
             "selected" -> Values.isTruthy(value).let { b -> Matcher { it.isSelected == b } }
             "checked" -> Values.isTruthy(value).let { b -> Matcher { it.isChecked == b } }
             "path" -> null
@@ -197,8 +204,11 @@ object NodeFinder {
         "class" -> "class"
         "textcontains" -> "textContains"
         "desccontains" -> "descContains"
+        "hasword" -> "hasWord"
         "clickable" -> "clickable"
         "scrollable" -> "scrollable"
+        "islist" -> "isList"
+        "editable" -> "editable"
         "selected" -> "selected"
         "checked" -> "checked"
         "path" -> "path"
