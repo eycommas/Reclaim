@@ -1,0 +1,25 @@
+name: Work check
+on:
+  push:
+    branches: [ 'work/4.2.2' ]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17', cache: gradle }
+      - name: Unit tests and unsigned release
+        run: |
+          chmod +x gradlew
+          ./gradlew testFossDebugUnitTest assembleFossRelease --continue || {
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as E
+          for f in glob.glob('app/build/test-results/**/*.xml', recursive=True):
+              for c in E.parse(f).getroot().iter('testcase'):
+                  for x in c.findall('failure') + c.findall('error'):
+                      print('FAILED', c.get('classname'), c.get('name')); print('\n'.join((x.text or '').splitlines()[:14]))
+          PY
+          exit 1; }
